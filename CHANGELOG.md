@@ -8,6 +8,10 @@ All notable changes to Stonks Watch are listed here. The format follows [Keep a 
 
 - **Status bar duration.** The new `stonks.statusBarDuration` setting (and **Set Status Bar P/L Duration** command) chooses the change the status bar shows: `1D` (today), `15D`, `30D` or `Total` (the default, as before). Other than `Total` the number is prefixed with the duration, e.g. `Stocks 30D +2.10% | Crypto 30D -1.20%`. The 15D and 30D figures compare the current value with the value at the start of the window, and count a holding bought inside it from its buy price. The tooltip adds a matching line. The price history they need is fetched only while one of them is selected.
 
+### Fixed
+
+- **Markets table could stay empty after switching views.** Switching between Stocks and Crypto when the other view's quotes were already known could leave its Markets table empty until the next refresh.
+
 ## [1.0.0] - 2026-10-26
 
 First public release.
