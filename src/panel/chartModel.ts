@@ -2,6 +2,14 @@ import { currencyLocale, currencySymbol, formatMoney, formatPercent, formatSigne
 import { HistorySeries } from '../portfolio/controller';
 import { ChartRange } from '../types';
 
+/** A stretch of the plotted line on one side of the baseline; `from`/`to` are fractional indexes into `values`. */
+export interface ChartRun {
+  from: number;
+  to: number;
+  /** True at or above the baseline (gain), false below it (loss). */
+  gain: boolean;
+}
+
 export const RANGE_WORDS: Record<ChartRange, string> = { '1D': '1-day', '15D': '15-day', '30D': '30-day' };
 
 /** Serializable chart model (1D / 15D / 30D) posted to the webview. */
@@ -21,10 +29,40 @@ export interface ChartModel {
   tooltips: string[][];
   /** Whether the plotted line ended above (gain), below (loss) or at its start. */
   trend: 'gain' | 'loss' | 'neutral';
+  /**
+   * The break-even line the plotted values are compared with, one entry per point: 0 (%) in percent mode, the amount
+   * invested at that point in value mode (it can change across the range when holdings have buy dates inside it).
+   */
+  baseline: number[];
+  /** The line split at every break-even crossing, so the webview can colour it green above the baseline and red below. */
+  runs: ChartRun[];
   axis: { kind: 'money' | 'percent'; symbol?: string; locale?: string };
   /** Shown instead of the chart when there is nothing to plot. */
   message?: string;
   errors: string[];
+}
+
+/**
+ * Splits the line at the points where it crosses the baseline. Crossings are interpolated linearly between the two
+ * neighbouring points, so the colour changes exactly where the line crosses rather than at a data point.
+ */
+export function chartRuns(values: number[], baseline: number[]): ChartRun[] {
+  if (values.length === 0) return [];
+  const diff = values.map((v, i) => v - baseline[i]);
+  const runs: ChartRun[] = [];
+  let from = 0;
+  let gain = diff[0] >= 0;
+  for (let i = 0; i < diff.length - 1; i++) {
+    const nextGain = diff[i + 1] >= 0;
+    if (nextGain === gain) continue;
+    // The signs differ, so the denominator is never zero.
+    const at = i + diff[i] / (diff[i] - diff[i + 1]);
+    runs.push({ from, to: at, gain });
+    from = at;
+    gain = nextGain;
+  }
+  runs.push({ from, to: diff.length - 1, gain });
+  return runs;
 }
 
 /** Created on first use: building an Intl.DateTimeFormat costs several milliseconds, which must not be paid at extension startup. */
@@ -57,6 +95,8 @@ export function buildChartModel(series: HistorySeries, key: string, opts: ChartM
     tooltipTitles: [],
     tooltips: [],
     trend: 'neutral',
+    baseline: [],
+    runs: [],
     axis: hide ? { kind: 'percent' } : { kind: 'money', symbol: currencySymbol(cur), locale: currencyLocale(cur) },
     errors: series.errors,
   };
@@ -71,6 +111,8 @@ export function buildChartModel(series: HistorySeries, key: string, opts: ChartM
   base.tooltips = pts.map((p) =>
     hide ? [`P/L: ${formatPercent(p.pnlPercent)}`] : [`Value: ${formatMoney(p.value, cur)}`, `P/L: ${formatSignedMoney(p.pnl, cur)} (${formatPercent(p.pnlPercent)})`],
   );
+  base.baseline = pts.map((p) => (hide ? 0 : p.invested));
+  base.runs = chartRuns(base.values, base.baseline);
   const first = base.values[0];
   const last = base.values[base.values.length - 1];
   const delta = Math.round((last - first) * 100) / 100;

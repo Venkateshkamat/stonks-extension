@@ -280,7 +280,10 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
       assert.strictEqual(d.rangeButtons, 3, 'the 1D | 15D | 30D selector should be rendered above the chart');
       assert.strictEqual(api.panel.range, '30D', 'default range');
       assert.strictEqual(api.panel.currentChart?.range, '30D');
+      assert.strictEqual(api.panel.currentChart?.baseline.length, api.panel.currentChart?.values.length, 'the break-even line has a point per plotted value');
+      assert.ok((api.panel.currentChart?.runs.length ?? 0) >= 1, 'the line is split into green/red runs');
       assert.strictEqual(d.chartRendered, true, 'the chart was not rendered (history fetch failed or chart code threw)');
+      assert.deepStrictEqual(d.errors, [], 'the green/red split chart rendered without webview errors');
     });
 
     it('switching to the Crypto view shows only BTC, major-coin quotes and a crypto-only chart; the choice persists', async function () {

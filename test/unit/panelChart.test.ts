@@ -1,5 +1,5 @@
 import * as assert from 'assert';
-import { buildChartModel } from '../../src/panel/chartModel';
+import { buildChartModel, chartRuns } from '../../src/panel/chartModel';
 import { HistorySeries } from '../../src/portfolio/controller';
 
 function series(overrides: Partial<HistorySeries> = {}): HistorySeries {
@@ -56,6 +56,37 @@ describe('buildChartModel', () => {
     assert.strictEqual(buildChartModel(up, 'k').trend, 'neutral');
   });
 
+  it('uses the invested amount per point as the break-even baseline in value mode', () => {
+    const s = series();
+    s.points[2] = { ...s.points[2], invested: 99500 };
+    const m = buildChartModel(s, 'k');
+    assert.deepStrictEqual(m.baseline, [90000, 90000, 99500]);
+    // Always above the baseline until the last point, which is just below it.
+    assert.strictEqual(m.runs.length, 2);
+    assert.deepStrictEqual(m.runs[0], { from: 0, to: m.runs[0].to, gain: true });
+    assert.ok(m.runs[0].to > 1 && m.runs[0].to < 2);
+    assert.deepStrictEqual(m.runs[1], { from: m.runs[0].to, to: 2, gain: false });
+  });
+
+  it('uses 0% as the baseline in percent mode and splits the line where it crosses it', () => {
+    const s = series({ hideAmounts: true });
+    s.points = [-2, 2, 1, -1].map((pnlPercent, i) => ({ date: `2026-10-1${i}`, value: 0, invested: 0, pnl: 0, pnlPercent }));
+    const m = buildChartModel(s, 'k');
+    assert.deepStrictEqual(m.baseline, [0, 0, 0, 0]);
+    assert.deepStrictEqual(m.runs, [
+      { from: 0, to: 0.5, gain: false },
+      { from: 0.5, to: 2.5, gain: true },
+      { from: 2.5, to: 3, gain: false },
+    ]);
+    // The plotted line ended below where it started, yet most of it is in profit: the trend alone is not enough to colour it.
+    assert.strictEqual(m.trend, 'gain');
+  });
+
+  it('keeps the baseline out of the amounts-hidden payload', () => {
+    const json = JSON.stringify(buildChartModel(series({ hideAmounts: true }), 'k'));
+    assert.ok(!json.includes('90000'));
+  });
+
   it('returns a message instead of data when there are no points', () => {
     const m = buildChartModel(series({ points: [] }), 'k');
     assert.strictEqual(m.message, 'No price history available.');
@@ -69,5 +100,37 @@ describe('buildChartModel', () => {
     const partial = buildChartModel(series({ errors: ['US:BAR: timeout'] }), 'k');
     assert.strictEqual(partial.message, undefined);
     assert.deepStrictEqual(partial.errors, ['US:BAR: timeout']);
+  });
+});
+
+describe('chartRuns', () => {
+  it('is one run when the line never crosses the baseline', () => {
+    assert.deepStrictEqual(chartRuns([1, 2, 3], [0, 0, 0]), [{ from: 0, to: 2, gain: true }]);
+    assert.deepStrictEqual(chartRuns([-1, -2, -3], [0, 0, 0]), [{ from: 0, to: 2, gain: false }]);
+  });
+
+  it('handles a single point and an empty series', () => {
+    assert.deepStrictEqual(chartRuns([5], [0]), [{ from: 0, to: 0, gain: true }]);
+    assert.deepStrictEqual(chartRuns([-5], [0]), [{ from: 0, to: 0, gain: false }]);
+    assert.deepStrictEqual(chartRuns([], []), []);
+  });
+
+  it('treats a point exactly on the baseline as a gain and crosses at the data point', () => {
+    assert.deepStrictEqual(chartRuns([-1, 0, 1], [0, 0, 0]), [
+      { from: 0, to: 1, gain: false },
+      { from: 1, to: 2, gain: true },
+    ]);
+    assert.deepStrictEqual(chartRuns([1, 0, -1], [0, 0, 0]), [
+      { from: 0, to: 1, gain: true },
+      { from: 1, to: 2, gain: false },
+    ]);
+  });
+
+  it('crosses a baseline that changes from point to point', () => {
+    // Value 100 -> 100 against invested 90 -> 110: crosses halfway.
+    assert.deepStrictEqual(chartRuns([100, 100], [90, 110]), [
+      { from: 0, to: 0.5, gain: true },
+      { from: 0.5, to: 1, gain: false },
+    ]);
   });
 });
