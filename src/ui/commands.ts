@@ -3,6 +3,7 @@ import { currencySymbol, formatMoney } from '../format';
 import { NotFoundError } from '../market/http';
 import { MarketDataService } from '../market/marketData';
 import { PortfolioController } from '../portfolio/controller';
+import { isStatusBarDuration, StatusBarDuration } from '../settings';
 import { holdingPin, parsePinKey, Pin, pinKey, PinStore } from '../portfolio/pins';
 import { HoldingsStore } from '../portfolio/store';
 import { marketGroup, nativeCurrency, normalizeSymbol, PortfolioGroup, validateSymbol } from '../symbols';
@@ -45,6 +46,7 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
     reg('stonks.toggleHideAmounts', () => deps.controller.toggleHideAmounts()),
     reg('stonks.setBaseCurrency', (value?: unknown) => setBaseCurrency(deps, value)),
     reg('stonks.setRefreshInterval', (value?: unknown) => setRefreshInterval(deps, value)),
+    reg('stonks.setStatusBarDuration', (value?: unknown) => setStatusBarDuration(deps, value)),
     reg('stonks.pinTicker', (key?: unknown) => pinTicker(deps, key)),
     reg('stonks.unpinTicker', (key?: unknown) => unpinTicker(deps, key)),
     reg('stonks.refresh', () => deps.controller.refresh('manual')),
@@ -75,6 +77,32 @@ export async function setBaseCurrency(deps: CommandDeps, value?: unknown): Promi
   }
   if (!currency || currency === deps.controller.snapshot.baseCurrency) return;
   await deps.controller.setBaseCurrency(currency);
+}
+
+const DURATION_ITEMS: Array<vscode.QuickPickItem & { duration: StatusBarDuration }> = [
+  { label: '1D', description: "Today's change", duration: '1D' },
+  { label: '15D', description: 'Change over the last 15 days', duration: '15D' },
+  { label: '30D', description: 'Change over the last 30 days', duration: '30D' },
+  { label: 'Total', description: 'Total profit/loss since purchase', duration: 'Total' },
+];
+
+/**
+ * Picks the duration of the profit/loss shown in the status bar (1D / 15D / 30D / Total) and writes
+ * `stonks.statusBarDuration`. Passing one of those as the argument (used by tests/automation) skips the QuickPick.
+ */
+export async function setStatusBarDuration(deps: CommandDeps, value?: unknown): Promise<void> {
+  let duration: StatusBarDuration | undefined;
+  if (isStatusBarDuration(value)) duration = value;
+  else {
+    const current = deps.controller.snapshot.statusBarDuration;
+    const pick = await vscode.window.showQuickPick(
+      DURATION_ITEMS.map((i) => (i.duration === current ? { ...i, description: `${i.description} - current`, picked: true } : i)),
+      { title: 'Stonks: Set Status Bar P/L Duration', placeHolder: `Current duration: ${current}` },
+    );
+    duration = pick?.duration;
+  }
+  if (!duration || duration === deps.controller.snapshot.statusBarDuration) return;
+  await deps.controller.setStatusBarDuration(duration);
 }
 
 /**

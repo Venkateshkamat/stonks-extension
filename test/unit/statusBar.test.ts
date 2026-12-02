@@ -182,3 +182,139 @@ describe('buildStatusBarModel: stocks and crypto separately', () => {
     assert.ok(m.tooltip.includes('  Value: $30,000.00'));
   });
 });
+
+describe('buildStatusBarModel: duration (1D / 15D / 30D / Total)', () => {
+  const NOW = 1_700_000_000_000;
+  const TODAY = '2026-10-27';
+  const reliance: Holding = { id: 'h1', symbol: 'RELIANCE', market: 'NSE', quantity: 10, buyPrice: 1000 };
+  const aapl: Holding = { id: 'h2', symbol: 'AAPL', market: 'US', quantity: 2, buyPrice: 100 };
+  const doge: Holding = { id: 'h3', symbol: 'DOGE', market: 'CRYPTO', quantity: 1000, buyPrice: 0.08 };
+
+  function quote(symbol: string, price: number, prev: number): Quote {
+    const change = price - prev;
+    return { symbol, price, prevClose: prev, change, changePercent: (change / prev) * 100, currency: 'USD', source: 'yahoo', time: NOW };
+  }
+
+  const PRICES: Record<string, [number, number]> = { h1: [1190, 1180], h2: [120, 118], h3: [0.0832, 0.08] };
+  const closes = (close: number) => [{ date: '2026-09-25', close }];
+
+  /** history: holding id -> daily closes ('failed' = the history could not be loaded; absent = still loading). */
+  function snap(holdings: Holding[], settings: Partial<Settings>, history?: Record<string, 'failed' | number>) {
+    const quotes = new Map<string, Quote>();
+    for (const h of holdings) quotes.set(h.id, quote(h.symbol, PRICES[h.id][0], PRICES[h.id][1]));
+    const windowHistory = history && {
+      closes: new Map(Object.entries(history).flatMap(([id, v]) => (v === 'failed' ? [] : [[id, closes(v)] as [string, ReturnType<typeof closes>]]))),
+      failed: new Set(Object.entries(history).filter(([, v]) => v === 'failed').map(([id]) => id)),
+      today: TODAY,
+    };
+    const data: FetchedData = { quotes, quoteErrors: new Map(), fx: { rate: 80, stale: false }, indices: [], lastUpdated: NOW, windowHistory };
+    return buildSnapshot(holdings, data, { ...DEFAULT_SETTINGS, ...settings }, false);
+  }
+
+  it('Total keeps today\'s text exactly (no prefix) and adds no window line', () => {
+    const s = snap([reliance, doge], { statusBarDuration: 'Total' });
+    assert.strictEqual(s.window, undefined);
+    const m = buildStatusBarModel(s);
+    assert.strictEqual(m.text, '$(graph) Stocks +19.00% | Crypto +4.00%');
+    assert.ok(!/-day P\/L/.test(m.tooltip));
+  });
+
+  it('1D shows today\'s change per group with a 1D prefix', () => {
+    const both = buildStatusBarModel(snap([reliance, doge], { statusBarDuration: '1D' }));
+    assert.strictEqual(both.text, '$(graph) Stocks 1D +0.85% | Crypto 1D +4.00%');
+    assert.strictEqual(both.tone, 'gain');
+    assert.ok(both.tooltip.includes('Total P/L: +13.15%'), 'the tooltip still has the total');
+    assert.ok(both.tooltip.includes('Today: +'), 'and today');
+    assert.ok(!/-day P\/L/.test(both.tooltip), '1D needs no extra line: Today is already there');
+    assert.strictEqual(buildStatusBarModel(snap([reliance], { statusBarDuration: '1D' })).text, '$(graph) 1D +0.85%');
+    assert.strictEqual(buildStatusBarModel(snap([doge], { statusBarDuration: '1D' })).text, '$(graph) Crypto 1D +4.00%');
+  });
+
+  it('1D colours by today\'s change, not the total', () => {
+    const down: Record<string, [number, number]> = { h1: [1190, 1250] };
+    const quotes = new Map([['h1', quote('RELIANCE', ...down.h1)]]);
+    const s = buildSnapshot([reliance], { quotes, quoteErrors: new Map(), fx: { rate: 80, stale: false }, indices: [], lastUpdated: NOW }, { ...DEFAULT_SETTINGS, statusBarDuration: '1D' }, false);
+    const m = buildStatusBarModel(s);
+    assert.strictEqual(m.text, '$(graph) 1D -4.80%');
+    assert.strictEqual(m.tone, 'loss');
+    assert.ok(m.tooltip.includes('Total P/L: +19.00%'));
+  });
+
+  it('30D shows the change over the window per group, prefixed, with the tooltip lines', () => {
+    const m = buildStatusBarModel(snap([reliance, doge], { statusBarDuration: '30D' }, { h1: 1100, h3: 0.1 }));
+    assert.strictEqual(m.text, '$(graph) Stocks 30D +8.18% | Crypto 30D -16.80%');
+    assert.strictEqual(m.tone, 'neutral', 'one up and one down');
+    const lines = m.tooltip.split('\n');
+    assert.ok(lines.includes('  30-day P/L: +8.18% (+₹900.00)'), m.tooltip);
+    assert.ok(lines.includes('  30-day P/L: -16.80% (-₹1,344.00)'), m.tooltip);
+    assert.ok(lines.includes('30-day P/L: -2.34% (-₹444.00)'), 'overall after the group breakdown');
+    assert.ok(lines.indexOf('30-day P/L: -2.34% (-₹444.00)') > lines.indexOf('Overall:'));
+    assert.ok(lines.some((l) => l.startsWith('Total P/L: +13.15%')), 'total P/L stays');
+    assert.ok(lines.some((l) => l.startsWith('Today: +')), 'today stays');
+    assert.ok(lines.includes('  Value: ₹11,900.00'), 'existing group amount lines stay');
+  });
+
+  it('15D uses a 15-day window label', () => {
+    const m = buildStatusBarModel(snap([doge], { statusBarDuration: '15D' }, { h3: 0.04 }));
+    assert.strictEqual(m.text, '$(graph) Crypto 15D +108.00%');
+    assert.strictEqual(m.tone, 'gain');
+    assert.ok(m.tooltip.includes('15-day P/L: +108.00% (+₹3,456.00)'), m.tooltip);
+    assert.ok(!m.tooltip.includes('Overall:'));
+  });
+
+  it('a single group shows a single number: stocks unlabelled', () => {
+    const m = buildStatusBarModel(snap([reliance, aapl], { statusBarDuration: '30D' }, { h1: 1100, h2: 100 }));
+    // start 11000 + 200*80, current 11900 + 240*80
+    assert.strictEqual(m.text, `$(graph) 30D +${(((11900 + 19200) / (11000 + 16000) - 1) * 100).toFixed(2)}%`);
+    assert.strictEqual(m.tone, 'gain');
+  });
+
+  it('colours red when both groups are down over the window', () => {
+    const m = buildStatusBarModel(snap([reliance, doge], { statusBarDuration: '30D' }, { h1: 1300, h3: 0.1 }));
+    assert.strictEqual(m.text, '$(graph) Stocks 30D -8.46% | Crypto 30D -16.80%');
+    assert.strictEqual(m.tone, 'loss');
+  });
+
+  it('hides amounts in the window lines but keeps the percentages', () => {
+    const m = buildStatusBarModel(snap([reliance, doge], { statusBarDuration: '30D', hideAmounts: true }, { h1: 1100, h3: 0.1 }));
+    assert.ok(m.tooltip.includes('  30-day P/L: +8.18%'));
+    assert.ok(m.tooltip.includes('\n30-day P/L: -2.34%'));
+    assert.ok(!m.tooltip.includes('₹'));
+  });
+
+  it('shows "--" and a loading note while the price history has not arrived', () => {
+    const m = buildStatusBarModel(snap([reliance, doge], { statusBarDuration: '30D' }));
+    assert.strictEqual(m.text, '$(graph) Stocks 30D -- | Crypto 30D --');
+    assert.strictEqual(m.tone, 'neutral');
+    assert.ok(m.tooltip.includes('30-day P/L: loading price history...'));
+    assert.ok(m.tooltip.includes('Total P/L: +13.15%'), 'quotes are shown right away');
+    assert.strictEqual(buildStatusBarModel(snap([reliance], { statusBarDuration: '15D' })).text, '$(graph) 15D --');
+  });
+
+  it('shows "--" for a group whose history failed, while the other group has its number', () => {
+    const m = buildStatusBarModel(snap([reliance, doge], { statusBarDuration: '30D' }, { h1: 1100, h3: 'failed' }));
+    assert.strictEqual(m.text, '$(graph) Stocks 30D +8.18% | Crypto 30D --');
+    assert.strictEqual(m.tone, 'neutral');
+    assert.ok(m.tooltip.includes('30-day P/L: unavailable (no price history)'));
+  });
+
+  it('leaves out a holding without history and says so in the tooltip', () => {
+    const m = buildStatusBarModel(snap([reliance, aapl], { statusBarDuration: '30D' }, { h1: 1100, h2: 'failed' }));
+    assert.strictEqual(m.text, '$(graph) 30D +8.18%');
+    assert.ok(m.tooltip.includes('1 more holding(s) excluded from the 30-day figure (no price history)'), m.tooltip);
+  });
+
+  it('counts a holding bought inside the window from its buy price, with no history needed', () => {
+    const fresh: Holding = { ...reliance, buyDate: '2026-10-20' };
+    const m = buildStatusBarModel(snap([fresh], { statusBarDuration: '30D' }, {}));
+    assert.strictEqual(m.text, '$(graph) 30D +19.00%');
+    const old: Holding = { ...reliance, buyDate: '2026-01-01' };
+    assert.strictEqual(buildStatusBarModel(snap([old], { statusBarDuration: '30D' }, { h1: 1100 })).text, '$(graph) 30D +8.18%');
+  });
+
+  it('keeps the no-quotes warning and idle states whatever the duration', () => {
+    const none = buildSnapshot([reliance], { quotes: new Map(), quoteErrors: new Map(), indices: [], lastUpdated: NOW }, { ...DEFAULT_SETTINGS, statusBarDuration: '30D' }, false);
+    assert.strictEqual(buildStatusBarModel(none).text, '$(graph) --');
+    assert.strictEqual(buildStatusBarModel(snap([], { statusBarDuration: '30D' })).text, '$(graph) Stonks');
+  });
+});

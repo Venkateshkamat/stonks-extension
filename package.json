@@ -108,6 +108,11 @@
         "category": "Stonks"
       },
       {
+        "command": "stonks.setStatusBarDuration",
+        "title": "Set Status Bar P/L Duration",
+        "category": "Stonks"
+      },
+      {
         "command": "stonks.pinTicker",
         "title": "Pin Ticker to Status Bar",
         "category": "Stonks"
@@ -150,6 +155,23 @@
           "default": 60,
           "minimum": 15,
           "description": "How often quotes are refreshed, in seconds (minimum 15). Closed markets are not refreshed, and a window that is not focused refreshes 5 times less often."
+        },
+        "stonks.statusBarDuration": {
+          "type": "string",
+          "enum": [
+            "1D",
+            "15D",
+            "30D",
+            "Total"
+          ],
+          "enumDescriptions": [
+            "Today's change.",
+            "Change over the last 15 days.",
+            "Change over the last 30 days.",
+            "Total profit/loss since purchase."
+          ],
+          "default": "Total",
+          "description": "Which profit/loss the status bar shows: today's change (1D), the change over the last 15 or 30 days, or the total since purchase. 15D and 30D count a holding bought inside the window from its buy price, and need daily price history, which is fetched only while one of them is selected."
         },
         "stonks.hideAmounts": {
           "type": "boolean",
