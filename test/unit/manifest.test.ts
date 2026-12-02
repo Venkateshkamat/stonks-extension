@@ -50,6 +50,7 @@ describe('package manifest', () => {
       'stonks.setBaseCurrency',
       'stonks.setFinnhubApiKey',
       'stonks.setRefreshInterval',
+      'stonks.setStatusBarDuration',
       'stonks.toggleHideAmounts',
       'stonks.unpinTicker',
     ]);
@@ -63,5 +64,8 @@ describe('package manifest', () => {
     assert.strictEqual(p['stonks.refreshIntervalSeconds'].default, 60);
     assert.strictEqual(p['stonks.refreshIntervalSeconds'].minimum, 15);
     assert.strictEqual(p['stonks.hideAmounts'].default, false);
+    assert.strictEqual(p['stonks.statusBarDuration'].default, 'Total');
+    assert.deepStrictEqual(p['stonks.statusBarDuration'].enum, ['1D', '15D', '30D', 'Total']);
+    assert.strictEqual(p['stonks.statusBarDuration'].enumDescriptions.length, 4);
   });
 });

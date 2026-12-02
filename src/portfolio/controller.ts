@@ -1,4 +1,4 @@
-import { ChartRange, COINS, Currency, DEFAULT_CHART_RANGE, findMarketDef, Holding, IndexDef, INDICES, IntradayPoint, ProviderId, Quote } from '../types';
+import { ChartRange, COINS, Currency, DailyClose, DEFAULT_CHART_RANGE, findMarketDef, Holding, IndexDef, INDICES, IntradayPoint, ProviderId, Quote } from '../types';
 import { marketGroup, nativeCurrency, normalizeSymbol, PORTFOLIO_GROUPS, PortfolioGroup } from '../symbols';
 import { errorMessage, mapSettled } from '../util/async';
 import { Disposable, Emitter, Event } from '../util/emitter';
@@ -7,11 +7,12 @@ import { IndexResult, MarketDataService, sourceLabel } from '../market/marketDat
 import { MarketClock, MS_MIN, sessionAt } from '../market/hours';
 import { QuoteCacheData, SharedQuoteCache } from '../market/quoteCache';
 import { clockForIndex, clockForMarket, MAX_SLEEP_MS, nextDueAt, refreshIntervalMs } from '../market/schedule';
-import { Settings, SettingsSource } from '../settings';
+import { Settings, SettingsSource, StatusBarDuration, windowDays } from '../settings';
 import { computeHoldingPnL, computeTotals, HoldingPnL, PortfolioTotals } from './calc';
-import { buildHistorySeries, buildIntradaySeries, HistoryPoint } from './history';
+import { buildHistorySeries, buildIntradaySeries, HistoryPoint, localDate } from './history';
 import { buildPinItems, Pin, PinItem, PinStore } from './pins';
 import { HoldingsStore } from './store';
+import { boughtInWindow, computeWindowTotals, WindowTotals, windowStartDate } from './window';
 
 export interface HoldingRow {
   holding: Holding;
@@ -23,6 +24,15 @@ export interface HoldingRow {
   error?: string;
 }
 
+/** The 15D / 30D status bar figure for a set of holdings. */
+export interface WindowState {
+  days: number;
+  /** Undefined while the price history is still loading (`pending`), or when no holding could be counted. */
+  totals?: WindowTotals;
+  /** True while a holding the figure needs has no price history yet (loading, not failed). */
+  pending: boolean;
+}
+
 /** Totals for one portfolio group (stocks or crypto), in the base currency. Only groups that have holdings are listed. */
 export interface GroupSummary {
   group: PortfolioGroup;
@@ -30,6 +40,8 @@ export interface GroupSummary {
   holdings: number;
   /** Undefined while none of the group's holdings has a quote (or a needed FX rate). */
   totals?: PortfolioTotals;
+  /** Change over the status bar's 15D / 30D window; present only while one of those is selected. */
+  window?: WindowState;
 }
 
 export interface SnapshotError {
@@ -49,6 +61,10 @@ export interface PortfolioSnapshot {
   totals?: PortfolioTotals;
   /** Per-group totals (stocks = NSE/BSE/US, crypto), in `stocks`, `crypto` order; groups without holdings are omitted. */
   groups: GroupSummary[];
+  /** Which change the status bar shows. */
+  statusBarDuration: StatusBarDuration;
+  /** Overall change over the status bar's 15D / 30D window; present only while one of those is selected. */
+  window?: WindowState;
   /** Index quotes; empty unless indices were requested via setIncludeIndices(true). */
   indices: IndexResult[];
   /** Major-coin quotes; empty unless requested via setIncludeCoins(true) (the panel's Crypto view). */
@@ -98,6 +114,15 @@ export interface FetchedData {
   lastUpdated?: number;
   /** Stock markets with holdings that are closed right now (their last close is what is shown). */
   closedMarkets?: ClosedMarket[];
+  /** Daily history for the 15D / 30D status bar figure; only set while one of those is selected. */
+  windowHistory?: WindowHistory;
+}
+
+/** Daily closes by holding id, the holdings whose history failed to load, and today's date (YYYY-MM-DD). */
+export interface WindowHistory {
+  closes: Map<string, DailyClose[]>;
+  failed: Set<string>;
+  today: string;
 }
 
 export type ClosedMarket = 'India' | 'US';
@@ -141,6 +166,19 @@ export function buildSnapshot(
   if (data.finnhubIssue) errors.push({ scope: 'finnhub', label: 'Finnhub', message: data.finnhubIssue });
 
   const sources = [...new Set(priced.map((r) => r.quote!.source))];
+  const days = windowDays(settings.statusBarDuration);
+  const windowOf = (subset: readonly HoldingRow[]): WindowState | undefined => {
+    if (days === undefined) return undefined;
+    const history = data.windowHistory ?? { closes: new Map<string, DailyClose[]>(), failed: new Set<string>(), today: localDate(Date.now()) };
+    const start = windowStartDate(history.today, days);
+    const pending = subset.some((r) => r.quote && !boughtInWindow(r.holding, start) && !history.closes.has(r.holding.id) && !history.failed.has(r.holding.id));
+    if (pending) return { days, pending: true };
+    const totals = computeWindowTotals(
+      subset.map((r) => ({ holding: r.holding, quote: r.quote, closes: history.closes.get(r.holding.id) })),
+      { base: settings.baseCurrency, usdInr: data.fx?.rate, days, today: history.today },
+    );
+    return { days, pending: false, totals: totals.counted > 0 ? totals : undefined };
+  };
   return {
     holdings: rows,
     hasHoldings: holdings.length > 0,
@@ -149,8 +187,10 @@ export function buildSnapshot(
       const inGroup = rows.filter((r) => marketGroup(r.holding.market) === group);
       if (inGroup.length === 0) return [];
       const hasQuote = inGroup.some((r) => r.pnl);
-      return [{ group, holdings: inGroup.length, totals: hasQuote ? computeTotals(inGroup, settings.baseCurrency, data.fx?.rate) : undefined }];
+      return [{ group, holdings: inGroup.length, totals: hasQuote ? computeTotals(inGroup, settings.baseCurrency, data.fx?.rate) : undefined, window: windowOf(inGroup) }];
     }),
+    statusBarDuration: settings.statusBarDuration,
+    window: windowOf(rows),
     indices: data.indices,
     coins: data.coins ?? [],
     pins: buildPinItems(pins, rows, data.pinnedMarkets ?? []),
@@ -212,6 +252,24 @@ const MAX_JITTER_MS = 3000;
 /** Upper bound of the random delay before the startup refresh when cached data is already on screen. */
 const START_JITTER_MS = 1500;
 
+/** A daily history this old is asked for again (the market service caches it for the same hour). */
+const HISTORY_REFRESH_MS = 60 * 60 * 1000;
+/** How long after a failed history fetch to try again (five times longer while the window is not focused). */
+const HISTORY_RETRY_MS = 5 * MS_MIN;
+
+/** What the controller knows about one holding's daily history. */
+interface HistoryEntry {
+  closes?: DailyClose[];
+  /** When `closes` was fetched (epoch ms). */
+  at?: number;
+  attemptAt?: number;
+  error?: string;
+}
+
+function historyKey(h: Holding): string {
+  return `${h.market}:${normalizeSymbol(h.symbol, h.market)}`;
+}
+
 function holdingQuoteKey(h: Holding): string {
   return `q:${h.market}:${normalizeSymbol(h.symbol, h.market)}`;
 }
@@ -229,6 +287,10 @@ export class PortfolioController implements Disposable {
   readonly onDidUpdate: Event<PortfolioSnapshot> = this.updated.event;
 
   private readonly entries = new Map<string, QuoteEntry>();
+  /** Daily history for the 15D / 30D status bar figure (filled only while one of those is selected). */
+  private readonly histories = new Map<string, HistoryEntry>();
+  private historyRun?: Promise<void>;
+  private historyRerun = false;
   private finnhubIssue?: string;
   /** The shared-cache contents last merged into `entries`. */
   private adoptedFrom?: QuoteCacheData;
@@ -321,6 +383,8 @@ export class PortfolioController implements Disposable {
       this.rebuild();
       this.schedule();
     }
+    // Daily history is needed (and fetched) only while the status bar shows a 15D / 30D figure.
+    if (prev.statusBarDuration !== this.settings.statusBarDuration) void this.loadWindowHistory();
   }
 
   async toggleHideAmounts(): Promise<void> {
@@ -332,6 +396,16 @@ export class PortfolioController implements Disposable {
   async setBaseCurrency(currency: Currency): Promise<void> {
     await this.deps.settings.setBaseCurrency(currency);
     this.notifySettingsChanged();
+  }
+
+  async setStatusBarDuration(duration: StatusBarDuration): Promise<void> {
+    await this.deps.settings.setStatusBarDuration(duration);
+    this.notifySettingsChanged();
+  }
+
+  /** Resolves when no status bar history fetch is in flight (immediately when none is). */
+  windowHistoryIdle(): Promise<void> {
+    return this.historyRun ?? Promise.resolve();
   }
 
   async setRefreshIntervalSeconds(seconds: number): Promise<void> {
@@ -355,6 +429,8 @@ export class PortfolioController implements Disposable {
         while (r && !this.disposed) {
           this.rerun = undefined;
           await this.doRefresh(r);
+          // After the quotes are on screen; the figure that needs history appears when it arrives.
+          void this.loadWindowHistory();
           r = this.rerun;
         }
       } finally {
@@ -548,7 +624,107 @@ export class PortfolioController implements Disposable {
     const closedMarkets: ClosedMarket[] = [];
     if (holdings.some((h) => clockForMarket(h.market) === 'IN') && !sessionAt('IN', now).open) closedMarkets.push('India');
     if (holdings.some((h) => h.market === 'US') && !sessionAt('US', now).open) closedMarkets.push('US');
-    return { quotes, quoteErrors, fx, fxError, indices, coins, pinnedMarkets, finnhubIssue: this.finnhubIssue, lastUpdated: lastUpdated ?? this.lastAttemptAt, closedMarkets };
+    return {
+      quotes,
+      quoteErrors,
+      fx,
+      fxError,
+      indices,
+      coins,
+      pinnedMarkets,
+      finnhubIssue: this.finnhubIssue,
+      lastUpdated: lastUpdated ?? this.lastAttemptAt,
+      closedMarkets,
+      windowHistory: windowDays(this.settings.statusBarDuration) !== undefined ? this.windowHistory(holdings, now) : undefined,
+    };
+  }
+
+  private windowHistory(holdings: readonly Holding[], now: number): WindowHistory {
+    const closes = new Map<string, DailyClose[]>();
+    const failed = new Set<string>();
+    for (const h of holdings) {
+      const e = this.histories.get(historyKey(h));
+      if (e?.closes) closes.set(h.id, e.closes);
+      else if (e?.error) failed.add(h.id);
+    }
+    return { closes, failed, today: localDate(now) };
+  }
+
+  private historyRetryMs(): number {
+    return HISTORY_RETRY_MS * (this.focus.focused ? 1 : 5);
+  }
+
+  /** Whether this holding's history should be (re)fetched: never fetched, a failed fetch past its retry delay, or an hour old. */
+  private historyDue(key: string, now: number): boolean {
+    const e = this.histories.get(key);
+    if (!e) return true;
+    if (e.error) return e.attemptAt === undefined || now - e.attemptAt >= this.historyRetryMs();
+    return e.at === undefined || now - e.at >= HISTORY_REFRESH_MS;
+  }
+
+  /** When the earliest failed history fetch may be retried (Infinity if none, or if a fetch is running). */
+  private historyRetryAt(): number {
+    if (windowDays(this.settings.statusBarDuration) === undefined || this.historyRun) return Infinity;
+    let at = Infinity;
+    for (const h of this.deps.store.list()) {
+      const e = this.histories.get(historyKey(h));
+      if (e?.error && e.attemptAt !== undefined) at = Math.min(at, e.attemptAt + this.historyRetryMs());
+    }
+    return at;
+  }
+
+  /**
+   * Loads the daily history behind the 15D / 30D status bar figure, a few symbols at a time, and rebuilds the
+   * snapshot when it arrives. Does nothing for 1D / Total (the history is not fetched at all then). The market
+   * service caches history for an hour, and failures are retried only after a delay, so calling this on every
+   * refresh cycle is cheap. Overlapping calls are coalesced.
+   */
+  private loadWindowHistory(): Promise<void> {
+    if (this.disposed || windowDays(this.settings.statusBarDuration) === undefined) return Promise.resolve();
+    if (this.historyRun) {
+      this.historyRerun = true;
+      return this.historyRun;
+    }
+    this.historyRun = (async () => {
+      try {
+        do {
+          this.historyRerun = false;
+          await this.fetchWindowHistories();
+        } while (this.historyRerun && !this.disposed && windowDays(this.settings.statusBarDuration) !== undefined);
+      } finally {
+        this.historyRun = undefined;
+        this.schedule();
+      }
+    })();
+    return this.historyRun;
+  }
+
+  private async fetchWindowHistories(): Promise<void> {
+    const days = windowDays(this.settings.statusBarDuration);
+    if (days === undefined) return;
+    const now = this.now();
+    const start = windowStartDate(localDate(now), days);
+    const holdings = this.deps.store.list();
+    const live = new Set(holdings.map(historyKey));
+    for (const key of this.histories.keys()) if (!live.has(key)) this.histories.delete(key);
+    const due = new Map<string, Holding>();
+    for (const h of holdings) {
+      const key = historyKey(h);
+      // A holding bought inside the window counts from its buy price: it needs no history.
+      if (!due.has(key) && !boughtInWindow(h, start) && this.historyDue(key, now)) due.set(key, h);
+    }
+    if (due.size === 0) return;
+    const refs = [...due];
+    const results = await mapSettled(refs, 4, ([, h]) => this.deps.market.getHistory(h));
+    if (this.disposed) return;
+    const done = this.now();
+    refs.forEach(([key], i) => {
+      const r = results[i];
+      const prev = this.histories.get(key);
+      if (r.ok) this.histories.set(key, { closes: r.value, at: done, attemptAt: done });
+      else this.histories.set(key, { closes: prev?.closes, at: prev?.at, attemptAt: done, error: r.error.message });
+    });
+    this.rebuild();
   }
 
   private rebuild(loading = this.running !== undefined): void {
@@ -567,6 +743,7 @@ export class PortfolioController implements Disposable {
     const now = this.now();
     let due = Infinity;
     for (const n of needs) due = Math.min(due, this.dueAt(n, now));
+    due = Math.min(due, this.historyRetryAt());
     const jitter = this.random() * Math.min(MAX_JITTER_MS, this.settings.refreshIntervalSeconds * 50);
     const delay = Math.min(MAX_SLEEP_MS, Math.max(MIN_SLEEP_MS, due - now + jitter));
     this.timer = setTimeout(() => void this.refresh('timer'), delay);

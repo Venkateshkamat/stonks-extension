@@ -11,7 +11,7 @@
 
 ## What it does
 
-- Shows your profit/loss in the status bar: `Stocks +4.21% | Crypto -1.30%`.
+- Shows your profit/loss in the status bar: `Stocks +4.21% | Crypto -1.30%`. Choose today's, 15-day, 30-day or total change.
 - Pin any holding, index or coin next to it: `AAPL $231.40 +0.67%`.
 - Click it for the panel: **Stocks**, **Crypto** and **Heatmap** views, 1D / 15D / 30D charts, INR / USD totals.
 - Supports NSE, BSE, US stocks and crypto. Type the bare symbol (`RELIANCE`, `AAPL`, `BTC`).
@@ -25,7 +25,7 @@
 
 Run **Stonks: Add Holding** from the command palette, pick a market, and enter the symbol, quantity and buy price (buy date is optional). Optionally add a free [Finnhub](https://finnhub.io/register) key with **Stonks: Set Finnhub API Key**; without one, Yahoo Finance is used.
 
-All commands are under **Stonks** in the command palette: add, edit or remove holdings, pin or unpin tickers, set base currency, set refresh interval, toggle hide amounts, refresh, and set or clear the Finnhub key.
+All commands are under **Stonks** in the command palette: add, edit or remove holdings, pin or unpin tickers, set base currency, set refresh interval, set the status bar P/L duration, toggle hide amounts, refresh, and set or clear the Finnhub key.
 
 ## Settings
 
@@ -33,6 +33,7 @@ All commands are under **Stonks** in the command palette: add, edit or remove ho
 | --- | --- | --- |
 | `stonks.baseCurrency` | `INR` | Currency for portfolio totals: `INR` or `USD`. |
 | `stonks.refreshIntervalSeconds` | `60` | Seconds between refreshes (minimum 15). |
+| `stonks.statusBarDuration` | `Total` | Change shown in the status bar: `1D`, `15D`, `30D` or `Total`. |
 | `stonks.hideAmounts` | `false` | Show percentages only. |
 
 ## Data and privacy

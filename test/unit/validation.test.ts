@@ -1,6 +1,6 @@
 import * as assert from 'assert';
 import { isRealDate, parseBuyDate, parsePositiveNumber, parseRefreshInterval, validateBuyDate, validateBuyPrice, validateQuantity, validateRefreshInterval } from '../../src/validation';
-import { DEFAULT_SETTINGS, parseSettings } from '../../src/settings';
+import { DEFAULT_SETTINGS, parseSettings, windowDays } from '../../src/settings';
 import { formatMoney, formatPercent, formatSignedMoney } from '../../src/format';
 
 describe('input validation', () => {
@@ -53,6 +53,16 @@ describe('settings parsing', () => {
     assert.strictEqual(parseSettings({ baseCurrency: 'EUR' }).baseCurrency, 'INR');
     assert.strictEqual(parseSettings({ hideAmounts: true }).hideAmounts, true);
     assert.strictEqual(parseSettings({ hideAmounts: 'yes' }).hideAmounts, false);
+  });
+
+  it('accepts 1D / 15D / 30D / Total as the status bar duration and falls back to Total', () => {
+    assert.strictEqual(DEFAULT_SETTINGS.statusBarDuration, 'Total');
+    for (const d of ['1D', '15D', '30D', 'Total']) assert.strictEqual(parseSettings({ statusBarDuration: d }).statusBarDuration, d);
+    for (const bad of ['7D', '1d', 'total', '', 30, null, undefined, true]) assert.strictEqual(parseSettings({ statusBarDuration: bad }).statusBarDuration, 'Total', String(bad));
+  });
+
+  it('maps the durations to a history window in days (15D and 30D only)', () => {
+    assert.deepStrictEqual((['1D', '15D', '30D', 'Total'] as const).map(windowDays), [undefined, 15, 30, undefined]);
   });
 });
 

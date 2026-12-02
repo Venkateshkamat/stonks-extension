@@ -3,7 +3,7 @@ import { MarketDataService } from '../src/market/marketData';
 import { ControllerDeps, PortfolioController } from '../src/portfolio/controller';
 import { PinStore } from '../src/portfolio/pins';
 import { HOLDINGS_KEY, HoldingsStore, KeyValueStore } from '../src/portfolio/store';
-import { DEFAULT_SETTINGS, Settings, SettingsSource } from '../src/settings';
+import { DEFAULT_SETTINGS, Settings, SettingsSource, StatusBarDuration } from '../src/settings';
 import { Currency, Holding } from '../src/types';
 
 export class MemStore implements KeyValueStore {
@@ -26,6 +26,9 @@ export class FakeSettings implements SettingsSource {
   }
   async setRefreshIntervalSeconds(v: number): Promise<void> {
     this.value = { ...this.value, refreshIntervalSeconds: v };
+  }
+  async setStatusBarDuration(v: StatusBarDuration): Promise<void> {
+    this.value = { ...this.value, statusBarDuration: v };
   }
   async setBaseCurrency(v: Currency): Promise<void> {
     this.value = { ...this.value, baseCurrency: v };

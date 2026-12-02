@@ -47,7 +47,7 @@ async function clearHoldings(): Promise<void> {
 /** Puts the settings the tests touch back to their defaults in both scopes. */
 async function resetSettings(): Promise<void> {
   const cfg = vscode.workspace.getConfiguration('stonks');
-  for (const key of ['baseCurrency', 'refreshIntervalSeconds']) {
+  for (const key of ['baseCurrency', 'refreshIntervalSeconds', 'statusBarDuration']) {
     await cfg.update(key, undefined, vscode.ConfigurationTarget.Global);
     await cfg.update(key, undefined, vscode.ConfigurationTarget.Workspace);
   }
@@ -97,7 +97,7 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
 
   it('registers every contributed command', async () => {
     const contributed: string[] = ext.packageJSON.contributes.commands.map((c: { command: string }) => c.command);
-    for (const id of ['stonks.setBaseCurrency', 'stonks.setRefreshInterval', 'stonks.pinTicker', 'stonks.unpinTicker']) assert.ok(contributed.includes(id), `manifest is missing ${id}`);
+    for (const id of ['stonks.setBaseCurrency', 'stonks.setRefreshInterval', 'stonks.setStatusBarDuration', 'stonks.pinTicker', 'stonks.unpinTicker']) assert.ok(contributed.includes(id), `manifest is missing ${id}`);
     assert.ok(contributed.length >= 8, `expected the manifest to contribute commands, got ${contributed.length}`);
     const all = new Set(await vscode.commands.getCommands(true));
     const missing = contributed.filter((c) => !all.has(c));
@@ -214,6 +214,31 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
         await cfg().update('refreshIntervalSeconds', undefined, vscode.ConfigurationTarget.Workspace);
       }
       await waitFor('controller back to 60s', () => api.controller.currentRefreshIntervalSeconds === 60);
+    });
+
+    it('setStatusBarDuration writes stonks.statusBarDuration and prefixes the status bar numbers with it', async function () {
+      this.timeout(NETWORK_TIMEOUT + 10_000);
+      const cfg = () => vscode.workspace.getConfiguration('stonks');
+      assert.strictEqual(cfg().get('statusBarDuration'), 'Total');
+      const totalText = api.statusBar.text;
+      assert.match(totalText, /^\$\(graph\) Stocks [+-]?\d+\.\d{2}% \| Crypto [+-]?\d+\.\d{2}%$/);
+      try {
+        await vscode.commands.executeCommand('stonks.setStatusBarDuration', '1D');
+        await waitFor('statusBarDuration=1D', () => cfg().get('statusBarDuration') === '1D');
+        await waitFor('1D text', () => /^\$\(graph\) Stocks 1D [+-]?\d+\.\d{2}% \| Crypto 1D [+-]?\d+\.\d{2}%$/.test(api.statusBar.text));
+        assert.match(api.statusBar.tooltip, /Total P\/L: [+-]?\d+\.\d{2}%/, 'the tooltip still has the total');
+        assert.strictEqual(api.controller.snapshot.window, undefined, '1D needs no price history');
+
+        await vscode.commands.executeCommand('stonks.setStatusBarDuration', '30D');
+        await waitFor('statusBarDuration=30D', () => cfg().get('statusBarDuration') === '30D');
+        await waitFor('30D text (needs the daily history)', () => /^\$\(graph\) Stocks 30D [+-]?\d+\.\d{2}% \| Crypto 30D [+-]?\d+\.\d{2}%$/.test(api.statusBar.text), NETWORK_TIMEOUT);
+        assert.match(api.statusBar.tooltip, /30-day P\/L: [+-]?\d+\.\d{2}% \([+-]/);
+        assert.match(api.statusBar.tooltip, /Total P\/L: /);
+      } finally {
+        await cfg().update('statusBarDuration', undefined, vscode.ConfigurationTarget.Global);
+        await cfg().update('statusBarDuration', undefined, vscode.ConfigurationTarget.Workspace);
+      }
+      await waitFor('back to the total (unprefixed) text', () => api.controller.snapshot.statusBarDuration === 'Total' && api.statusBar.text.replace(/[+-]?\d+\.\d{2}%/g, 'N') === totalText.replace(/[+-]?\d+\.\d{2}%/g, 'N'));
     });
 
     it('pinning a holding and an index creates status bar items right after the main item; unpinning removes them', async function () {

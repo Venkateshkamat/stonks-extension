@@ -30,14 +30,14 @@ export interface HistoryOptions {
   today?: string;
 }
 
-function addDays(date: string, delta: number): string {
+export function addDays(date: string, delta: number): string {
   const d = new Date(`${date}T00:00:00Z`);
   d.setUTCDate(d.getUTCDate() + delta);
   return d.toISOString().slice(0, 10);
 }
 
 /** Last close on or before `date` (forward-fill), via binary search over ascending closes. */
-function closeOnOrBefore(closes: DailyClose[], date: string): number | undefined {
+export function closeOnOrBefore(closes: DailyClose[], date: string): number | undefined {
   let lo = 0;
   let hi = closes.length - 1;
   let found = -1;

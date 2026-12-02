@@ -1,5 +1,5 @@
 import * as vscode from 'vscode';
-import { parseSettings, Settings, SettingsSource } from '../settings';
+import { parseSettings, Settings, SettingsSource, StatusBarDuration } from '../settings';
 import { Currency } from '../types';
 
 export class VsCodeSettings implements SettingsSource {
@@ -9,6 +9,7 @@ export class VsCodeSettings implements SettingsSource {
       baseCurrency: c.get('baseCurrency'),
       refreshIntervalSeconds: c.get('refreshIntervalSeconds'),
       hideAmounts: c.get('hideAmounts'),
+      statusBarDuration: c.get('statusBarDuration'),
     });
   }
 
@@ -22,6 +23,10 @@ export class VsCodeSettings implements SettingsSource {
 
   setRefreshIntervalSeconds(value: number): Promise<void> {
     return this.write('refreshIntervalSeconds', value);
+  }
+
+  setStatusBarDuration(value: StatusBarDuration): Promise<void> {
+    return this.write('statusBarDuration', value);
   }
 
   private async write(key: string, value: unknown): Promise<void> {
