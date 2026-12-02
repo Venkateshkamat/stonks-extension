@@ -282,8 +282,10 @@ export class PortfolioPanel implements vscode.Disposable {
   }
 
   private applyView(): void {
-    const s = this.controller.snapshot;
     this.applyWatchlists();
+    // Read the snapshot only now: turning a watch-list on rebuilds it at once when its quotes are already known, and a
+    // snapshot taken before that would post an empty Markets table over the right one.
+    const s = this.controller.snapshot;
     this.postState(this.model(s));
     this.ensureHistory(s, true);
   }
