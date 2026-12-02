@@ -10,6 +10,7 @@ export class VsCodeSettings implements SettingsSource {
       refreshIntervalSeconds: c.get('refreshIntervalSeconds'),
       hideAmounts: c.get('hideAmounts'),
       statusBarDuration: c.get('statusBarDuration'),
+      extendedHours: c.get('extendedHours'),
     });
   }
 

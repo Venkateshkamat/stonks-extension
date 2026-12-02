@@ -2,7 +2,7 @@ import * as assert from 'assert';
 import { buildPanelModel, historyKey, toneOf } from '../../src/panel/model';
 import { buildSnapshot, FetchedData } from '../../src/portfolio/controller';
 import { DEFAULT_SETTINGS, Settings } from '../../src/settings';
-import { COINS, Holding, INDICES, Quote } from '../../src/types';
+import { COINS, ExtendedQuote, Holding, INDICES, Quote } from '../../src/types';
 
 const NOW = 1_700_000_000_000;
 
@@ -398,5 +398,97 @@ describe('historyKey', () => {
     assert.notStrictEqual(historyKey(snapshot([{ ...reliance, buyDate: undefined }, aapl])), k);
     assert.notStrictEqual(historyKey(snapshot([reliance, aapl], {}, { hideAmounts: true })), k);
     assert.notStrictEqual(historyKey(snapshot([reliance, aapl], {}, { baseCurrency: 'USD' })), k);
+  });
+});
+
+describe('buildPanelModel: pre-market / after-hours', () => {
+  // Wed 2026-12-02 09:20 ET (pre-market) and Sat 2026-11-28 10:00 ET.
+  const PRE_NOW = Date.parse('2026-12-02T14:20:00Z');
+  const SAT_NOW = Date.parse('2026-11-28T15:00:00Z');
+  const pre: ExtendedQuote = { symbol: 'AAPL', session: 'pre', price: 183.5, reference: 182, change: 1.5, changePercent: (1.5 / 182) * 100, currency: 'USD', time: Date.parse('2026-12-02T14:15:00Z'), sessionDate: '2026-12-02' };
+  const post: ExtendedQuote = { symbol: 'AAPL', session: 'post', price: 179, reference: 180, change: -1, changePercent: (-1 / 180) * 100, currency: 'USD', time: Date.parse('2026-11-27T22:42:00Z'), sessionDate: '2026-11-27' };
+
+  function model(
+    ext: Partial<NonNullable<FetchedData['extended']>> & { reading?: ExtendedQuote },
+    opts: { holdings?: Holding[]; settings?: Partial<Settings>; now?: number; view?: 'stocks' | 'crypto' } = {},
+  ) {
+    const holdings = opts.holdings ?? [reliance, aapl];
+    const quotes = ext.quotes ?? new Map(ext.reading ? [['h2', ext.reading]] : []);
+    const snap = snapshot(holdings, { extended: { quotes, fetching: false, phase: 'pre', errors: [], ...ext } }, opts.settings);
+    return buildPanelModel(snap, { formatTime: fmtTime, now: opts.now ?? PRE_NOW, view: opts.view });
+  }
+
+  it('has no column and no note until something was fetched; the button is there for the Stocks view with US holdings', () => {
+    const m = model({ fetchedAt: undefined });
+    assert.ok(!m.columns.some((c) => c.label === 'Pre/After'));
+    assert.deepStrictEqual(m.extended, { available: true, fetching: false, auto: false, note: undefined });
+    for (const r of m.rows) assert.strictEqual(r.cells.length, m.columns.length);
+  });
+
+  it('offers the button only in the Stocks view and only with US holdings', () => {
+    assert.strictEqual(model({}, { holdings: [reliance] }).extended.available, false, 'NSE only');
+    assert.strictEqual(model({}, { holdings: [reliance, aapl, doge], view: 'crypto' }).extended.available, false, 'Crypto view');
+    assert.strictEqual(model({}, { holdings: [] }).extended.available, false);
+    const crypto = model({ fetchedAt: NOW }, { holdings: [aapl, doge], view: 'crypto' });
+    assert.ok(!crypto.columns.some((c) => c.label === 'Pre/After'));
+    assert.strictEqual(buildPanelModel(snapshot([aapl]), { view: 'heatmap' }).extended.available, false);
+  });
+
+  it('adds a Pre/After column after Day % once fetched, with a price, a tone-coloured percent and a tag', () => {
+    const m = model({ fetchedAt: NOW, reading: pre });
+    const labels = m.columns.map((c) => c.label);
+    assert.deepStrictEqual(labels, ['Symbol', 'Market', 'Qty', 'Avg Buy', 'LTP', 'Day %', 'Pre/After', 'Invested', 'Current', 'P/L', 'P/L %']);
+    assert.strictEqual(m.columns[6].align, 'right');
+    const i = labels.indexOf('Pre/After');
+    for (const r of m.rows) assert.strictEqual(r.cells.length, m.columns.length);
+    const cell = m.rows[1].cells[i];
+    assert.strictEqual(cell.text, '$183.50');
+    assert.strictEqual(cell.tag, 'Pre');
+    assert.deepStrictEqual(cell.detail, { text: '+0.82%', tone: 'gain' });
+    assert.strictEqual(cell.title, 'Pre-market 09:15 ET: +$1.50 (+0.82%) vs $182.00 previous close');
+    assert.strictEqual(m.extended.note, undefined);
+    assert.deepStrictEqual(m.rows[0].cells[i], { text: '—', tone: 'muted' }, 'NSE row');
+  });
+
+  it('tags after-hours readings, coloured as a loss, and names the weekday of an earlier session', () => {
+    const m = model({ fetchedAt: NOW, reading: post, phase: 'post' }, { now: SAT_NOW });
+    const cell = m.rows[1].cells[m.columns.findIndex((c) => c.label === 'Pre/After')];
+    assert.strictEqual(cell.text, '$179.00');
+    assert.strictEqual(cell.tag, 'After Fri');
+    assert.deepStrictEqual(cell.detail, { text: '-0.56%', tone: 'loss' });
+    assert.strictEqual(cell.title, 'After hours Fri 17:42 ET: -$1.00 (-0.56%) vs $180.00 close');
+    const same = model({ fetchedAt: NOW, reading: { ...post, sessionDate: '2026-11-27' }, phase: 'post' }, { now: Date.parse('2026-11-27T23:00:00Z') });
+    assert.strictEqual(same.rows[1].cells[6].tag, 'After', 'no weekday for tonight\'s session');
+  });
+
+  it('follows hideAmounts like the LTP column: the price and percent stay, the amounts go', () => {
+    const m = model({ fetchedAt: NOW, reading: pre }, { settings: { hideAmounts: true } });
+    assert.deepStrictEqual(m.columns.map((c) => c.label), ['Symbol', 'Market', 'LTP', 'Day %', 'Pre/After', 'P/L %']);
+    assert.strictEqual(m.rows[1].cells[2].text, '$180.00');
+    assert.strictEqual(m.rows[1].cells[4].text, '$183.50');
+    for (const r of m.rows) assert.strictEqual(r.cells.length, m.columns.length);
+  });
+
+  it('keeps the column after a fetch with no reading, with dashes and a note saying why', () => {
+    const open = model({ fetchedAt: NOW, phase: 'regular' });
+    assert.deepStrictEqual(open.rows[1].cells[6], { text: '—', tone: 'muted' });
+    assert.match(open.extended.note ?? '', /market is open/i);
+    const quiet = model({ fetchedAt: NOW, phase: 'pre' });
+    assert.match(quiet.extended.note ?? '', /No pre-market or after-hours trades/);
+  });
+
+  it('reports the loading state, the setting and fetch errors', () => {
+    const m = model({ fetching: true, errors: ['AAPL: HTTP 429'] }, { settings: { extendedHours: true } });
+    assert.strictEqual(m.extended.fetching, true);
+    assert.strictEqual(m.extended.auto, true);
+    assert.ok(m.warnings.includes('Pre/after-market prices unavailable: AAPL: HTTP 429'));
+  });
+
+  it('never changes the totals, the day change or the LTP', () => {
+    const base = model({ fetchedAt: undefined });
+    const withExt = model({ fetchedAt: NOW, reading: pre });
+    assert.deepStrictEqual(withExt.cards, base.cards);
+    assert.strictEqual(withExt.rows[1].cells[4].text, base.rows[1].cells[4].text);
+    assert.strictEqual(withExt.rows[1].cells[5].text, base.rows[1].cells[5].text);
   });
 });

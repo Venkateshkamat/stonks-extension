@@ -10,7 +10,7 @@
 export type MarketClock = 'IN' | 'US' | 'FX' | 'CRYPTO';
 
 export const MS_MIN = 60_000;
-const MS_DAY = 86_400_000;
+export const MS_DAY = 86_400_000;
 
 export interface Session {
   open: boolean;
@@ -48,7 +48,7 @@ export function easternOffsetMs(t: number): number {
 const IST_OFFSET_MS = 330 * MS_MIN;
 const istOffset = (): number => IST_OFFSET_MS;
 
-interface Local {
+export interface Local {
   /** Days since 1970-01-01 in the exchange's calendar. */
   day: number;
   /** Minutes since local midnight. */
@@ -57,21 +57,21 @@ interface Local {
   dow: number;
 }
 
-function localOf(t: number, offset: (t: number) => number): Local {
+export function localOf(t: number, offset: (t: number) => number): Local {
   const local = t + offset(t);
   const day = Math.floor(local / MS_DAY);
   return { day, minute: Math.floor((local - day * MS_DAY) / MS_MIN), dow: (((day + 4) % 7) + 7) % 7 };
 }
 
 /** Epoch ms of local wall-clock `minute` on local day `day`. */
-function epochOf(day: number, minute: number, offset: (t: number) => number): number {
+export function epochOf(day: number, minute: number, offset: (t: number) => number): number {
   const local = day * MS_DAY + minute * MS_MIN;
   // Local time read as UTC is within a day of the real instant, which is enough to pick the right DST offset
   // (sessions never sit within hours of a 02:00 changeover).
   return local - offset(local - offset(local));
 }
 
-const isWeekday = (dow: number): boolean => dow >= 1 && dow <= 5;
+export const isWeekday = (dow: number): boolean => dow >= 1 && dow <= 5;
 
 interface DailyHours {
   offset: (t: number) => number;
@@ -85,14 +85,14 @@ const HOURS: Record<'IN' | 'US', DailyHours> = {
 };
 
 /** Previous weekday strictly before `day`. */
-function prevWeekday(day: number): number {
+export function prevWeekday(day: number): number {
   let d = day - 1;
   while (!isWeekday((((d + 4) % 7) + 7) % 7)) d--;
   return d;
 }
 
 /** Next weekday strictly after `day`. */
-function nextWeekday(day: number): number {
+export function nextWeekday(day: number): number {
   let d = day + 1;
   while (!isWeekday((((d + 4) % 7) + 7) % 7)) d++;
   return d;

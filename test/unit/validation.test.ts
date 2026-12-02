@@ -53,6 +53,9 @@ describe('settings parsing', () => {
     assert.strictEqual(parseSettings({ baseCurrency: 'EUR' }).baseCurrency, 'INR');
     assert.strictEqual(parseSettings({ hideAmounts: true }).hideAmounts, true);
     assert.strictEqual(parseSettings({ hideAmounts: 'yes' }).hideAmounts, false);
+    assert.strictEqual(parseSettings({}).extendedHours, false);
+    assert.strictEqual(parseSettings({ extendedHours: true }).extendedHours, true);
+    for (const bad of ['true', 1, null, undefined, {}]) assert.strictEqual(parseSettings({ extendedHours: bad }).extendedHours, false, String(bad));
   });
 
   it('accepts 1D / 15D / 30D / Total as the status bar duration and falls back to Total', () => {

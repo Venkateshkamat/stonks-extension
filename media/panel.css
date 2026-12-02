@@ -149,6 +149,12 @@ button:focus-visible {
 .icon-btn.on {
   background: var(--vscode-toolbar-activeBackground, rgba(128, 128, 128, 0.3));
 }
+.icon-btn.labelled {
+  width: auto;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 0.92em;
+}
 .icon-btn.danger:hover {
   color: var(--loss);
 }
@@ -277,6 +283,26 @@ tbody tr:hover td {
 }
 td.symbol {
   font-weight: 600;
+}
+.cell-multi {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cell-multi .tag {
+  color: var(--muted);
+  font-size: 0.78em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.cell-multi .cell-detail {
+  font-size: 0.92em;
+}
+.table-note {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 0.88em;
 }
 td.actions {
   width: 1%;

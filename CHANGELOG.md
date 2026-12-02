@@ -7,6 +7,7 @@ All notable changes to Stonks Watch are listed here. The format follows [Keep a 
 ### Added
 
 - **Status bar duration.** The new `stonks.statusBarDuration` setting (and **Set Status Bar P/L Duration** command) chooses the change the status bar shows: `1D` (today), `15D`, `30D` or `Total` (the default, as before). Other than `Total` the number is prefixed with the duration, e.g. `Stocks 30D +2.10% | Crypto 30D -1.20%`. The 15D and 30D figures compare the current value with the value at the start of the window, and count a holding bought inside it from its buy price. The tooltip adds a matching line. The price history they need is fetched only while one of them is selected.
+- **Pre-market and after-hours prices.** The panel's Stocks view has a **Pre/after-market** button that fetches the US holdings' extended-hours prices (Yahoo Finance) and adds a **Pre/After** column after Day %: the price, its change against the previous close (pre-market) or the close (after hours), tagged `PRE` or `AFTER`, with the time of the reading in the tooltip. Outside the regular session only: it shows the last after-hours price overnight and at the weekend (tagged with the weekday), and nothing while the market is open. The new `stonks.extendedHours` setting (off by default) fetches them automatically on each refresh while the panel is open, and never with it closed. Display only: totals, P/L, the chart and the status bar are unchanged.
 
 ### Fixed
 

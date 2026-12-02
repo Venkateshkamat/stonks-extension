@@ -28,6 +28,9 @@ export type FromWebview =
       viewButtons: number;
       /** The view the webview is showing ('' until the first state arrives). */
       view: string;
+      /** Pre/after-market buttons in the header (1 when shown) and pre/after-market columns in the holdings table (1 when shown). */
+      extendedButtons: number;
+      extendedColumns: number;
       /** Rows in the Markets table (indices or coins). */
       marketRows: number;
       /** Heatmap view: the widget container exists / TradingView's iframe was created / that iframe fired `load`. */
@@ -42,6 +45,8 @@ export type FromWebview =
   /** An uncaught error or unhandled rejection inside the webview. */
   | { type: 'error'; message: string }
   | { type: 'action'; action: 'refresh' | 'toggleHide' }
+  /** The header's Pre/after-market button: fetch US pre-market and after-hours prices now. */
+  | { type: 'fetchExtendedHours' }
   /** Add holding; `group` (the current view) narrows the market choice, crypto pre-selects CRYPTO. */
   | { type: 'action'; action: 'add'; group?: PortfolioGroup }
   /** Stocks | Crypto | Heatmap switcher. */
@@ -73,6 +78,8 @@ export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
       pinButtons: count(m.pinButtons),
       viewButtons: count(m.viewButtons),
       view: typeof m.view === 'string' ? m.view.slice(0, 20) : '',
+      extendedButtons: count(m.extendedButtons),
+      extendedColumns: count(m.extendedColumns),
       marketRows: count(m.marketRows),
       heatmapContainer: m.heatmapContainer === true,
       heatmapIframe: m.heatmapIframe === true,
@@ -81,6 +88,7 @@ export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
       cspViolations: Array.isArray(m.cspViolations) ? m.cspViolations.filter((v): v is string => typeof v === 'string').slice(0, 10).map((v) => v.slice(0, 200)) : [],
     };
   }
+  if (m.type === 'fetchExtendedHours') return { type: 'fetchExtendedHours' };
   if (m.type === 'error') return { type: 'error', message: typeof m.message === 'string' ? m.message.slice(0, 500) : 'unknown error' };
   if (m.type === 'setCurrency') return m.currency === 'INR' || m.currency === 'USD' ? { type: 'setCurrency', currency: m.currency } : undefined;
   if (m.type === 'setHeatmapSource') return isHeatmapSource(m.source) ? { type: 'setHeatmapSource', source: m.source } : undefined;

@@ -30,6 +30,23 @@ export interface Quote {
   time: number;
 }
 
+/** A US stock's pre-market or after-hours price (a display-only reading; never part of the totals or P/L). */
+export interface ExtendedQuote {
+  symbol: string;
+  session: 'pre' | 'post';
+  /** Last traded price in that session. */
+  price: number;
+  /** Last regular-session price it is compared with: the previous close for pre-market, today's (or the last session's) close for after hours. */
+  reference: number;
+  change: number;
+  changePercent: number;
+  currency: Currency;
+  /** Time of the reading (the bar's time), epoch milliseconds. */
+  time: number;
+  /** The New York trading date the session belongs to, YYYY-MM-DD (the last weekday's while it is the weekend or night). */
+  sessionDate: string;
+}
+
 export interface DailyClose {
   /** YYYY-MM-DD in the exchange's local time. */
   date: string;

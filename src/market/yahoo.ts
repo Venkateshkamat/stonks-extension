@@ -1,6 +1,8 @@
-import { Currency, DailyClose, IntradayPoint, Market, Quote } from '../types';
+import { Currency, DailyClose, ExtendedQuote, IntradayPoint, Market, Quote } from '../types';
 import { yahooSymbol } from '../symbols';
 import { FetchFn, getJson, NotFoundError } from './http';
+import { dateOfDay, extendedTimingAt, SessionWindows, standardWindows, Window } from './extended';
+import { easternOffsetMs, localOf, prevWeekday } from './hours';
 import { QuoteProvider } from './provider';
 
 // Yahoo rejects curl-like and (inconsistently) full Chrome user agents with 429;
@@ -16,7 +18,18 @@ interface YahooMeta {
   chartPreviousClose?: number;
   previousClose?: number;
   gmtoffset?: number;
+  hasPrePostMarketData?: boolean;
+  currentTradingPeriod?: YahooPeriods;
+  /** Per-day windows: each list holds one single-element list per day. */
+  tradingPeriods?: Partial<Record<'pre' | 'regular' | 'post', Array<Array<YahooPeriod>>>>;
 }
+
+interface YahooPeriod {
+  start?: number;
+  end?: number;
+}
+
+type YahooPeriods = Partial<Record<'pre' | 'regular' | 'post', YahooPeriod>>;
 
 interface YahooResult {
   meta?: YahooMeta;
@@ -77,6 +90,110 @@ export function parseYahooQuote(json: unknown, rawSymbol: string, isCrypto: bool
     currency,
     source: 'yahoo',
     time: (meta?.regularMarketTime ?? Math.floor(Date.now() / 1000)) * 1000,
+  };
+}
+
+const isPeriod = (p: YahooPeriod | undefined): p is Required<YahooPeriod> =>
+  !!p && typeof p.start === 'number' && typeof p.end === 'number' && Number.isFinite(p.start) && Number.isFinite(p.end) && p.end > p.start;
+
+const toWindow = (p: Required<YahooPeriod>): Window => ({ start: p.start * 1000, end: p.end * 1000 });
+
+/** Every session's pre / regular / post windows Yahoo reported (tradingPeriods plus currentTradingPeriod), oldest first, one per day. */
+function yahooSessions(meta: YahooMeta | undefined): SessionWindows[] {
+  const byStart = new Map<number, SessionWindows>();
+  const add = (pre?: YahooPeriod, regular?: YahooPeriod, post?: YahooPeriod) => {
+    if (isPeriod(pre) && isPeriod(regular) && isPeriod(post)) byStart.set(pre.start, { pre: toWindow(pre), regular: toWindow(regular), post: toWindow(post) });
+  };
+  const tp = meta?.tradingPeriods;
+  const days = tp?.regular?.length ?? 0;
+  for (let i = 0; i < days; i++) add(tp?.pre?.[i]?.[0], tp?.regular?.[i]?.[0], tp?.post?.[i]?.[0]);
+  const cur = meta?.currentTradingPeriod;
+  add(cur?.pre, cur?.regular, cur?.post);
+  return [...byStart.values()].sort((a, b) => a.pre.start - b.pre.start);
+}
+
+const inWindow = (t: number, w: Window): boolean => t >= w.start && t < w.end;
+
+/** Closing prints can be reported a few minutes after 16:00. */
+const CLOSE_GRACE_MS = 10 * 60_000;
+
+/**
+ * The pre-market / after-hours price relevant at `now`, or undefined when there is none: during the regular session,
+ * for a stock without extended trading data, or when Yahoo has no trade in the relevant window. Parsed from a
+ * `range=5d&interval=5m&includePrePost=true` response, which holds the last five sessions with their own windows:
+ *  - the session is the latest one in the data whose pre-market has started by `now`. Before its open that is
+ *    pre-market; after its close it is after hours, which therefore also covers the night, the weekend and holidays
+ *    (the most recent session that exists, whatever the calendar says). Without reported windows, standard ET hours
+ *    and the previous weekday are assumed;
+ *  - the price is the last non-null bar close inside that session's pre (04:00-09:30 ET) or post (16:00-20:00 ET) window;
+ *  - the reference is the last regular-session price: for after hours the session's close (regularMarketPrice when
+ *    its time belongs to the session, else the session's last regular bar); for pre-market the previous session's close
+ *    (regularMarketPrice when its time is before today's open and not older than that session, else its last regular
+ *    bar). chartPreviousClose is not used: with range=5d it is the close before the range start.
+ */
+export function parseYahooExtended(json: unknown, rawSymbol: string, now: number): ExtendedQuote | undefined {
+  const result = extractResult(json, rawSymbol);
+  const meta = result.meta;
+  if (meta?.hasPrePostMarketData === false) return undefined;
+
+  const sessions = yahooSessions(meta);
+  let session: SessionWindows;
+  let previous: SessionWindows | undefined;
+  if (sessions.length > 0) {
+    let idx = -1;
+    sessions.forEach((w, i) => {
+      if (w.pre.start <= now) idx = i;
+    });
+    if (idx < 0) return undefined;
+    session = sessions[idx];
+    previous = sessions[idx - 1];
+  } else {
+    const timing = extendedTimingAt(now);
+    session = timing.windows;
+    previous = standardWindows(prevWeekday(timing.day));
+  }
+  const phase: 'pre' | 'regular' | 'post' = now < session.regular.start ? 'pre' : now < session.regular.end ? 'regular' : 'post';
+  if (phase === 'regular') return undefined;
+  const window = phase === 'pre' ? session.pre : session.post;
+
+  const ts = result.timestamp ?? [];
+  const closes = result.indicators?.quote?.[0]?.close ?? [];
+  const lastIn = (w: Window): { close: number; t: number } | undefined => {
+    let found: { close: number; t: number } | undefined;
+    for (let i = 0; i < ts.length; i++) {
+      const c = closes[i];
+      const t = ts[i] * 1000;
+      if (typeof c === 'number' && Number.isFinite(c) && c > 0 && inWindow(t, w) && (!found || t >= found.t)) found = { close: c, t };
+    }
+    return found;
+  };
+  const reading = lastIn(window);
+  if (!reading) return undefined;
+
+  const regularPrice = meta?.regularMarketPrice;
+  const regularTime = typeof meta?.regularMarketTime === 'number' ? meta.regularMarketTime * 1000 : undefined;
+  const validPrice = typeof regularPrice === 'number' && Number.isFinite(regularPrice) && regularPrice > 0 && regularTime !== undefined;
+  let reference: number | undefined;
+  if (phase === 'pre') {
+    const isLastClose = validPrice && regularTime! < session.regular.start && (!previous || regularTime! >= previous.regular.start);
+    reference = isLastClose ? regularPrice : previous ? lastIn(previous.regular)?.close : undefined;
+  } else {
+    const isClose = validPrice && regularTime! >= session.regular.start && regularTime! < session.regular.end + CLOSE_GRACE_MS;
+    reference = isClose ? regularPrice : lastIn(session.regular)?.close;
+  }
+  if (typeof reference !== 'number' || !Number.isFinite(reference) || reference <= 0) return undefined;
+
+  const change = reading.close - reference;
+  return {
+    symbol: rawSymbol,
+    session: phase,
+    price: reading.close,
+    reference,
+    change,
+    changePercent: (change / reference) * 100,
+    currency: 'USD',
+    time: reading.t,
+    sessionDate: dateOfDay(localOf(session.pre.start, easternOffsetMs).day),
   };
 }
 
@@ -144,6 +261,14 @@ export class YahooProvider implements QuoteProvider {
   async getIntradayRaw(rawSymbol: string): Promise<IntradayPoint[]> {
     const json = await this.fetchChart(rawSymbol, '5d', '15m');
     return parseYahooIntraday(json, rawSymbol);
+  }
+
+  /** Pre-market / after-hours price of a US stock (see parseYahooExtended); `now` picks the session among the last five (range=5d, so a night, weekend or holiday still finds the last session). */
+  async getExtended(symbol: string, market: Market, now: number): Promise<ExtendedQuote | undefined> {
+    const raw = yahooSymbol(symbol, market);
+    const url = `${BASE_URL}${encodeURIComponent(raw)}?range=5d&interval=5m&includePrePost=true`;
+    const json = await getJson(url, this.fetchFn, { 'User-Agent': YAHOO_USER_AGENT, Accept: 'application/json' });
+    return parseYahooExtended(json, raw, now);
   }
 
   private fetchChart(rawSymbol: string, range: '1d' | '1mo' | '5d', interval: '1d' | '15m' = '1d'): Promise<unknown> {

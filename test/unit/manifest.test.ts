@@ -67,5 +67,9 @@ describe('package manifest', () => {
     assert.strictEqual(p['stonks.statusBarDuration'].default, 'Total');
     assert.deepStrictEqual(p['stonks.statusBarDuration'].enum, ['1D', '15D', '30D', 'Total']);
     assert.strictEqual(p['stonks.statusBarDuration'].enumDescriptions.length, 4);
+    assert.strictEqual(p['stonks.extendedHours'].type, 'boolean');
+    assert.strictEqual(p['stonks.extendedHours'].default, false);
+    assert.match(p['stonks.extendedHours'].description, /pre-market and after-hours/i);
+    assert.match(p['stonks.extendedHours'].description, /button/i);
   });
 });

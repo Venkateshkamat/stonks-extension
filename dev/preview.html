@@ -14,7 +14,7 @@
   The strip at the bottom mocks the status bar: the main item (stocks | crypto) and the pinned tickers; the pin
   buttons in the panel add / remove them.
 
-  Query params: ?variant=shown|hidden|usd|errors|loading|empty  &theme=dark|light  &range=1D|15D|30D  &view=stocks|crypto|heatmap  &source=SPX500|NASDAQ100|DJDJI|SENSEX|CRYPTO
+  Query params: ?variant=shown|hidden|usd|errors|loading|empty|extended|extendedHidden  &theme=dark|light  &range=1D|15D|30D  &view=stocks|crypto|heatmap  &source=SPX500|NASDAQ100|DJDJI|SENSEX|CRYPTO
   The Stocks | Crypto | Heatmap switcher (the heatmap loads the real TradingView widget, so it needs network), the currency toggle and the 1D | 15D | 30D selector in the page are live (the mock answers them).
   Mock data comes from dev/preview-data.js (npm run preview:data regenerates it from the real model builders).
 -->
@@ -44,7 +44,7 @@
 <div id="devbar">
   <label>Variant
     <select id="variant">
-      <option>shown</option><option>hidden</option><option>usd</option><option>errors</option><option>loading</option><option>empty</option>
+      <option>shown</option><option>extended</option><option>extendedHidden</option><option>hidden</option><option>usd</option><option>errors</option><option>loading</option><option>empty</option>
     </select>
   </label>
   <label>Theme
@@ -222,6 +222,12 @@
           sendState(current);
         } else if (msg.type === 'setCurrency') setVariant(msg.currency === 'USD' ? 'usd' : current === 'usd' ? 'shown' : current);
         else if (msg.type === 'action' && msg.action === 'toggleHide') setVariant(current === 'hidden' ? 'shown' : 'hidden');
+        else if (msg.type === 'fetchExtendedHours') {
+          // The real extension fetches the prices; the mock shows the spinner, then the "extended" variant's column.
+          var cur = current;
+          deliver({ type: 'state', model: withPins(Object.assign({}, viewModel(cur), { chartRange: range, extended: Object.assign({}, viewModel(cur).extended, { fetching: true }) })) });
+          setTimeout(function () { setVariant('extended'); }, 800);
+        }
         else if (msg.type === 'action' && msg.action === 'refresh') {
           var name = current;
           deliver({ type: 'state', model: withPins(Object.assign({}, viewModel(name), { chartRange: range, loading: true })) });

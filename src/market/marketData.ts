@@ -1,5 +1,5 @@
 import { mapSettled, errorMessage } from '../util/async';
-import { FX_SYMBOL, COINS, DailyClose, IndexDef, INDICES, IntradayPoint, ProviderId, Quote, SymbolRef } from '../types';
+import { FX_SYMBOL, COINS, DailyClose, ExtendedQuote, IndexDef, INDICES, IntradayPoint, ProviderId, Quote, SymbolRef } from '../types';
 import { normalizeSymbol } from '../symbols';
 import { FetchFn, HttpError } from './http';
 import { FinnhubProvider } from './finnhub';
@@ -63,6 +63,7 @@ export class MarketDataService {
   private readonly intradayTtl: number;
   private readonly concurrency: number;
   private quotes = new Map<string, CacheEntry<Quote>>();
+  private extended = new Map<string, CacheEntry<ExtendedQuote | undefined>>();
   private history = new Map<string, SeriesEntry<DailyClose[]>>();
   private intraday = new Map<string, SeriesEntry<IntradayPoint[]>>();
   private lastFx?: number;
@@ -88,10 +89,12 @@ export class MarketDataService {
   /** Call at the start of every refresh cycle so quotes are re-fetched. */
   clearQuoteCache(): void {
     this.quotes.clear();
+    this.extended.clear();
   }
 
   clearAll(): void {
     this.quotes.clear();
+    this.extended.clear();
     this.history.clear();
     this.intraday.clear();
     this.finnhubIssue = undefined;
@@ -115,6 +118,25 @@ export class MarketDataService {
       }
     }
     return this.yahoo.getQuote(ref.symbol, ref.market);
+  }
+
+  /**
+   * Pre-market / after-hours price of a US stock (Yahoo only: Finnhub's free quote has no extended-hours data), or
+   * undefined when there is none at the moment (regular session, no trade yet, non-US symbol, no extended data).
+   * Concurrent calls share one request.
+   */
+  getExtendedQuote(ref: SymbolRef, opts: { fresh?: boolean } = {}): Promise<ExtendedQuote | undefined> {
+    if (ref.market !== 'US') return Promise.resolve(undefined);
+    const key = `x:${normalizeSymbol(ref.symbol, ref.market)}`;
+    const hit = this.extended.get(key);
+    if (!opts.fresh && hit && this.now() - hit.at < this.quoteTtl) return hit.promise;
+    const promise = this.yahoo.getExtended(ref.symbol, ref.market, this.now());
+    const entry: CacheEntry<ExtendedQuote | undefined> = { at: this.now(), promise };
+    this.extended.set(key, entry);
+    promise.catch(() => {
+      if (this.extended.get(key) === entry) this.extended.delete(key);
+    });
+    return promise;
   }
 
   /** USD -> INR quote from Yahoo (throws when the fetch fails; callers keep their last known rate). */

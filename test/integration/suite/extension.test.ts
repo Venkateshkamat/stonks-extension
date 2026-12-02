@@ -47,7 +47,7 @@ async function clearHoldings(): Promise<void> {
 /** Puts the settings the tests touch back to their defaults in both scopes. */
 async function resetSettings(): Promise<void> {
   const cfg = vscode.workspace.getConfiguration('stonks');
-  for (const key of ['baseCurrency', 'refreshIntervalSeconds', 'statusBarDuration']) {
+  for (const key of ['baseCurrency', 'refreshIntervalSeconds', 'statusBarDuration', 'extendedHours']) {
     await cfg.update(key, undefined, vscode.ConfigurationTarget.Global);
     await cfg.update(key, undefined, vscode.ConfigurationTarget.Workspace);
   }
@@ -311,6 +311,61 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
       assert.deepStrictEqual(d.errors, [], 'the green/red split chart rendered without webview errors');
     });
 
+    it('pre/after-market: the header button fetches live extended-hours prices into a new column; the setting fetches them only while the panel is open on Stocks', async function () {
+      this.timeout(NETWORK_TIMEOUT + 30_000);
+      const cfg = vscode.workspace.getConfiguration('stonks');
+      assert.strictEqual(cfg.get('extendedHours'), false, 'off by default');
+      // Stocks view with US holdings: the button is rendered, no column yet, and nothing is fetched on its own.
+      await waitFor('the Pre/after-market button', () => api.panel.diagnostics.extendedButtons === 1, 20_000);
+      assert.strictEqual(api.panel.diagnostics.extendedColumns, 0, 'no column before anything was fetched');
+      assert.strictEqual(api.controller.extendedHoursWatching, false, 'setting off: nothing fetched automatically');
+      assert.strictEqual(api.controller.snapshot.extendedHours.fetchedAt, undefined);
+
+      // The button (what its webview message triggers): a real Yahoo request for AAPL, then the column appears.
+      await api.panel.fetchExtendedHours();
+      const ext = api.controller.snapshot.extendedHours;
+      assert.deepStrictEqual(ext.errors, [], `extended-hours fetch failed: ${ext.errors.join('; ')} (network down or Yahoo blocked?)`);
+      assert.ok(ext.fetchedAt !== undefined && !ext.fetching, 'the fetch completed');
+      const aapl = api.controller.snapshot.holdings.find((r) => r.holding.symbol === 'AAPL')!;
+      const reliance = api.controller.snapshot.holdings.find((r) => r.holding.symbol === 'RELIANCE')!;
+      assert.strictEqual(reliance.extended, undefined, 'NSE holdings have none');
+      if (ext.phase === 'regular') {
+        assert.strictEqual(aapl.extended, undefined, 'nothing to show while the US market is open');
+      } else if (aapl.extended) {
+        // Outside the regular session Yahoo normally has a reading; it matches the phase and is compared with a sane reference.
+        assert.strictEqual(aapl.extended.session, ext.phase);
+        assert.ok(aapl.extended.price > 0 && aapl.extended.reference > 0);
+        assert.ok(Math.abs(aapl.extended.changePercent) < 50, `implausible change ${aapl.extended.changePercent}%`);
+      }
+      await waitFor('the Pre/After column in the webview', () => api.panel.diagnostics.extendedColumns === 1, 20_000);
+      assert.deepStrictEqual(api.panel.diagnostics.errors, []);
+
+      // With the setting on, the panel (open, Stocks view) is what keeps them fetched; the Crypto view and closing it stop that.
+      try {
+        await cfg.update('extendedHours', true, vscode.ConfigurationTarget.Global);
+        await waitFor('automatic fetching while the panel is open on Stocks', () => api.controller.extendedHoursWatching);
+        await api.panel.setView('crypto');
+        await waitFor('no automatic fetching on the Crypto view', () => !api.controller.extendedHoursWatching);
+        await api.panel.setView('stocks');
+        await waitFor('automatic fetching again on Stocks', () => api.controller.extendedHoursWatching);
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        await waitFor('panel closed', () => !api.panel.isOpen);
+        assert.strictEqual(api.controller.extendedHoursWatching, false, 'panel closed: never fetched automatically');
+        await vscode.commands.executeCommand('stonks.openPortfolio');
+        await waitFor('panel reopened', () => api.panel.isOpen);
+        await waitFor('automatic fetching on the reopened panel', () => api.controller.extendedHoursWatching);
+      } finally {
+        // Whatever happened above, leave the setting, the view and the panel as the next tests expect them.
+        await cfg.update('extendedHours', undefined, vscode.ConfigurationTarget.Global);
+        await cfg.update('extendedHours', undefined, vscode.ConfigurationTarget.Workspace);
+        if (api.panel.view !== 'stocks') await api.panel.setView('stocks');
+        if (!api.panel.isOpen) await vscode.commands.executeCommand('stonks.openPortfolio');
+      }
+      await waitFor('setting off again', () => !api.controller.extendedHoursWatching);
+      await waitFor('panel open on the Stocks view with its rows and markets', () => api.panel.isOpen && api.panel.diagnostics.ready && api.panel.diagnostics.view === 'stocks' && api.panel.diagnostics.holdingRows === 2, 20_000);
+      await waitFor('no leftover automatic fetching or pending refresh', () => !api.controller.snapshot.loading && !api.controller.snapshot.extendedHours.fetching, NETWORK_TIMEOUT);
+    });
+
     it('switching to the Crypto view shows only BTC, major-coin quotes and a crypto-only chart; the choice persists', async function () {
       this.timeout(NETWORK_TIMEOUT + 10_000);
       try {
@@ -320,7 +375,12 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
         await api.panel.setView('crypto');
         assert.strictEqual(api.panel.view, 'crypto');
         await waitFor('webview shows the crypto view with 1 holding row', () => api.panel.diagnostics.view === 'crypto' && api.panel.diagnostics.holdingRows === 1, 20_000);
-        await waitFor('5 coin rows', () => api.panel.diagnostics.marketRows === 5, NETWORK_TIMEOUT);
+        try {
+          await waitFor('5 coin rows', () => api.panel.diagnostics.marketRows === 5, NETWORK_TIMEOUT);
+        } catch (e) {
+          const snap = api.controller.snapshot;
+          throw new Error(`${(e as Error).message}. marketRows=${api.panel.diagnostics.marketRows} view=${api.panel.diagnostics.view} coins=${snap.coins.length} loading=${snap.loading}. Snapshot errors: ${describeErrors(snap)}`);
+        }
         const snap = api.controller.snapshot;
         assert.strictEqual(snap.indices.length, 0, 'indices are no longer fetched in the Crypto view');
         assert.ok(snap.coins.length === 5 && snap.coins.every((c) => c.quote && c.quote.price > 0), `coin quotes: ${snap.coins.map((c) => `${c.index.name}:${c.error ?? 'ok'}`).join(', ')}`);

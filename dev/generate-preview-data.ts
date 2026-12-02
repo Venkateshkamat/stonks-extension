@@ -15,7 +15,7 @@ import { marketGroup } from '../src/symbols';
 import { buildPinStatusModel, buildStatusBarModel, StatusBarModel } from '../src/statusBarModel';
 import { buildHistorySeries, buildIntradaySeries } from '../src/portfolio/history';
 import { DEFAULT_SETTINGS, Settings } from '../src/settings';
-import { ChartRange, CHART_RANGES, COINS, DailyClose, Holding, INDICES, IntradayPoint, Quote } from '../src/types';
+import { ChartRange, CHART_RANGES, COINS, DailyClose, ExtendedQuote, Holding, INDICES, IntradayPoint, Quote } from '../src/types';
 
 const NOW = Date.UTC(2026, 9, 23, 10, 32, 11);
 const TODAY = '2026-10-23';
@@ -217,7 +217,7 @@ function variant(holdings: Holding[], settings: Partial<Settings>, opts: { data?
   const views = {} as Record<'stocks' | 'crypto', ViewData>;
   for (const view of PANEL_VIEWS as readonly PanelView[]) {
     if (view === 'heatmap') continue;
-    const model = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view });
+    const model = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view, now: NOW });
     const inView = holdings.filter((h) => marketGroup(h.market) === view);
     if (inView.length === 0) views[view] = { model, charts: {} };
     else if (opts.loading) views[view] = { model, charts: { '1D': null, '15D': null, '30D': null } };
@@ -228,8 +228,35 @@ function variant(holdings: Holding[], settings: Partial<Settings>, opts: { data?
     }
   }
   const heatmap: Record<string, PanelModel> = {};
-  for (const src of HEATMAP_SOURCES) heatmap[src.id] = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view: 'heatmap', heatmapSource: src.id });
+  for (const src of HEATMAP_SOURCES) heatmap[src.id] = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view: 'heatmap', heatmapSource: src.id, now: NOW });
   return { statusBar, views, heatmap };
+}
+
+/** Friday 06:32 ET, so the US market is in pre-market: readings for AAPL and TSLA, none yet for NVDA (it shows a dash). */
+function extendedData(): Partial<FetchedData> {
+  const reading = (symbol: string, price: number, reference: number): ExtendedQuote => ({
+    symbol,
+    session: 'pre',
+    price,
+    reference,
+    change: price - reference,
+    changePercent: ((price - reference) / reference) * 100,
+    currency: 'USD',
+    time: NOW - 4 * 60 * 1000,
+    sessionDate: '2026-10-23',
+  });
+  return {
+    extended: {
+      quotes: new Map([
+        ['h4', reading('AAPL', 232.18, 231.4)],
+        ['h6', reading('TSLA', 239.75, 243.1)],
+      ]),
+      fetching: false,
+      fetchedAt: NOW,
+      phase: 'pre',
+      errors: [],
+    },
+  };
 }
 
 const errorData = (): Partial<FetchedData> => {
@@ -243,6 +270,8 @@ const errorData = (): Partial<FetchedData> => {
 const variants: Record<string, Variant> = {
   shown: variant(HOLDINGS, { hideAmounts: false, baseCurrency: 'INR' }),
   hidden: variant(HOLDINGS, { hideAmounts: true, baseCurrency: 'INR' }),
+  extended: variant(HOLDINGS, { hideAmounts: false, baseCurrency: 'INR', extendedHours: true }, { data: extendedData() }),
+  extendedHidden: variant(HOLDINGS, { hideAmounts: true, baseCurrency: 'INR', extendedHours: true }, { data: extendedData() }),
   usd: variant(HOLDINGS, { hideAmounts: false, baseCurrency: 'USD' }),
   errors: variant(HOLDINGS, { hideAmounts: false, baseCurrency: 'INR' }, { data: errorData(), errors: ['US:TSLA: HTTP 429'] }),
   loading: variant(HOLDINGS, {}, { loading: true, data: { quotes: new Map(), lastUpdated: undefined, indices: [], coins: [] } }),

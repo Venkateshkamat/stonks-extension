@@ -177,6 +177,11 @@
           "type": "boolean",
           "default": false,
           "description": "Hide quantities, prices and amounts; only percentages are shown."
+        },
+        "stonks.extendedHours": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show pre-market and after-hours prices for US stocks in the portfolio panel. When on, they are fetched automatically while the panel is open (one extra Yahoo Finance request per US holding per refresh); when off, use the panel's Pre/after-market button to fetch them on demand."
         }
       }
     }

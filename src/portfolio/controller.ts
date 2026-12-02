@@ -1,9 +1,10 @@
-import { ChartRange, COINS, Currency, DailyClose, DEFAULT_CHART_RANGE, findMarketDef, Holding, IndexDef, INDICES, IntradayPoint, ProviderId, Quote } from '../types';
+import { ChartRange, COINS, Currency, DailyClose, DEFAULT_CHART_RANGE, ExtendedQuote, findMarketDef, Holding, IndexDef, INDICES, IntradayPoint, ProviderId, Quote } from '../types';
 import { marketGroup, nativeCurrency, normalizeSymbol, PORTFOLIO_GROUPS, PortfolioGroup } from '../symbols';
 import { errorMessage, mapSettled } from '../util/async';
 import { Disposable, Emitter, Event } from '../util/emitter';
 import { ALWAYS_FOCUSED, FocusSource } from '../util/focus';
 import { IndexResult, MarketDataService, sourceLabel } from '../market/marketData';
+import { dateOfDay, extendedTimingAt, ExtendedPhase, nextPreMarketStart } from '../market/extended';
 import { MarketClock, MS_MIN, sessionAt } from '../market/hours';
 import { QuoteCacheData, SharedQuoteCache } from '../market/quoteCache';
 import { clockForIndex, clockForMarket, MAX_SLEEP_MS, nextDueAt, refreshIntervalMs } from '../market/schedule';
@@ -22,6 +23,22 @@ export interface HoldingRow {
   pnl?: HoldingPnL;
   /** Set when the last quote fetch for this holding failed. */
   error?: string;
+  /** The current pre-market / after-hours price (US holdings only; display only, never part of `pnl` or the totals). */
+  extended?: ExtendedQuote;
+}
+
+/** State of the panel's pre-market / after-hours prices. */
+export interface ExtendedHoursState {
+  /** The `stonks.extendedHours` setting: fetched automatically while the panel is open. */
+  enabled: boolean;
+  /** A fetch (automatic or the panel's button) is in flight. */
+  fetching: boolean;
+  /** When the last successful fetch finished (epoch ms); undefined = none since the window opened. */
+  fetchedAt?: number;
+  /** What the US market is doing now: pre-market, the regular session, or after hours (which includes the night and the weekend). */
+  phase: ExtendedPhase;
+  /** Per-symbol failures of the last fetch, e.g. "AAPL: HTTP 429". */
+  errors: string[];
 }
 
 /** The 15D / 30D status bar figure for a set of holdings. */
@@ -87,6 +104,7 @@ export interface PortfolioSnapshot {
   sources: ProviderId[];
   /** e.g. "Finnhub + Yahoo Finance". */
   dataSource: string;
+  extendedHours: ExtendedHoursState;
 }
 
 export interface HistorySeries {
@@ -116,6 +134,8 @@ export interface FetchedData {
   closedMarkets?: ClosedMarket[];
   /** Daily history for the 15D / 30D status bar figure; only set while one of those is selected. */
   windowHistory?: WindowHistory;
+  /** Pre-market / after-hours readings that are current, by holding id, and the fetch state. */
+  extended?: { quotes: Map<string, ExtendedQuote>; fetching: boolean; fetchedAt?: number; phase: ExtendedPhase; errors: string[] };
 }
 
 /** Daily closes by holding id, the holdings whose history failed to load, and today's date (YYYY-MM-DD). */
@@ -152,6 +172,7 @@ export function buildSnapshot(
       quote,
       pnl: quote ? computeHoldingPnL(holding, quote) : undefined,
       error: data.quoteErrors.get(holding.id),
+      extended: data.extended?.quotes.get(holding.id),
     };
   });
   const priced = rows.filter((r) => r.pnl);
@@ -204,6 +225,13 @@ export function buildSnapshot(
     errors,
     sources,
     dataSource: sourceLabel(sources),
+    extendedHours: {
+      enabled: settings.extendedHours,
+      fetching: data.extended?.fetching ?? false,
+      fetchedAt: data.extended?.fetchedAt,
+      phase: data.extended?.phase ?? 'regular',
+      errors: data.extended?.errors ?? [],
+    },
   };
 }
 
@@ -243,6 +271,19 @@ interface QuoteEntry {
   error?: string;
 }
 
+/** How a pre-market / after-hours fetch was asked for: the panel's button, a manual refresh, or the refresh cycle. */
+type ExtendedMode = 'button' | 'refresh' | 'auto';
+
+/** What the controller knows about one US holding's pre-market / after-hours price. */
+interface ExtendedEntry {
+  /** The last reading (undefined = none at the time of the last successful fetch). */
+  quote?: ExtendedQuote;
+  /** When the last successful fetch finished (epoch ms). */
+  at?: number;
+  attemptAt?: number;
+  error?: string;
+}
+
 /** How long after a failed fetch of a closed market's quote to try again. */
 const CLOSED_RETRY_MS = 5 * MS_MIN;
 /** Wake-ups are never closer together than this. */
@@ -270,6 +311,18 @@ function historyKey(h: Holding): string {
   return `${h.market}:${normalizeSymbol(h.symbol, h.market)}`;
 }
 
+/**
+ * Whether a reading is the one to show in `phase` (with `date` the session date that phase belongs to): a pre-market
+ * price only in today's pre-market; an after-hours price from the last session, which can be older than the previous
+ * weekday when that was a holiday (the data picks the latest session that exists).
+ */
+function isCurrentReading(q: ExtendedQuote, phase: ExtendedPhase, date: string): boolean {
+  if (phase === 'regular' || q.session !== phase) return false;
+  if (phase === 'pre') return q.sessionDate === date;
+  const ageDays = (Date.parse(`${date}T00:00:00Z`) - Date.parse(`${q.sessionDate}T00:00:00Z`)) / 86_400_000;
+  return ageDays >= 0 && ageDays <= 5;
+}
+
 function holdingQuoteKey(h: Holding): string {
   return `q:${h.market}:${normalizeSymbol(h.symbol, h.market)}`;
 }
@@ -291,6 +344,14 @@ export class PortfolioController implements Disposable {
   private readonly histories = new Map<string, HistoryEntry>();
   private historyRun?: Promise<void>;
   private historyRerun = false;
+  /** Pre-market / after-hours readings by quote key (US holdings only). */
+  private readonly extendedEntries = new Map<string, ExtendedEntry>();
+  private extendedRun?: Promise<void>;
+  private extendedRerun?: ExtendedMode;
+  private extendedFetching = false;
+  private extendedFetchedAt?: number;
+  /** Whether the portfolio panel is open on the Stocks view: the only time pre-market / after-hours prices are fetched on their own. */
+  private extendedWatch = false;
   private finnhubIssue?: string;
   /** The shared-cache contents last merged into `entries`. */
   private adoptedFrom?: QuoteCacheData;
@@ -369,6 +430,30 @@ export class PortfolioController implements Disposable {
     if (turnedOn) void this.refresh('settings');
   }
 
+  /**
+   * Whether the portfolio panel is showing the Stocks view. With `stonks.extendedHours` on, pre-market and
+   * after-hours prices are fetched on each refresh cycle only while this is true (never with the panel closed).
+   */
+  setExtendedHoursWatch(on: boolean): void {
+    if (on === this.extendedWatch) return;
+    this.extendedWatch = on;
+    if (on) void this.loadExtended('auto');
+    else this.schedule();
+  }
+
+  /** True while pre-market / after-hours prices are being kept up to date on their own. */
+  get extendedHoursWatching(): boolean {
+    return this.extendedAuto();
+  }
+
+  /**
+   * One-off fetch of the pre-market / after-hours prices of the US holdings (the panel's button), whatever the
+   * setting, the session or the last fetch. Resolves when done; failures show as snapshot errors.
+   */
+  fetchExtendedHours(): Promise<void> {
+    return this.loadExtended('button');
+  }
+
   /** Re-reads settings after a configuration change. No network call unless needed. */
   notifySettingsChanged(): void {
     const prev = this.settings;
@@ -385,6 +470,7 @@ export class PortfolioController implements Disposable {
     }
     // Daily history is needed (and fetched) only while the status bar shows a 15D / 30D figure.
     if (prev.statusBarDuration !== this.settings.statusBarDuration) void this.loadWindowHistory();
+    if (!prev.extendedHours && this.settings.extendedHours) void this.loadExtended('auto');
   }
 
   async toggleHideAmounts(): Promise<void> {
@@ -431,6 +517,7 @@ export class PortfolioController implements Disposable {
           await this.doRefresh(r);
           // After the quotes are on screen; the figure that needs history appears when it arrives.
           void this.loadWindowHistory();
+          void this.loadExtended(r === 'manual' || r === 'key' ? 'refresh' : 'auto');
           r = this.rerun;
         }
       } finally {
@@ -636,7 +723,54 @@ export class PortfolioController implements Disposable {
       lastUpdated: lastUpdated ?? this.lastAttemptAt,
       closedMarkets,
       windowHistory: windowDays(this.settings.statusBarDuration) !== undefined ? this.windowHistory(holdings, now) : undefined,
+      extended: this.extendedData(holdings, now),
     };
+  }
+
+  /** The readings that are current at `now` (a pre-market price stops being shown at the open, and so on) and the fetch state. */
+  private extendedData(holdings: readonly Holding[], now: number): NonNullable<FetchedData['extended']> {
+    const timing = extendedTimingAt(now);
+    const quotes = new Map<string, ExtendedQuote>();
+    const errors: string[] = [];
+    const seen = new Set<string>();
+    for (const h of holdings) {
+      if (h.market !== 'US') continue;
+      const e = this.extendedEntries.get(holdingQuoteKey(h));
+      const q = e?.quote;
+      if (q && isCurrentReading(q, timing.phase, dateOfDay(timing.day))) quotes.set(h.id, q);
+      if (e?.error && !seen.has(h.symbol)) {
+        seen.add(h.symbol);
+        errors.push(`${h.symbol}: ${e.error}`);
+      }
+    }
+    return { quotes, fetching: this.extendedFetching, fetchedAt: this.extendedFetchedAt, phase: timing.phase, errors };
+  }
+
+  private extendedAuto(): boolean {
+    return this.settings.extendedHours && this.extendedWatch && this.deps.store.list().some((h) => h.market === 'US');
+  }
+
+  /** When this US holding's extended price should next be fetched (<= now means due; Infinity = not until the session changes). */
+  private extendedDueAt(key: string, now: number): number {
+    const t = extendedTimingAt(now);
+    if (t.phase === 'regular') return Infinity;
+    const e = this.extendedEntries.get(key);
+    const lastTry = e?.attemptAt ?? e?.at;
+    if (lastTry === undefined) return now;
+    const interval = this.intervalMs('US');
+    const phaseStart = t.phase === 'pre' ? t.windows.pre.start : t.windows.regular.end;
+    if (e?.at === undefined || e.at < phaseStart) return e?.error ? lastTry + interval : now; // nothing from this session yet
+    if (t.phase === 'post' && e.at >= t.windows.post.end) return Infinity; // the final after-hours price is in
+    return lastTry + interval;
+  }
+
+  /** The earliest time any US holding's extended price is due (the close, while the regular session is on). */
+  private extendedWakeAt(now: number): number {
+    const t = extendedTimingAt(now);
+    if (t.phase === 'regular') return t.windows.regular.end;
+    let due = Infinity;
+    for (const h of this.deps.store.list()) if (h.market === 'US') due = Math.min(due, this.extendedDueAt(holdingQuoteKey(h), now));
+    return due === Infinity ? nextPreMarketStart(now) : due; // the final after-hours price is in: look again when the next pre-market starts
   }
 
   private windowHistory(holdings: readonly Holding[], now: number): WindowHistory {
@@ -727,6 +861,70 @@ export class PortfolioController implements Disposable {
     this.rebuild();
   }
 
+  /**
+   * Fetches pre-market / after-hours prices. Only the panel's button ('button') works whatever the setting is; the
+   * other modes run only while they are kept up to date on their own (setting on, panel open on the Stocks view):
+   * 'auto' fetches the holdings that are due, 'refresh' (a manual refresh) all of them unless the regular session is
+   * on. Overlapping calls are coalesced.
+   */
+  private loadExtended(mode: ExtendedMode): Promise<void> {
+    if (this.disposed) return Promise.resolve();
+    if (mode !== 'button' && !this.extendedAuto()) return Promise.resolve();
+    if (this.extendedRun) {
+      this.extendedRerun = mode === 'button' || this.extendedRerun === 'button' ? 'button' : mode === 'refresh' || this.extendedRerun === 'refresh' ? 'refresh' : 'auto';
+      return this.extendedRun;
+    }
+    this.extendedRun = (async () => {
+      try {
+        let next: ExtendedMode | undefined = mode;
+        while (next && !this.disposed) {
+          this.extendedRerun = undefined;
+          if (next === 'button' || this.extendedAuto()) await this.fetchExtended(next);
+          next = this.extendedRerun;
+        }
+      } finally {
+        this.extendedRun = undefined;
+        this.schedule();
+      }
+    })();
+    return this.extendedRun;
+  }
+
+  private async fetchExtended(mode: ExtendedMode): Promise<void> {
+    const now = this.now();
+    const all = mode === 'button' || (mode === 'refresh' && extendedTimingAt(now).phase !== 'regular');
+    const refs = new Map<string, Holding>();
+    for (const h of this.deps.store.list()) {
+      if (h.market !== 'US') continue;
+      const key = holdingQuoteKey(h);
+      if (!refs.has(key) && (all || this.extendedDueAt(key, now) <= now)) refs.set(key, h);
+    }
+    if (refs.size === 0) return;
+    this.extendedFetching = true;
+    this.rebuild();
+    try {
+      const todo = [...refs];
+      const results = await mapSettled(todo, 4, ([, h]) => this.deps.market.getExtendedQuote(h, { fresh: all }));
+      if (this.disposed) return;
+      const done = this.now();
+      let ok = false;
+      todo.forEach(([key], i) => {
+        const r = results[i];
+        const prev = this.extendedEntries.get(key);
+        if (r.ok) {
+          ok = true;
+          this.extendedEntries.set(key, { quote: r.value, at: done, attemptAt: done });
+        } else {
+          this.extendedEntries.set(key, { quote: prev?.quote, at: prev?.at, attemptAt: done, error: r.error.message });
+        }
+      });
+      if (ok) this.extendedFetchedAt = done;
+    } finally {
+      this.extendedFetching = false;
+      this.rebuild();
+    }
+  }
+
   private rebuild(loading = this.running !== undefined): void {
     this.current = buildSnapshot(this.deps.store.list(), this.buildData(), this.settings, loading, this.pins);
     if (!this.disposed) this.updated.fire(this.current);
@@ -744,6 +942,7 @@ export class PortfolioController implements Disposable {
     let due = Infinity;
     for (const n of needs) due = Math.min(due, this.dueAt(n, now));
     due = Math.min(due, this.historyRetryAt());
+    if (this.extendedAuto() && !this.extendedRun) due = Math.min(due, this.extendedWakeAt(now));
     const jitter = this.random() * Math.min(MAX_JITTER_MS, this.settings.refreshIntervalSeconds * 50);
     const delay = Math.min(MAX_SLEEP_MS, Math.max(MIN_SLEEP_MS, due - now + jitter));
     this.timer = setTimeout(() => void this.refresh('timer'), delay);
