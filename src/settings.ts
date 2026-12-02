@@ -19,13 +19,15 @@ export interface Settings {
   refreshIntervalSeconds: number;
   hideAmounts: boolean;
   statusBarDuration: StatusBarDuration;
+  /** Fetch US pre-market / after-hours prices automatically while the portfolio panel is open. */
+  extendedHours: boolean;
 }
 
 export const MIN_REFRESH_SECONDS = 15;
-export const DEFAULT_SETTINGS: Settings = { baseCurrency: 'INR', refreshIntervalSeconds: 60, hideAmounts: false, statusBarDuration: DEFAULT_STATUS_BAR_DURATION };
+export const DEFAULT_SETTINGS: Settings = { baseCurrency: 'INR', refreshIntervalSeconds: 60, hideAmounts: false, statusBarDuration: DEFAULT_STATUS_BAR_DURATION, extendedHours: false };
 
-/** Sanitizes raw configuration values: unknown currency -> INR, interval clamped to >= 15s, unknown duration -> Total. */
-export function parseSettings(raw: { baseCurrency?: unknown; refreshIntervalSeconds?: unknown; hideAmounts?: unknown; statusBarDuration?: unknown }): Settings {
+/** Sanitizes raw configuration values: unknown currency -> INR, interval clamped to >= 15s, unknown duration -> Total, extendedHours only when exactly true. */
+export function parseSettings(raw: { baseCurrency?: unknown; refreshIntervalSeconds?: unknown; hideAmounts?: unknown; statusBarDuration?: unknown; extendedHours?: unknown }): Settings {
   const baseCurrency: Currency = raw.baseCurrency === 'USD' ? 'USD' : 'INR';
   const n = typeof raw.refreshIntervalSeconds === 'number' && Number.isFinite(raw.refreshIntervalSeconds) ? raw.refreshIntervalSeconds : DEFAULT_SETTINGS.refreshIntervalSeconds;
   return {
@@ -33,6 +35,7 @@ export function parseSettings(raw: { baseCurrency?: unknown; refreshIntervalSeco
     refreshIntervalSeconds: Math.max(MIN_REFRESH_SECONDS, Math.round(n)),
     hideAmounts: raw.hideAmounts === true,
     statusBarDuration: isStatusBarDuration(raw.statusBarDuration) ? raw.statusBarDuration : DEFAULT_STATUS_BAR_DURATION,
+    extendedHours: raw.extendedHours === true,
   };
 }
 

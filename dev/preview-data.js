@@ -119,6 +119,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -1367,6 +1372,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -2906,6 +2916,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -3006,6 +3021,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -3106,6 +3126,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -3206,6 +3231,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -3305,6 +3335,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -3478,6 +3513,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -4497,6 +4537,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -5816,6 +5861,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -5896,6 +5946,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -5976,6 +6031,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -6056,6 +6116,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -6135,6 +6200,6326 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   }
+  }
+ },
+ "extended": {
+  "statusBar": {
+   "main": {
+    "text": "$(graph) Stocks +10.22% | Crypto +19.41%",
+    "tooltip": "Stonks - Portfolio\nStocks: P/L +10.22% | Today -0.28% (-₹1,252.05)\n  Value: ₹4,48,981.81\n  Invested: ₹4,07,335.97\n  P/L: +₹41,645.84\nCrypto: P/L +19.41% | Today +1.52% (+₹5,620.03)\n  Value: ₹3,75,142.26\n  Invested: ₹3,14,160.73\n  P/L: +₹60,981.53\nOverall:\nTotal P/L: +14.22%\nToday: +0.53% (+₹4,367.99)\nValue: ₹8,24,124.07\nInvested: ₹7,21,496.70\nP/L: +₹1,02,627.37\nUpdated 6:32:11 AM - Data: Yahoo Finance\nClick to open portfolio.",
+    "tone": "gain"
+   },
+   "pinned": [
+    "h:NSE:RELIANCE",
+    "h:CRYPTO:BTC",
+    "m:^NSEI"
+   ],
+   "pinItems": {
+    "h:NSE:RELIANCE": {
+     "text": "RELIANCE ₹1,324.80 +1.04%",
+     "tooltip": "RELIANCE (NSE)\nPrice: ₹1,324.80\nToday: +₹13.60 (+1.04%)\nYour P/L: +12.22%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:NSE:TCS": {
+     "text": "TCS ₹3,702.45 -0.79%",
+     "tooltip": "TCS (NSE)\nPrice: ₹3,702.45\nToday: -₹29.45 (-0.79%)\nYour P/L: -4.82%\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "h:BSE:HDFCBANK": {
+     "text": "HDFCBANK ₹1,789.60 +0.47%",
+     "tooltip": "HDFCBANK (BSE)\nPrice: ₹1,789.60\nToday: +₹8.45 (+0.47%)\nYour P/L: +4.64%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:US:AAPL": {
+     "text": "AAPL $231.40 +0.67%",
+     "tooltip": "AAPL (US)\nPrice: $231.40\nToday: +$1.55 (+0.67%)\nYour P/L: +34.22%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:US:NVDA": {
+     "text": "NVDA $141.27 +2.35%",
+     "tooltip": "NVDA (US)\nPrice: $141.27\nToday: +$3.25 (+2.35%)\nYour P/L: +18.81%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:US:TSLA": {
+     "text": "TSLA $243.10 -3.38%",
+     "tooltip": "TSLA (US)\nPrice: $243.10\nToday: -$8.50 (-3.38%)\nYour P/L: -8.26%\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "h:CRYPTO:BTC": {
+     "text": "BTC $67,420.50 +0.91%",
+     "tooltip": "BTC (CRYPTO)\nPrice: $67,420.50\nToday: +$610.50 (+0.91%)\nYour P/L: +10.07%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:CRYPTO:DOGE": {
+     "text": "DOGE $0.1325 +2.63%",
+     "tooltip": "DOGE (CRYPTO)\nPrice: $0.1325\nToday: +$0.00 (+2.63%)\nYour P/L: +40.96%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^NSEI": {
+     "text": "NIFTY 50 24,832.65 +0.50%",
+     "tooltip": "NIFTY 50\nPrice: 24,832.65\nToday: +122.35 (+0.50%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^BSESN": {
+     "text": "SENSEX 81,420.10 +0.50%",
+     "tooltip": "SENSEX\nPrice: 81,420.10\nToday: +407.55 (+0.50%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^NSEBANK": {
+     "text": "NIFTY BANK 52,410.80 -0.34%",
+     "tooltip": "NIFTY BANK\nPrice: 52,410.80\nToday: -179.40 (-0.34%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:^GSPC": {
+     "text": "S&P 500 5,821.22 -0.40%",
+     "tooltip": "S&P 500\nPrice: 5,821.22\nToday: -23.28 (-0.40%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:^DJI": {
+     "text": "Dow Jones 42,310.90 +0.14%",
+     "tooltip": "Dow Jones\nPrice: 42,310.90\nToday: +60.80 (+0.14%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^IXIC": {
+     "text": "Nasdaq Composite 18,420.75 -0.48%",
+     "tooltip": "Nasdaq Composite\nPrice: 18,420.75\nToday: -89.65 (-0.48%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:BTC-USD": {
+     "text": "BTC $67,420.50 +0.91%",
+     "tooltip": "BTC\nPrice: $67,420.50\nToday: +$610.50 (+0.91%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:ETH-USD": {
+     "text": "ETH $2,612.34 -1.61%",
+     "tooltip": "ETH\nPrice: $2,612.34\nToday: -$42.76 (-1.61%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:SOL-USD": {
+     "text": "SOL $172.88 +2.66%",
+     "tooltip": "SOL\nPrice: $172.88\nToday: +$4.48 (+2.66%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:BNB-USD": {
+     "text": "BNB $598.20 +0.09%",
+     "tooltip": "BNB\nPrice: $598.20\nToday: +$0.55 (+0.09%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:XRP-USD": {
+     "text": "XRP $0.5231 -3.34%",
+     "tooltip": "XRP\nPrice: $0.5231\nToday: -$0.02 (-3.34%)\nClick to open portfolio.",
+     "tone": "loss"
+    }
+   }
+  },
+  "views": {
+   "stocks": {
+    "model": {
+     "view": "stocks",
+     "hideAmounts": false,
+     "baseCurrency": "INR",
+     "chartRange": "30D",
+     "loading": false,
+     "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": true
+     },
+     "updated": "10:32:11 AM",
+     "dataSource": "Yahoo Finance",
+     "fx": "1 USD = ₹84.20",
+     "cards": [
+      {
+       "label": "Current value",
+       "main": {
+        "text": "₹4,48,981.81"
+       }
+      },
+      {
+       "label": "Invested",
+       "main": {
+        "text": "₹4,07,335.97"
+       }
+      },
+      {
+       "label": "Total P/L",
+       "main": {
+        "text": "+₹41,645.84",
+        "tone": "gain"
+       },
+       "sub": {
+        "text": "+10.22%",
+        "tone": "gain"
+       }
+      },
+      {
+       "label": "Today",
+       "main": {
+        "text": "-₹1,252.05",
+        "tone": "loss"
+       },
+       "sub": {
+        "text": "-0.28%",
+        "tone": "loss"
+       }
+      }
+     ],
+     "columns": [
+      {
+       "label": "Symbol",
+       "align": "left"
+      },
+      {
+       "label": "Market",
+       "align": "left"
+      },
+      {
+       "label": "Qty",
+       "align": "right"
+      },
+      {
+       "label": "Avg Buy",
+       "align": "right"
+      },
+      {
+       "label": "LTP",
+       "align": "right"
+      },
+      {
+       "label": "Day %",
+       "align": "right"
+      },
+      {
+       "label": "Pre/After",
+       "align": "right"
+      },
+      {
+       "label": "Invested",
+       "align": "right"
+      },
+      {
+       "label": "Current",
+       "align": "right"
+      },
+      {
+       "label": "P/L",
+       "align": "right"
+      },
+      {
+       "label": "P/L %",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "id": "h1",
+       "label": "NSE:RELIANCE",
+       "cells": [
+        {
+         "text": "RELIANCE",
+         "title": "Bought 2026-03-02"
+        },
+        {
+         "text": "NSE",
+         "tone": "muted"
+        },
+        {
+         "text": "25"
+        },
+        {
+         "text": "₹1,180.50"
+        },
+        {
+         "text": "₹1,324.80"
+        },
+        {
+         "text": "+1.04%",
+         "tone": "gain"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "₹29,512.50"
+        },
+        {
+         "text": "₹33,120.00"
+        },
+        {
+         "text": "+₹3,607.50",
+         "tone": "gain"
+        },
+        {
+         "text": "+12.22%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:NSE:RELIANCE",
+       "pinned": true
+      },
+      {
+       "id": "h2",
+       "label": "NSE:TCS",
+       "cells": [
+        {
+         "text": "TCS"
+        },
+        {
+         "text": "NSE",
+         "tone": "muted"
+        },
+        {
+         "text": "12"
+        },
+        {
+         "text": "₹3,890.00"
+        },
+        {
+         "text": "₹3,702.45"
+        },
+        {
+         "text": "-0.79%",
+         "tone": "loss"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "₹46,680.00"
+        },
+        {
+         "text": "₹44,429.40"
+        },
+        {
+         "text": "-₹2,250.60",
+         "tone": "loss"
+        },
+        {
+         "text": "-4.82%",
+         "tone": "loss"
+        }
+       ],
+       "pinKey": "h:NSE:TCS",
+       "pinned": false
+      },
+      {
+       "id": "h3",
+       "label": "BSE:HDFCBANK",
+       "cells": [
+        {
+         "text": "HDFCBANK"
+        },
+        {
+         "text": "BSE",
+         "tone": "muted"
+        },
+        {
+         "text": "40"
+        },
+        {
+         "text": "₹1,710.25"
+        },
+        {
+         "text": "₹1,789.60"
+        },
+        {
+         "text": "+0.47%",
+         "tone": "gain"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "₹68,410.00"
+        },
+        {
+         "text": "₹71,584.00"
+        },
+        {
+         "text": "+₹3,174.00",
+         "tone": "gain"
+        },
+        {
+         "text": "+4.64%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:BSE:HDFCBANK",
+       "pinned": false
+      },
+      {
+       "id": "h4",
+       "label": "US:AAPL",
+       "cells": [
+        {
+         "text": "AAPL"
+        },
+        {
+         "text": "US",
+         "tone": "muted"
+        },
+        {
+         "text": "8"
+        },
+        {
+         "text": "$172.40"
+        },
+        {
+         "text": "$231.40"
+        },
+        {
+         "text": "+0.67%",
+         "tone": "gain"
+        },
+        {
+         "text": "$232.18",
+         "tag": "Pre",
+         "detail": {
+          "text": "+0.34%",
+          "tone": "gain"
+         },
+         "title": "Pre-market 06:28 ET: +$0.78 (+0.34%) vs $231.40 previous close"
+        },
+        {
+         "text": "$1,379.20"
+        },
+        {
+         "text": "$1,851.20"
+        },
+        {
+         "text": "+$472.00",
+         "tone": "gain"
+        },
+        {
+         "text": "+34.22%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:US:AAPL",
+       "pinned": false
+      },
+      {
+       "id": "h5",
+       "label": "US:NVDA",
+       "cells": [
+        {
+         "text": "NVDA",
+         "title": "Bought 2026-10-05"
+        },
+        {
+         "text": "US",
+         "tone": "muted"
+        },
+        {
+         "text": "3.5"
+        },
+        {
+         "text": "$118.90"
+        },
+        {
+         "text": "$141.27"
+        },
+        {
+         "text": "+2.35%",
+         "tone": "gain"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "$416.15"
+        },
+        {
+         "text": "$494.45"
+        },
+        {
+         "text": "+$78.30",
+         "tone": "gain"
+        },
+        {
+         "text": "+18.81%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:US:NVDA",
+       "pinned": false
+      },
+      {
+       "id": "h6",
+       "label": "US:TSLA",
+       "cells": [
+        {
+         "text": "TSLA"
+        },
+        {
+         "text": "US",
+         "tone": "muted"
+        },
+        {
+         "text": "5"
+        },
+        {
+         "text": "$265.00"
+        },
+        {
+         "text": "$243.10"
+        },
+        {
+         "text": "-3.38%",
+         "tone": "loss"
+        },
+        {
+         "text": "$239.75",
+         "tag": "Pre",
+         "detail": {
+          "text": "-1.38%",
+          "tone": "loss"
+         },
+         "title": "Pre-market 06:28 ET: -$3.35 (-1.38%) vs $243.10 previous close"
+        },
+        {
+         "text": "$1,325.00"
+        },
+        {
+         "text": "$1,215.50"
+        },
+        {
+         "text": "-$109.50",
+         "tone": "loss"
+        },
+        {
+         "text": "-8.26%",
+         "tone": "loss"
+        }
+       ],
+       "pinKey": "h:US:TSLA",
+       "pinned": false
+      }
+     ],
+     "indices": [
+      {
+       "region": "India",
+       "items": [
+        {
+         "name": "NIFTY 50",
+         "pinKey": "m:^NSEI",
+         "pinned": true,
+         "level": {
+          "text": "24,832.65"
+         },
+         "change": {
+          "text": "+122.35",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.50%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "SENSEX",
+         "pinKey": "m:^BSESN",
+         "pinned": false,
+         "level": {
+          "text": "81,420.10"
+         },
+         "change": {
+          "text": "+407.55",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.50%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "NIFTY BANK",
+         "pinKey": "m:^NSEBANK",
+         "pinned": false,
+         "level": {
+          "text": "52,410.80"
+         },
+         "change": {
+          "text": "-179.40",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-0.34%",
+          "tone": "loss"
+         }
+        }
+       ]
+      },
+      {
+       "region": "US",
+       "items": [
+        {
+         "name": "S&P 500",
+         "pinKey": "m:^GSPC",
+         "pinned": false,
+         "level": {
+          "text": "5,821.22"
+         },
+         "change": {
+          "text": "-23.28",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-0.40%",
+          "tone": "loss"
+         }
+        },
+        {
+         "name": "Dow Jones",
+         "pinKey": "m:^DJI",
+         "pinned": false,
+         "level": {
+          "text": "42,310.90"
+         },
+         "change": {
+          "text": "+60.80",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.14%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "Nasdaq Composite",
+         "pinKey": "m:^IXIC",
+         "pinned": false,
+         "level": {
+          "text": "18,420.75"
+         },
+         "change": {
+          "text": "-89.65",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-0.48%",
+          "tone": "loss"
+         }
+        }
+       ]
+      }
+     ],
+     "indicesLoading": false,
+     "marketsTitle": "Markets",
+     "marketsNameLabel": "Index",
+     "marketsLevelLabel": "Level",
+     "warnings": []
+    },
+    "charts": {
+     "1D": {
+      "key": "[\"INR\",false,\"1D\",\"stocks\",[[\"h1\",\"RELIANCE\",\"NSE\",25,1180.5,\"2026-03-02\"],[\"h2\",\"TCS\",\"NSE\",12,3890,null],[\"h3\",\"HDFCBANK\",\"BSE\",40,1710.25,null],[\"h4\",\"AAPL\",\"US\",8,172.4,null],[\"h5\",\"NVDA\",\"US\",3.5,118.9,\"2026-10-05\"],[\"h6\",\"TSLA\",\"US\",5,265,null]]]",
+      "range": "1D",
+      "mode": "value",
+      "title": "1-day portfolio value (₹ INR)",
+      "labels": [
+       "15:30",
+       "19:00",
+       "19:15",
+       "19:30",
+       "19:45",
+       "20:00",
+       "20:15",
+       "20:30",
+       "20:45",
+       "21:00",
+       "21:15",
+       "21:30",
+       "21:45",
+       "22:00",
+       "22:15",
+       "22:30",
+       "22:45",
+       "23:00",
+       "23:15",
+       "23:30",
+       "23:45",
+       "00:00",
+       "00:15",
+       "00:30",
+       "00:45",
+       "01:00",
+       "01:15",
+       "01:30",
+       "09:15",
+       "09:30",
+       "09:45",
+       "10:00",
+       "10:15",
+       "10:30",
+       "10:45",
+       "11:00",
+       "11:15",
+       "11:30",
+       "11:45",
+       "12:00",
+       "12:15",
+       "12:30",
+       "12:45",
+       "13:00",
+       "13:15",
+       "13:30",
+       "13:45",
+       "14:00",
+       "14:15",
+       "14:30",
+       "14:45",
+       "15:00",
+       "15:15",
+       "15:30"
+      ],
+      "values": [
+       450706.2270835178,
+       449639.0353937532,
+       449631.53805297846,
+       449812.2004626778,
+       449753.8903979674,
+       449982.9445277387,
+       450180.4511202249,
+       450316.36087366275,
+       450805.9897761789,
+       450576.84432540345,
+       450929.1230181185,
+       450974.5531689663,
+       450876.836062617,
+       451050.13572327956,
+       451442.58450695913,
+       451352.96053466597,
+       451276.43561848276,
+       451410.7353859816,
+       451096.8704758069,
+       451126.42752735474,
+       451108.1212392236,
+       451485.1301828727,
+       451783.17135075893,
+       451252.6576469545,
+       450771.7231759494,
+       451028.4598582592,
+       451508.7831288998,
+       451114.28910547134,
+       451201.06479143765,
+       451357.5173135976,
+       451219.7822397522,
+       451233.6543951096,
+       451239.36503140384,
+       451284.61200377473,
+       451304.07242544834,
+       451389.2572307218,
+       451300.9711696326,
+       451536.9278942503,
+       451584.8418492293,
+       451612.6627687813,
+       451471.55848575325,
+       451588.92608194606,
+       451419.4657840473,
+       451339.6868541598,
+       451319.13257032685,
+       451331.12679987587,
+       451450.0364129497,
+       451538.4433512708,
+       451421.7595162039,
+       451236.8175693932,
+       451233.38804996875,
+       451103.8999261267,
+       451055.02155952837,
+       451093.9261919
+      ],
+      "tooltipTitles": [
+       "Thu 22 Oct, 15:30",
+       "Thu 22 Oct, 19:00",
+       "Thu 22 Oct, 19:15",
+       "Thu 22 Oct, 19:30",
+       "Thu 22 Oct, 19:45",
+       "Thu 22 Oct, 20:00",
+       "Thu 22 Oct, 20:15",
+       "Thu 22 Oct, 20:30",
+       "Thu 22 Oct, 20:45",
+       "Thu 22 Oct, 21:00",
+       "Thu 22 Oct, 21:15",
+       "Thu 22 Oct, 21:30",
+       "Thu 22 Oct, 21:45",
+       "Thu 22 Oct, 22:00",
+       "Thu 22 Oct, 22:15",
+       "Thu 22 Oct, 22:30",
+       "Thu 22 Oct, 22:45",
+       "Thu 22 Oct, 23:00",
+       "Thu 22 Oct, 23:15",
+       "Thu 22 Oct, 23:30",
+       "Thu 22 Oct, 23:45",
+       "Fri 23 Oct, 00:00",
+       "Fri 23 Oct, 00:15",
+       "Fri 23 Oct, 00:30",
+       "Fri 23 Oct, 00:45",
+       "Fri 23 Oct, 01:00",
+       "Fri 23 Oct, 01:15",
+       "Fri 23 Oct, 01:30",
+       "Fri 23 Oct, 09:15",
+       "Fri 23 Oct, 09:30",
+       "Fri 23 Oct, 09:45",
+       "Fri 23 Oct, 10:00",
+       "Fri 23 Oct, 10:15",
+       "Fri 23 Oct, 10:30",
+       "Fri 23 Oct, 10:45",
+       "Fri 23 Oct, 11:00",
+       "Fri 23 Oct, 11:15",
+       "Fri 23 Oct, 11:30",
+       "Fri 23 Oct, 11:45",
+       "Fri 23 Oct, 12:00",
+       "Fri 23 Oct, 12:15",
+       "Fri 23 Oct, 12:30",
+       "Fri 23 Oct, 12:45",
+       "Fri 23 Oct, 13:00",
+       "Fri 23 Oct, 13:15",
+       "Fri 23 Oct, 13:30",
+       "Fri 23 Oct, 13:45",
+       "Fri 23 Oct, 14:00",
+       "Fri 23 Oct, 14:15",
+       "Fri 23 Oct, 14:30",
+       "Fri 23 Oct, 14:45",
+       "Fri 23 Oct, 15:00",
+       "Fri 23 Oct, 15:15",
+       "Fri 23 Oct, 15:30"
+      ],
+      "tooltips": [
+       [
+        "Value: ₹4,50,706.23",
+        "P/L: +₹43,628.70 (+10.72%)"
+       ],
+       [
+        "Value: ₹4,49,639.04",
+        "P/L: +₹42,627.22 (+10.47%)"
+       ],
+       [
+        "Value: ₹4,49,631.54",
+        "P/L: +₹42,589.80 (+10.46%)"
+       ],
+       [
+        "Value: ₹4,49,812.20",
+        "P/L: +₹42,712.47 (+10.49%)"
+       ],
+       [
+        "Value: ₹4,49,753.89",
+        "P/L: +₹42,682.56 (+10.49%)"
+       ],
+       [
+        "Value: ₹4,49,982.94",
+        "P/L: +₹42,939.85 (+10.55%)"
+       ],
+       [
+        "Value: ₹4,50,180.45",
+        "P/L: +₹43,076.05 (+10.58%)"
+       ],
+       [
+        "Value: ₹4,50,316.36",
+        "P/L: +₹43,183.70 (+10.61%)"
+       ],
+       [
+        "Value: ₹4,50,805.99",
+        "P/L: +₹43,601.39 (+10.71%)"
+       ],
+       [
+        "Value: ₹4,50,576.84",
+        "P/L: +₹43,449.51 (+10.67%)"
+       ],
+       [
+        "Value: ₹4,50,929.12",
+        "P/L: +₹43,728.59 (+10.74%)"
+       ],
+       [
+        "Value: ₹4,50,974.55",
+        "P/L: +₹43,739.88 (+10.74%)"
+       ],
+       [
+        "Value: ₹4,50,876.84",
+        "P/L: +₹43,694.64 (+10.73%)"
+       ],
+       [
+        "Value: ₹4,51,050.14",
+        "P/L: +₹43,915.15 (+10.79%)"
+       ],
+       [
+        "Value: ₹4,51,442.58",
+        "P/L: +₹44,249.60 (+10.87%)"
+       ],
+       [
+        "Value: ₹4,51,352.96",
+        "P/L: +₹44,147.80 (+10.84%)"
+       ],
+       [
+        "Value: ₹4,51,276.44",
+        "P/L: +₹44,064.61 (+10.82%)"
+       ],
+       [
+        "Value: ₹4,51,410.74",
+        "P/L: +₹44,151.91 (+10.84%)"
+       ],
+       [
+        "Value: ₹4,51,096.87",
+        "P/L: +₹43,837.36 (+10.76%)"
+       ],
+       [
+        "Value: ₹4,51,126.43",
+        "P/L: +₹43,909.87 (+10.78%)"
+       ],
+       [
+        "Value: ₹4,51,108.12",
+        "P/L: +₹43,900.75 (+10.78%)"
+       ],
+       [
+        "Value: ₹4,51,485.13",
+        "P/L: +₹44,261.17 (+10.87%)"
+       ],
+       [
+        "Value: ₹4,51,783.17",
+        "P/L: +₹44,506.52 (+10.93%)"
+       ],
+       [
+        "Value: ₹4,51,252.66",
+        "P/L: +₹44,038.35 (+10.81%)"
+       ],
+       [
+        "Value: ₹4,50,771.72",
+        "P/L: +₹43,611.01 (+10.71%)"
+       ],
+       [
+        "Value: ₹4,51,028.46",
+        "P/L: +₹43,912.52 (+10.79%)"
+       ],
+       [
+        "Value: ₹4,51,508.78",
+        "P/L: +₹44,415.54 (+10.91%)"
+       ],
+       [
+        "Value: ₹4,51,114.29",
+        "P/L: +₹44,054.88 (+10.82%)"
+       ],
+       [
+        "Value: ₹4,51,201.06",
+        "P/L: +₹43,827.06 (+10.76%)"
+       ],
+       [
+        "Value: ₹4,51,357.52",
+        "P/L: +₹44,012.37 (+10.80%)"
+       ],
+       [
+        "Value: ₹4,51,219.78",
+        "P/L: +₹43,952.71 (+10.79%)"
+       ],
+       [
+        "Value: ₹4,51,233.65",
+        "P/L: +₹43,945.34 (+10.79%)"
+       ],
+       [
+        "Value: ₹4,51,239.37",
+        "P/L: +₹43,975.26 (+10.80%)"
+       ],
+       [
+        "Value: ₹4,51,284.61",
+        "P/L: +₹43,980.58 (+10.80%)"
+       ],
+       [
+        "Value: ₹4,51,304.07",
+        "P/L: +₹44,037.59 (+10.81%)"
+       ],
+       [
+        "Value: ₹4,51,389.26",
+        "P/L: +₹44,053.05 (+10.81%)"
+       ],
+       [
+        "Value: ₹4,51,300.97",
+        "P/L: +₹43,974.85 (+10.80%)"
+       ],
+       [
+        "Value: ₹4,51,536.93",
+        "P/L: +₹44,140.84 (+10.83%)"
+       ],
+       [
+        "Value: ₹4,51,584.84",
+        "P/L: +₹44,138.85 (+10.83%)"
+       ],
+       [
+        "Value: ₹4,51,612.66",
+        "P/L: +₹44,108.32 (+10.82%)"
+       ],
+       [
+        "Value: ₹4,51,471.56",
+        "P/L: +₹43,942.27 (+10.78%)"
+       ],
+       [
+        "Value: ₹4,51,588.93",
+        "P/L: +₹44,042.11 (+10.81%)"
+       ],
+       [
+        "Value: ₹4,51,419.47",
+        "P/L: +₹43,933.38 (+10.78%)"
+       ],
+       [
+        "Value: ₹4,51,339.69",
+        "P/L: +₹43,881.50 (+10.77%)"
+       ],
+       [
+        "Value: ₹4,51,319.13",
+        "P/L: +₹43,855.59 (+10.76%)"
+       ],
+       [
+        "Value: ₹4,51,331.13",
+        "P/L: +₹43,833.59 (+10.76%)"
+       ],
+       [
+        "Value: ₹4,51,450.04",
+        "P/L: +₹43,988.90 (+10.80%)"
+       ],
+       [
+        "Value: ₹4,51,538.44",
+        "P/L: +₹44,018.86 (+10.80%)"
+       ],
+       [
+        "Value: ₹4,51,421.76",
+        "P/L: +₹43,927.55 (+10.78%)"
+       ],
+       [
+        "Value: ₹4,51,236.82",
+        "P/L: +₹43,818.89 (+10.76%)"
+       ],
+       [
+        "Value: ₹4,51,233.39",
+        "P/L: +₹43,792.57 (+10.75%)"
+       ],
+       [
+        "Value: ₹4,51,103.90",
+        "P/L: +₹43,684.49 (+10.72%)"
+       ],
+       [
+        "Value: ₹4,51,055.02",
+        "P/L: +₹43,662.03 (+10.72%)"
+       ],
+       [
+        "Value: ₹4,51,093.93",
+        "P/L: +₹43,684.27 (+10.72%)"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       407077.5264961325,
+       407011.81751908804,
+       407041.73484225536,
+       407099.728039677,
+       407071.3269252698,
+       407043.0990358636,
+       407104.40407360095,
+       407132.6626520692,
+       407204.6009189094,
+       407127.3341338581,
+       407200.530977476,
+       407234.670533738,
+       407182.1953769626,
+       407134.99018170417,
+       407192.98425640585,
+       407205.15746225056,
+       407211.8291741687,
+       407258.8222829766,
+       407259.51002939895,
+       407216.5594381571,
+       407207.367830878,
+       407223.9598901616,
+       407276.65526164055,
+       407214.3070366659,
+       407160.71547251206,
+       407115.9354737195,
+       407093.2415458659,
+       407059.4096186863,
+       407374.009444188,
+       407345.14651360526,
+       407267.06984523626,
+       407288.3128583905,
+       407264.10429620673,
+       407304.0313164022,
+       407266.4797516328,
+       407336.211756323,
+       407326.1181228705,
+       407396.0849283216,
+       407445.9903816636,
+       407504.3416204631,
+       407529.29278334486,
+       407546.81798538915,
+       407486.0874208933,
+       407458.1836162139,
+       407463.5412045025,
+       407497.5393381397,
+       407461.1333819199,
+       407519.57889143506,
+       407494.2093113803,
+       407417.9274109611,
+       407440.8212621237,
+       407419.4110133506,
+       407392.99588319473,
+       407409.65460185497
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 53,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "money",
+       "symbol": "₹",
+       "locale": "en-IN"
+      },
+      "errors": []
+     },
+     "15D": {
+      "key": "[\"INR\",false,\"15D\",\"stocks\",[[\"h1\",\"RELIANCE\",\"NSE\",25,1180.5,\"2026-03-02\"],[\"h2\",\"TCS\",\"NSE\",12,3890,null],[\"h3\",\"HDFCBANK\",\"BSE\",40,1710.25,null],[\"h4\",\"AAPL\",\"US\",8,172.4,null],[\"h5\",\"NVDA\",\"US\",3.5,118.9,\"2026-10-05\"],[\"h6\",\"TSLA\",\"US\",5,265,null]]]",
+      "range": "15D",
+      "mode": "value",
+      "title": "15-day portfolio value (₹ INR)",
+      "labels": [
+       "9 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       449722.5855891007,
+       449317.7387269123,
+       451113.9940924708,
+       451822.44105567585,
+       452230.45564097253,
+       454422.01169574045,
+       451297.6463555164,
+       451863.2924072184,
+       450498.88337848446,
+       450932.1538436086,
+       448981.809
+      ],
+      "tooltipTitles": [
+       "Fri, 9 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "Value: ₹4,49,722.59",
+        "P/L: +₹42,386.62 (+10.41%)"
+       ],
+       [
+        "Value: ₹4,49,317.74",
+        "P/L: +₹41,981.77 (+10.31%)"
+       ],
+       [
+        "Value: ₹4,51,113.99",
+        "P/L: +₹43,778.02 (+10.75%)"
+       ],
+       [
+        "Value: ₹4,51,822.44",
+        "P/L: +₹44,486.47 (+10.92%)"
+       ],
+       [
+        "Value: ₹4,52,230.46",
+        "P/L: +₹44,894.49 (+11.02%)"
+       ],
+       [
+        "Value: ₹4,54,422.01",
+        "P/L: +₹47,086.04 (+11.56%)"
+       ],
+       [
+        "Value: ₹4,51,297.65",
+        "P/L: +₹43,961.68 (+10.79%)"
+       ],
+       [
+        "Value: ₹4,51,863.29",
+        "P/L: +₹44,527.32 (+10.93%)"
+       ],
+       [
+        "Value: ₹4,50,498.88",
+        "P/L: +₹43,162.91 (+10.60%)"
+       ],
+       [
+        "Value: ₹4,50,932.15",
+        "P/L: +₹43,596.18 (+10.70%)"
+       ],
+       [
+        "Value: ₹4,48,981.81",
+        "P/L: +₹41,645.84 (+10.22%)"
+       ]
+      ],
+      "trend": "loss",
+      "baseline": [
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 10,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "money",
+       "symbol": "₹",
+       "locale": "en-IN"
+      },
+      "errors": []
+     },
+     "30D": {
+      "key": "[\"INR\",false,\"30D\",\"stocks\",[[\"h1\",\"RELIANCE\",\"NSE\",25,1180.5,\"2026-03-02\"],[\"h2\",\"TCS\",\"NSE\",12,3890,null],[\"h3\",\"HDFCBANK\",\"BSE\",40,1710.25,null],[\"h4\",\"AAPL\",\"US\",8,172.4,null],[\"h5\",\"NVDA\",\"US\",3.5,118.9,\"2026-10-05\"],[\"h6\",\"TSLA\",\"US\",5,265,null]]]",
+      "range": "30D",
+      "mode": "value",
+      "title": "30-day portfolio value (₹ INR)",
+      "labels": [
+       "24 Sept",
+       "25 Sept",
+       "28 Sept",
+       "29 Sept",
+       "30 Sept",
+       "1 Oct",
+       "2 Oct",
+       "5 Oct",
+       "6 Oct",
+       "7 Oct",
+       "8 Oct",
+       "9 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       402532.0489867807,
+       403416.28048075223,
+       406758.32302228484,
+       407278.55427286227,
+       407951.436546065,
+       407678.8297422754,
+       406501.9281662835,
+       446642.0617408388,
+       445411.4577703983,
+       447931.28333069716,
+       449361.3384961792,
+       449722.5855891007,
+       449317.7387269123,
+       451113.9940924708,
+       451822.44105567585,
+       452230.45564097253,
+       454422.01169574045,
+       451297.6463555164,
+       451863.2924072184,
+       450498.88337848446,
+       450932.1538436086,
+       448981.809
+      ],
+      "tooltipTitles": [
+       "Thu, 24 Sept 2026",
+       "Fri, 25 Sept 2026",
+       "Mon, 28 Sept 2026",
+       "Tue, 29 Sept 2026",
+       "Wed, 30 Sept 2026",
+       "Thu, 1 Oct 2026",
+       "Fri, 2 Oct 2026",
+       "Mon, 5 Oct 2026",
+       "Tue, 6 Oct 2026",
+       "Wed, 7 Oct 2026",
+       "Thu, 8 Oct 2026",
+       "Fri, 9 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "Value: ₹4,02,532.05",
+        "P/L: +₹30,235.91 (+8.12%)"
+       ],
+       [
+        "Value: ₹4,03,416.28",
+        "P/L: +₹31,120.14 (+8.36%)"
+       ],
+       [
+        "Value: ₹4,06,758.32",
+        "P/L: +₹34,462.18 (+9.26%)"
+       ],
+       [
+        "Value: ₹4,07,278.55",
+        "P/L: +₹34,982.41 (+9.40%)"
+       ],
+       [
+        "Value: ₹4,07,951.44",
+        "P/L: +₹35,655.30 (+9.58%)"
+       ],
+       [
+        "Value: ₹4,07,678.83",
+        "P/L: +₹35,382.69 (+9.50%)"
+       ],
+       [
+        "Value: ₹4,06,501.93",
+        "P/L: +₹34,205.79 (+9.19%)"
+       ],
+       [
+        "Value: ₹4,46,642.06",
+        "P/L: +₹39,306.09 (+9.65%)"
+       ],
+       [
+        "Value: ₹4,45,411.46",
+        "P/L: +₹38,075.49 (+9.35%)"
+       ],
+       [
+        "Value: ₹4,47,931.28",
+        "P/L: +₹40,595.31 (+9.97%)"
+       ],
+       [
+        "Value: ₹4,49,361.34",
+        "P/L: +₹42,025.37 (+10.32%)"
+       ],
+       [
+        "Value: ₹4,49,722.59",
+        "P/L: +₹42,386.62 (+10.41%)"
+       ],
+       [
+        "Value: ₹4,49,317.74",
+        "P/L: +₹41,981.77 (+10.31%)"
+       ],
+       [
+        "Value: ₹4,51,113.99",
+        "P/L: +₹43,778.02 (+10.75%)"
+       ],
+       [
+        "Value: ₹4,51,822.44",
+        "P/L: +₹44,486.47 (+10.92%)"
+       ],
+       [
+        "Value: ₹4,52,230.46",
+        "P/L: +₹44,894.49 (+11.02%)"
+       ],
+       [
+        "Value: ₹4,54,422.01",
+        "P/L: +₹47,086.04 (+11.56%)"
+       ],
+       [
+        "Value: ₹4,51,297.65",
+        "P/L: +₹43,961.68 (+10.79%)"
+       ],
+       [
+        "Value: ₹4,51,863.29",
+        "P/L: +₹44,527.32 (+10.93%)"
+       ],
+       [
+        "Value: ₹4,50,498.88",
+        "P/L: +₹43,162.91 (+10.60%)"
+       ],
+       [
+        "Value: ₹4,50,932.15",
+        "P/L: +₹43,596.18 (+10.70%)"
+       ],
+       [
+        "Value: ₹4,48,981.81",
+        "P/L: +₹41,645.84 (+10.22%)"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       372296.14,
+       372296.14,
+       372296.14,
+       372296.14,
+       372296.14,
+       372296.14,
+       372296.14,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003,
+       407335.97000000003
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 21,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "money",
+       "symbol": "₹",
+       "locale": "en-IN"
+      },
+      "errors": []
+     }
+    }
+   },
+   "crypto": {
+    "model": {
+     "view": "crypto",
+     "hideAmounts": false,
+     "baseCurrency": "INR",
+     "chartRange": "30D",
+     "loading": false,
+     "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": true
+     },
+     "updated": "10:32:11 AM",
+     "dataSource": "Yahoo Finance",
+     "fx": "1 USD = ₹84.20",
+     "cards": [
+      {
+       "label": "Current value",
+       "main": {
+        "text": "₹3,75,142.26"
+       }
+      },
+      {
+       "label": "Invested",
+       "main": {
+        "text": "₹3,14,160.73"
+       }
+      },
+      {
+       "label": "Total P/L",
+       "main": {
+        "text": "+₹60,981.53",
+        "tone": "gain"
+       },
+       "sub": {
+        "text": "+19.41%",
+        "tone": "gain"
+       }
+      },
+      {
+       "label": "Today",
+       "main": {
+        "text": "+₹5,620.03",
+        "tone": "gain"
+       },
+       "sub": {
+        "text": "+1.52%",
+        "tone": "gain"
+       }
+      }
+     ],
+     "columns": [
+      {
+       "label": "Symbol",
+       "align": "left"
+      },
+      {
+       "label": "Market",
+       "align": "left"
+      },
+      {
+       "label": "Qty",
+       "align": "right"
+      },
+      {
+       "label": "Avg Buy",
+       "align": "right"
+      },
+      {
+       "label": "LTP",
+       "align": "right"
+      },
+      {
+       "label": "Day %",
+       "align": "right"
+      },
+      {
+       "label": "Invested",
+       "align": "right"
+      },
+      {
+       "label": "Current",
+       "align": "right"
+      },
+      {
+       "label": "P/L",
+       "align": "right"
+      },
+      {
+       "label": "P/L %",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "id": "h7",
+       "label": "CRYPTO:BTC",
+       "cells": [
+        {
+         "text": "BTC"
+        },
+        {
+         "text": "CRYPTO",
+         "tone": "muted"
+        },
+        {
+         "text": "0.0425"
+        },
+        {
+         "text": "$61,250.00"
+        },
+        {
+         "text": "$67,420.50"
+        },
+        {
+         "text": "+0.91%",
+         "tone": "gain"
+        },
+        {
+         "text": "$2,603.13"
+        },
+        {
+         "text": "$2,865.37"
+        },
+        {
+         "text": "+$262.25",
+         "tone": "gain"
+        },
+        {
+         "text": "+10.07%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:CRYPTO:BTC",
+       "pinned": true
+      },
+      {
+       "id": "h8",
+       "label": "CRYPTO:DOGE",
+       "cells": [
+        {
+         "text": "DOGE"
+        },
+        {
+         "text": "CRYPTO",
+         "tone": "muted"
+        },
+        {
+         "text": "12,000"
+        },
+        {
+         "text": "$0.094"
+        },
+        {
+         "text": "$0.1325"
+        },
+        {
+         "text": "+2.63%",
+         "tone": "gain"
+        },
+        {
+         "text": "$1,128.00"
+        },
+        {
+         "text": "$1,590.00"
+        },
+        {
+         "text": "+$462.00",
+         "tone": "gain"
+        },
+        {
+         "text": "+40.96%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:CRYPTO:DOGE",
+       "pinned": false
+      }
+     ],
+     "indices": [
+      {
+       "region": "Crypto",
+       "items": [
+        {
+         "name": "BTC",
+         "pinKey": "m:BTC-USD",
+         "pinned": false,
+         "level": {
+          "text": "$67,420.50"
+         },
+         "change": {
+          "text": "+$610.50",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.91%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "ETH",
+         "pinKey": "m:ETH-USD",
+         "pinned": false,
+         "level": {
+          "text": "$2,612.34"
+         },
+         "change": {
+          "text": "-$42.76",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-1.61%",
+          "tone": "loss"
+         }
+        },
+        {
+         "name": "SOL",
+         "pinKey": "m:SOL-USD",
+         "pinned": false,
+         "level": {
+          "text": "$172.88"
+         },
+         "change": {
+          "text": "+$4.48",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+2.66%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "BNB",
+         "pinKey": "m:BNB-USD",
+         "pinned": false,
+         "level": {
+          "text": "$598.20"
+         },
+         "change": {
+          "text": "+$0.55",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.09%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "XRP",
+         "pinKey": "m:XRP-USD",
+         "pinned": false,
+         "level": {
+          "text": "$0.5231"
+         },
+         "change": {
+          "text": "-$0.0181",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-3.34%",
+          "tone": "loss"
+         }
+        }
+       ]
+      }
+     ],
+     "indicesLoading": false,
+     "marketsTitle": "Major coins",
+     "marketsNameLabel": "Coin",
+     "marketsLevelLabel": "Price",
+     "warnings": []
+    },
+    "charts": {
+     "1D": {
+      "key": "[\"INR\",false,\"1D\",\"crypto\",[[\"h7\",\"BTC\",\"CRYPTO\",0.0425,61250,null],[\"h8\",\"DOGE\",\"CRYPTO\",12000,0.094,null]]]",
+      "range": "1D",
+      "mode": "value",
+      "title": "1-day portfolio value (₹ INR)",
+      "labels": [
+       "16:00",
+       "16:15",
+       "16:30",
+       "16:45",
+       "17:00",
+       "17:15",
+       "17:30",
+       "17:45",
+       "18:00",
+       "18:15",
+       "18:30",
+       "18:45",
+       "19:00",
+       "19:15",
+       "19:30",
+       "19:45",
+       "20:00",
+       "20:15",
+       "20:30",
+       "20:45",
+       "21:00",
+       "21:15",
+       "21:30",
+       "21:45",
+       "22:00",
+       "22:15",
+       "22:30",
+       "22:45",
+       "23:00",
+       "23:15",
+       "23:30",
+       "23:45",
+       "00:00",
+       "00:15",
+       "00:30",
+       "00:45",
+       "01:00",
+       "01:15",
+       "01:30",
+       "01:45",
+       "02:00",
+       "02:15",
+       "02:30",
+       "02:45",
+       "03:00",
+       "03:15",
+       "03:30",
+       "03:45",
+       "04:00",
+       "04:15",
+       "04:30",
+       "04:45",
+       "05:00",
+       "05:15",
+       "05:30",
+       "05:45",
+       "06:00",
+       "06:15",
+       "06:30",
+       "06:45",
+       "07:00",
+       "07:15",
+       "07:30",
+       "07:45",
+       "08:00",
+       "08:15",
+       "08:30",
+       "08:45",
+       "09:00",
+       "09:15",
+       "09:30",
+       "09:45",
+       "10:00",
+       "10:15",
+       "10:30",
+       "10:45",
+       "11:00",
+       "11:15",
+       "11:30",
+       "11:45",
+       "12:00",
+       "12:15",
+       "12:30",
+       "12:45",
+       "13:00",
+       "13:15",
+       "13:30",
+       "13:45",
+       "14:00",
+       "14:15",
+       "14:30",
+       "14:45",
+       "15:00",
+       "15:15",
+       "15:30",
+       "15:45",
+       "16:00"
+      ],
+      "values": [
+       375946.34775385313,
+       376215.32511878206,
+       376399.9514572917,
+       376428.27696024557,
+       376656.13863882306,
+       376967.86360299954,
+       376585.0426199131,
+       376774.59850041615,
+       376984.2690715756,
+       376635.08917684807,
+       376088.07749461854,
+       376002.6554781811,
+       375949.86693356256,
+       376042.0295284544,
+       375544.5474589844,
+       375187.0358306557,
+       375705.32811535895,
+       375557.64223478455,
+       375024.67375813937,
+       375053.14053489536,
+       375240.36359032744,
+       375625.5503421839,
+       375261.910423988,
+       375024.2056194453,
+       375293.820957293,
+       375551.592750458,
+       375977.8304795359,
+       375795.54463662184,
+       375907.568927159,
+       376045.7712431814,
+       376255.38907244126,
+       375754.0811472341,
+       375747.61023814406,
+       375973.92768714234,
+       375352.3086181903,
+       375146.29952021234,
+       375471.3680331053,
+       374737.10338518885,
+       374740.0245204482,
+       374799.2939397197,
+       374886.125658983,
+       374478.0010215109,
+       374499.14984175796,
+       374756.0653940968,
+       375473.75887839554,
+       375339.6817633454,
+       374940.31840377086,
+       375662.2226703542,
+       375849.23107918864,
+       375544.5185998643,
+       375300.55470249034,
+       374680.36746978184,
+       374786.77988696244,
+       375145.39815404016,
+       375313.83517979004,
+       375719.30496332934,
+       375659.477411706,
+       375519.8933606169,
+       375761.35234027286,
+       375675.34138973494,
+       375584.5865979946,
+       375323.92112958746,
+       374925.23669523327,
+       374499.95411696297,
+       374918.0035493501,
+       374913.0390704682,
+       375200.01123898895,
+       374816.15080850315,
+       374676.5711842465,
+       375055.7269592134,
+       375233.8471313556,
+       374942.4776178522,
+       374952.2069064776,
+       375428.4221518354,
+       375672.7641102141,
+       375727.93370816385,
+       375547.09704435954,
+       375238.01645804907,
+       375625.1504721283,
+       376046.3559176499,
+       376570.44502710924,
+       376283.1847985085,
+       376713.9145007748,
+       376765.68601254036,
+       376504.3349410782,
+       376296.10208419414,
+       375942.760954445,
+       376326.5881614723,
+       376306.7769953668,
+       376628.2710852494,
+       376552.22479696793,
+       376179.6057387083,
+       376159.8910830568,
+       375856.0728845116,
+       375783.85796075274,
+       375558.74481403874,
+       375142.25925
+      ],
+      "tooltipTitles": [
+       "Thu 22 Oct, 16:00",
+       "Thu 22 Oct, 16:15",
+       "Thu 22 Oct, 16:30",
+       "Thu 22 Oct, 16:45",
+       "Thu 22 Oct, 17:00",
+       "Thu 22 Oct, 17:15",
+       "Thu 22 Oct, 17:30",
+       "Thu 22 Oct, 17:45",
+       "Thu 22 Oct, 18:00",
+       "Thu 22 Oct, 18:15",
+       "Thu 22 Oct, 18:30",
+       "Thu 22 Oct, 18:45",
+       "Thu 22 Oct, 19:00",
+       "Thu 22 Oct, 19:15",
+       "Thu 22 Oct, 19:30",
+       "Thu 22 Oct, 19:45",
+       "Thu 22 Oct, 20:00",
+       "Thu 22 Oct, 20:15",
+       "Thu 22 Oct, 20:30",
+       "Thu 22 Oct, 20:45",
+       "Thu 22 Oct, 21:00",
+       "Thu 22 Oct, 21:15",
+       "Thu 22 Oct, 21:30",
+       "Thu 22 Oct, 21:45",
+       "Thu 22 Oct, 22:00",
+       "Thu 22 Oct, 22:15",
+       "Thu 22 Oct, 22:30",
+       "Thu 22 Oct, 22:45",
+       "Thu 22 Oct, 23:00",
+       "Thu 22 Oct, 23:15",
+       "Thu 22 Oct, 23:30",
+       "Thu 22 Oct, 23:45",
+       "Fri 23 Oct, 00:00",
+       "Fri 23 Oct, 00:15",
+       "Fri 23 Oct, 00:30",
+       "Fri 23 Oct, 00:45",
+       "Fri 23 Oct, 01:00",
+       "Fri 23 Oct, 01:15",
+       "Fri 23 Oct, 01:30",
+       "Fri 23 Oct, 01:45",
+       "Fri 23 Oct, 02:00",
+       "Fri 23 Oct, 02:15",
+       "Fri 23 Oct, 02:30",
+       "Fri 23 Oct, 02:45",
+       "Fri 23 Oct, 03:00",
+       "Fri 23 Oct, 03:15",
+       "Fri 23 Oct, 03:30",
+       "Fri 23 Oct, 03:45",
+       "Fri 23 Oct, 04:00",
+       "Fri 23 Oct, 04:15",
+       "Fri 23 Oct, 04:30",
+       "Fri 23 Oct, 04:45",
+       "Fri 23 Oct, 05:00",
+       "Fri 23 Oct, 05:15",
+       "Fri 23 Oct, 05:30",
+       "Fri 23 Oct, 05:45",
+       "Fri 23 Oct, 06:00",
+       "Fri 23 Oct, 06:15",
+       "Fri 23 Oct, 06:30",
+       "Fri 23 Oct, 06:45",
+       "Fri 23 Oct, 07:00",
+       "Fri 23 Oct, 07:15",
+       "Fri 23 Oct, 07:30",
+       "Fri 23 Oct, 07:45",
+       "Fri 23 Oct, 08:00",
+       "Fri 23 Oct, 08:15",
+       "Fri 23 Oct, 08:30",
+       "Fri 23 Oct, 08:45",
+       "Fri 23 Oct, 09:00",
+       "Fri 23 Oct, 09:15",
+       "Fri 23 Oct, 09:30",
+       "Fri 23 Oct, 09:45",
+       "Fri 23 Oct, 10:00",
+       "Fri 23 Oct, 10:15",
+       "Fri 23 Oct, 10:30",
+       "Fri 23 Oct, 10:45",
+       "Fri 23 Oct, 11:00",
+       "Fri 23 Oct, 11:15",
+       "Fri 23 Oct, 11:30",
+       "Fri 23 Oct, 11:45",
+       "Fri 23 Oct, 12:00",
+       "Fri 23 Oct, 12:15",
+       "Fri 23 Oct, 12:30",
+       "Fri 23 Oct, 12:45",
+       "Fri 23 Oct, 13:00",
+       "Fri 23 Oct, 13:15",
+       "Fri 23 Oct, 13:30",
+       "Fri 23 Oct, 13:45",
+       "Fri 23 Oct, 14:00",
+       "Fri 23 Oct, 14:15",
+       "Fri 23 Oct, 14:30",
+       "Fri 23 Oct, 14:45",
+       "Fri 23 Oct, 15:00",
+       "Fri 23 Oct, 15:15",
+       "Fri 23 Oct, 15:30",
+       "Fri 23 Oct, 15:45",
+       "Fri 23 Oct, 16:00"
+      ],
+      "tooltips": [
+       [
+        "Value: ₹3,75,946.35",
+        "P/L: +₹62,168.87 (+19.81%)"
+       ],
+       [
+        "Value: ₹3,76,215.33",
+        "P/L: +₹62,386.30 (+19.88%)"
+       ],
+       [
+        "Value: ₹3,76,399.95",
+        "P/L: +₹62,539.12 (+19.93%)"
+       ],
+       [
+        "Value: ₹3,76,428.28",
+        "P/L: +₹62,588.78 (+19.94%)"
+       ],
+       [
+        "Value: ₹3,76,656.14",
+        "P/L: +₹62,798.09 (+20.01%)"
+       ],
+       [
+        "Value: ₹3,76,967.86",
+        "P/L: +₹63,155.48 (+20.13%)"
+       ],
+       [
+        "Value: ₹3,76,585.04",
+        "P/L: +₹62,844.70 (+20.03%)"
+       ],
+       [
+        "Value: ₹3,76,774.60",
+        "P/L: +₹63,031.15 (+20.09%)"
+       ],
+       [
+        "Value: ₹3,76,984.27",
+        "P/L: +₹63,291.02 (+20.18%)"
+       ],
+       [
+        "Value: ₹3,76,635.09",
+        "P/L: +₹62,936.20 (+20.06%)"
+       ],
+       [
+        "Value: ₹3,76,088.08",
+        "P/L: +₹62,394.09 (+19.89%)"
+       ],
+       [
+        "Value: ₹3,76,002.66",
+        "P/L: +₹62,251.75 (+19.84%)"
+       ],
+       [
+        "Value: ₹3,75,949.87",
+        "P/L: +₹62,176.74 (+19.82%)"
+       ],
+       [
+        "Value: ₹3,76,042.03",
+        "P/L: +₹62,233.13 (+19.83%)"
+       ],
+       [
+        "Value: ₹3,75,544.55",
+        "P/L: +₹61,666.31 (+19.65%)"
+       ],
+       [
+        "Value: ₹3,75,187.04",
+        "P/L: +₹61,342.75 (+19.55%)"
+       ],
+       [
+        "Value: ₹3,75,705.33",
+        "P/L: +₹61,894.80 (+19.72%)"
+       ],
+       [
+        "Value: ₹3,75,557.64",
+        "P/L: +₹61,673.81 (+19.65%)"
+       ],
+       [
+        "Value: ₹3,75,024.67",
+        "P/L: +₹61,107.05 (+19.47%)"
+       ],
+       [
+        "Value: ₹3,75,053.14",
+        "P/L: +₹61,049.50 (+19.44%)"
+       ],
+       [
+        "Value: ₹3,75,240.36",
+        "P/L: +₹61,329.11 (+19.54%)"
+       ],
+       [
+        "Value: ₹3,75,625.55",
+        "P/L: +₹61,626.78 (+19.63%)"
+       ],
+       [
+        "Value: ₹3,75,261.91",
+        "P/L: +₹61,222.31 (+19.50%)"
+       ],
+       [
+        "Value: ₹3,75,024.21",
+        "P/L: +₹61,047.35 (+19.44%)"
+       ],
+       [
+        "Value: ₹3,75,293.82",
+        "P/L: +₹61,373.42 (+19.55%)"
+       ],
+       [
+        "Value: ₹3,75,551.59",
+        "P/L: +₹61,561.84 (+19.61%)"
+       ],
+       [
+        "Value: ₹3,75,977.83",
+        "P/L: +₹61,973.52 (+19.74%)"
+       ],
+       [
+        "Value: ₹3,75,795.54",
+        "P/L: +₹61,783.26 (+19.68%)"
+       ],
+       [
+        "Value: ₹3,75,907.57",
+        "P/L: +₹61,839.09 (+19.69%)"
+       ],
+       [
+        "Value: ₹3,76,045.77",
+        "P/L: +₹61,976.47 (+19.73%)"
+       ],
+       [
+        "Value: ₹3,76,255.39",
+        "P/L: +₹62,237.45 (+19.82%)"
+       ],
+       [
+        "Value: ₹3,75,754.08",
+        "P/L: +₹61,747.13 (+19.66%)"
+       ],
+       [
+        "Value: ₹3,75,747.61",
+        "P/L: +₹61,720.82 (+19.65%)"
+       ],
+       [
+        "Value: ₹3,75,973.93",
+        "P/L: +₹61,884.13 (+19.70%)"
+       ],
+       [
+        "Value: ₹3,75,352.31",
+        "P/L: +₹61,337.06 (+19.53%)"
+       ],
+       [
+        "Value: ₹3,75,146.30",
+        "P/L: +₹61,195.13 (+19.49%)"
+       ],
+       [
+        "Value: ₹3,75,471.37",
+        "P/L: +₹61,573.75 (+19.62%)"
+       ],
+       [
+        "Value: ₹3,74,737.10",
+        "P/L: +₹60,866.62 (+19.39%)"
+       ],
+       [
+        "Value: ₹3,74,740.02",
+        "P/L: +₹60,909.99 (+19.41%)"
+       ],
+       [
+        "Value: ₹3,74,799.29",
+        "P/L: +₹60,993.51 (+19.44%)"
+       ],
+       [
+        "Value: ₹3,74,886.13",
+        "P/L: +₹60,991.73 (+19.43%)"
+       ],
+       [
+        "Value: ₹3,74,478.00",
+        "P/L: +₹60,617.85 (+19.31%)"
+       ],
+       [
+        "Value: ₹3,74,499.15",
+        "P/L: +₹60,635.18 (+19.32%)"
+       ],
+       [
+        "Value: ₹3,74,756.07",
+        "P/L: +₹60,829.71 (+19.38%)"
+       ],
+       [
+        "Value: ₹3,75,473.76",
+        "P/L: +₹61,473.17 (+19.58%)"
+       ],
+       [
+        "Value: ₹3,75,339.68",
+        "P/L: +₹61,380.13 (+19.55%)"
+       ],
+       [
+        "Value: ₹3,74,940.32",
+        "P/L: +₹61,041.42 (+19.45%)"
+       ],
+       [
+        "Value: ₹3,75,662.22",
+        "P/L: +₹61,749.69 (+19.67%)"
+       ],
+       [
+        "Value: ₹3,75,849.23",
+        "P/L: +₹61,883.39 (+19.71%)"
+       ],
+       [
+        "Value: ₹3,75,544.52",
+        "P/L: +₹61,506.21 (+19.59%)"
+       ],
+       [
+        "Value: ₹3,75,300.55",
+        "P/L: +₹61,281.62 (+19.52%)"
+       ],
+       [
+        "Value: ₹3,74,680.37",
+        "P/L: +₹60,741.28 (+19.35%)"
+       ],
+       [
+        "Value: ₹3,74,786.78",
+        "P/L: +₹60,777.72 (+19.36%)"
+       ],
+       [
+        "Value: ₹3,75,145.40",
+        "P/L: +₹61,057.96 (+19.44%)"
+       ],
+       [
+        "Value: ₹3,75,313.84",
+        "P/L: +₹61,133.25 (+19.46%)"
+       ],
+       [
+        "Value: ₹3,75,719.30",
+        "P/L: +₹61,603.09 (+19.61%)"
+       ],
+       [
+        "Value: ₹3,75,659.48",
+        "P/L: +₹61,497.49 (+19.58%)"
+       ],
+       [
+        "Value: ₹3,75,519.89",
+        "P/L: +₹61,438.94 (+19.56%)"
+       ],
+       [
+        "Value: ₹3,75,761.35",
+        "P/L: +₹61,600.71 (+19.61%)"
+       ],
+       [
+        "Value: ₹3,75,675.34",
+        "P/L: +₹61,505.19 (+19.58%)"
+       ],
+       [
+        "Value: ₹3,75,584.59",
+        "P/L: +₹61,431.33 (+19.55%)"
+       ],
+       [
+        "Value: ₹3,75,323.92",
+        "P/L: +₹61,080.66 (+19.44%)"
+       ],
+       [
+        "Value: ₹3,74,925.24",
+        "P/L: +₹60,713.80 (+19.32%)"
+       ],
+       [
+        "Value: ₹3,74,499.95",
+        "P/L: +₹60,305.54 (+19.19%)"
+       ],
+       [
+        "Value: ₹3,74,918.00",
+        "P/L: +₹60,678.58 (+19.31%)"
+       ],
+       [
+        "Value: ₹3,74,913.04",
+        "P/L: +₹60,696.38 (+19.32%)"
+       ],
+       [
+        "Value: ₹3,75,200.01",
+        "P/L: +₹60,980.36 (+19.41%)"
+       ],
+       [
+        "Value: ₹3,74,816.15",
+        "P/L: +₹60,644.10 (+19.30%)"
+       ],
+       [
+        "Value: ₹3,74,676.57",
+        "P/L: +₹60,480.29 (+19.25%)"
+       ],
+       [
+        "Value: ₹3,75,055.73",
+        "P/L: +₹60,849.52 (+19.37%)"
+       ],
+       [
+        "Value: ₹3,75,233.85",
+        "P/L: +₹61,062.15 (+19.44%)"
+       ],
+       [
+        "Value: ₹3,74,942.48",
+        "P/L: +₹60,864.14 (+19.38%)"
+       ],
+       [
+        "Value: ₹3,74,952.21",
+        "P/L: +₹60,848.47 (+19.37%)"
+       ],
+       [
+        "Value: ₹3,75,428.42",
+        "P/L: +₹61,353.63 (+19.53%)"
+       ],
+       [
+        "Value: ₹3,75,672.76",
+        "P/L: +₹61,550.23 (+19.59%)"
+       ],
+       [
+        "Value: ₹3,75,727.93",
+        "P/L: +₹61,650.30 (+19.63%)"
+       ],
+       [
+        "Value: ₹3,75,547.10",
+        "P/L: +₹61,386.08 (+19.54%)"
+       ],
+       [
+        "Value: ₹3,75,238.02",
+        "P/L: +₹61,089.07 (+19.45%)"
+       ],
+       [
+        "Value: ₹3,75,625.15",
+        "P/L: +₹61,392.54 (+19.54%)"
+       ],
+       [
+        "Value: ₹3,76,046.36",
+        "P/L: +₹61,754.08 (+19.65%)"
+       ],
+       [
+        "Value: ₹3,76,570.45",
+        "P/L: +₹62,208.39 (+19.79%)"
+       ],
+       [
+        "Value: ₹3,76,283.18",
+        "P/L: +₹61,891.30 (+19.69%)"
+       ],
+       [
+        "Value: ₹3,76,713.91",
+        "P/L: +₹62,301.07 (+19.82%)"
+       ],
+       [
+        "Value: ₹3,76,765.69",
+        "P/L: +₹62,425.46 (+19.86%)"
+       ],
+       [
+        "Value: ₹3,76,504.33",
+        "P/L: +₹62,197.47 (+19.79%)"
+       ],
+       [
+        "Value: ₹3,76,296.10",
+        "P/L: +₹61,982.84 (+19.72%)"
+       ],
+       [
+        "Value: ₹3,75,942.76",
+        "P/L: +₹61,588.84 (+19.59%)"
+       ],
+       [
+        "Value: ₹3,76,326.59",
+        "P/L: +₹62,016.20 (+19.73%)"
+       ],
+       [
+        "Value: ₹3,76,306.78",
+        "P/L: +₹61,926.50 (+19.70%)"
+       ],
+       [
+        "Value: ₹3,76,628.27",
+        "P/L: +₹62,278.33 (+19.81%)"
+       ],
+       [
+        "Value: ₹3,76,552.22",
+        "P/L: +₹62,293.50 (+19.82%)"
+       ],
+       [
+        "Value: ₹3,76,179.61",
+        "P/L: +₹61,893.51 (+19.69%)"
+       ],
+       [
+        "Value: ₹3,76,159.89",
+        "P/L: +₹61,899.39 (+19.70%)"
+       ],
+       [
+        "Value: ₹3,75,856.07",
+        "P/L: +₹61,627.16 (+19.61%)"
+       ],
+       [
+        "Value: ₹3,75,783.86",
+        "P/L: +₹61,535.03 (+19.58%)"
+       ],
+       [
+        "Value: ₹3,75,558.74",
+        "P/L: +₹61,355.50 (+19.53%)"
+       ],
+       [
+        "Value: ₹3,75,142.26",
+        "P/L: +₹60,981.53 (+19.41%)"
+       ]
+      ],
+      "trend": "loss",
+      "baseline": [
+       313777.47717211186,
+       313829.0247270629,
+       313860.831753833,
+       313839.4970348668,
+       313858.0460734195,
+       313812.38008691015,
+       313740.34378137114,
+       313743.44751714123,
+       313693.24428087054,
+       313698.884737719,
+       313693.98814531247,
+       313750.9061821562,
+       313773.123152341,
+       313808.8964702069,
+       313878.2412131779,
+       313844.280885653,
+       313810.5276900625,
+       313883.832530522,
+       313917.6224222288,
+       314003.6418321873,
+       313911.2509038061,
+       313998.77524342947,
+       314039.59725117154,
+       313976.85064603953,
+       313920.4055407922,
+       313989.7513327615,
+       314004.30731291027,
+       314012.2849407823,
+       314068.47644593427,
+       314069.29881133244,
+       314017.9411031436,
+       314006.9503374572,
+       314026.79011414724,
+       314089.80003864586,
+       314015.24781825114,
+       313951.1662809866,
+       313897.62107836676,
+       313870.4850578682,
+       313830.03089429747,
+       313805.7813187431,
+       313894.39421221334,
+       313860.14701719186,
+       313863.9661823032,
+       313926.3554564149,
+       314000.59313534654,
+       313959.54965707485,
+       313898.8970400328,
+       313912.5306392751,
+       313965.84025839757,
+       314038.30954575515,
+       314018.93200134195,
+       313939.0826284658,
+       314009.06070270156,
+       314087.4398244591,
+       314180.5821941923,
+       314116.2191122583,
+       314161.99221649626,
+       314080.95821263466,
+       314160.6404022752,
+       314170.15524278814,
+       314153.26061444194,
+       314243.2568025809,
+       314211.4368223268,
+       314194.4132094191,
+       314239.4249941382,
+       314216.66031832364,
+       314219.6522476191,
+       314172.0480090743,
+       314196.2791730767,
+       314206.2102568448,
+       314171.69771758793,
+       314078.3383799277,
+       314103.7394847572,
+       314074.7923565255,
+       314122.5346621088,
+       314077.6327818389,
+       314161.01407752675,
+       314148.9447237314,
+       314232.6067799073,
+       314292.28068975743,
+       314362.0535568607,
+       314391.8886419016,
+       314412.84421402565,
+       314340.2262937749,
+       314306.8606190159,
+       314313.26689767156,
+       314353.91980082897,
+       314310.3877696784,
+       314380.2733599774,
+       314349.9379570958,
+       314258.7246939358,
+       314286.0997705838,
+       314260.49869555904,
+       314228.9130873732,
+       314248.83257129684,
+       314203.2488284786,
+       314160.725
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 96,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "money",
+       "symbol": "₹",
+       "locale": "en-IN"
+      },
+      "errors": []
+     },
+     "15D": {
+      "key": "[\"INR\",false,\"15D\",\"crypto\",[[\"h7\",\"BTC\",\"CRYPTO\",0.0425,61250,null],[\"h8\",\"DOGE\",\"CRYPTO\",12000,0.094,null]]]",
+      "range": "15D",
+      "mode": "value",
+      "title": "15-day portfolio value (₹ INR)",
+      "labels": [
+       "9 Oct",
+       "10 Oct",
+       "11 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "17 Oct",
+       "18 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       366099.6422040778,
+       367637.0871204438,
+       366717.73171264614,
+       366913.9888002133,
+       370340.21702323144,
+       373484.7752731338,
+       372100.03241039213,
+       371399.8098136921,
+       372198.90434494184,
+       374317.46783779305,
+       372959.92771462514,
+       374962.12471917056,
+       375763.1925866356,
+       376871.50617849897,
+       375142.25925
+      ],
+      "tooltipTitles": [
+       "Fri, 9 Oct 2026",
+       "Sat, 10 Oct 2026",
+       "Sun, 11 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Sat, 17 Oct 2026",
+       "Sun, 18 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "Value: ₹3,66,099.64",
+        "P/L: +₹51,938.92 (+16.53%)"
+       ],
+       [
+        "Value: ₹3,67,637.09",
+        "P/L: +₹53,476.36 (+17.02%)"
+       ],
+       [
+        "Value: ₹3,66,717.73",
+        "P/L: +₹52,557.01 (+16.73%)"
+       ],
+       [
+        "Value: ₹3,66,913.99",
+        "P/L: +₹52,753.26 (+16.79%)"
+       ],
+       [
+        "Value: ₹3,70,340.22",
+        "P/L: +₹56,179.49 (+17.88%)"
+       ],
+       [
+        "Value: ₹3,73,484.78",
+        "P/L: +₹59,324.05 (+18.88%)"
+       ],
+       [
+        "Value: ₹3,72,100.03",
+        "P/L: +₹57,939.31 (+18.44%)"
+       ],
+       [
+        "Value: ₹3,71,399.81",
+        "P/L: +₹57,239.08 (+18.22%)"
+       ],
+       [
+        "Value: ₹3,72,198.90",
+        "P/L: +₹58,038.18 (+18.47%)"
+       ],
+       [
+        "Value: ₹3,74,317.47",
+        "P/L: +₹60,156.74 (+19.15%)"
+       ],
+       [
+        "Value: ₹3,72,959.93",
+        "P/L: +₹58,799.20 (+18.72%)"
+       ],
+       [
+        "Value: ₹3,74,962.12",
+        "P/L: +₹60,801.40 (+19.35%)"
+       ],
+       [
+        "Value: ₹3,75,763.19",
+        "P/L: +₹61,602.47 (+19.61%)"
+       ],
+       [
+        "Value: ₹3,76,871.51",
+        "P/L: +₹62,710.78 (+19.96%)"
+       ],
+       [
+        "Value: ₹3,75,142.26",
+        "P/L: +₹60,981.53 (+19.41%)"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 14,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "money",
+       "symbol": "₹",
+       "locale": "en-IN"
+      },
+      "errors": []
+     },
+     "30D": {
+      "key": "[\"INR\",false,\"30D\",\"crypto\",[[\"h7\",\"BTC\",\"CRYPTO\",0.0425,61250,null],[\"h8\",\"DOGE\",\"CRYPTO\",12000,0.094,null]]]",
+      "range": "30D",
+      "mode": "value",
+      "title": "30-day portfolio value (₹ INR)",
+      "labels": [
+       "24 Sept",
+       "25 Sept",
+       "26 Sept",
+       "27 Sept",
+       "28 Sept",
+       "29 Sept",
+       "30 Sept",
+       "1 Oct",
+       "2 Oct",
+       "3 Oct",
+       "4 Oct",
+       "5 Oct",
+       "6 Oct",
+       "7 Oct",
+       "8 Oct",
+       "9 Oct",
+       "10 Oct",
+       "11 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "17 Oct",
+       "18 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       355974.3067452682,
+       354807.4469068282,
+       358369.2188929079,
+       358271.74763531575,
+       356818.8120530852,
+       358223.5627706597,
+       360052.9686725429,
+       359131.42507031455,
+       360019.51239659236,
+       359204.5964957853,
+       360745.3219356489,
+       360473.2160416393,
+       360601.3060941344,
+       362812.7432169362,
+       365195.4064197669,
+       366099.6422040778,
+       367637.0871204438,
+       366717.73171264614,
+       366913.9888002133,
+       370340.21702323144,
+       373484.7752731338,
+       372100.03241039213,
+       371399.8098136921,
+       372198.90434494184,
+       374317.46783779305,
+       372959.92771462514,
+       374962.12471917056,
+       375763.1925866356,
+       376871.50617849897,
+       375142.25925
+      ],
+      "tooltipTitles": [
+       "Thu, 24 Sept 2026",
+       "Fri, 25 Sept 2026",
+       "Sat, 26 Sept 2026",
+       "Sun, 27 Sept 2026",
+       "Mon, 28 Sept 2026",
+       "Tue, 29 Sept 2026",
+       "Wed, 30 Sept 2026",
+       "Thu, 1 Oct 2026",
+       "Fri, 2 Oct 2026",
+       "Sat, 3 Oct 2026",
+       "Sun, 4 Oct 2026",
+       "Mon, 5 Oct 2026",
+       "Tue, 6 Oct 2026",
+       "Wed, 7 Oct 2026",
+       "Thu, 8 Oct 2026",
+       "Fri, 9 Oct 2026",
+       "Sat, 10 Oct 2026",
+       "Sun, 11 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Sat, 17 Oct 2026",
+       "Sun, 18 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "Value: ₹3,55,974.31",
+        "P/L: +₹41,813.58 (+13.31%)"
+       ],
+       [
+        "Value: ₹3,54,807.45",
+        "P/L: +₹40,646.72 (+12.94%)"
+       ],
+       [
+        "Value: ₹3,58,369.22",
+        "P/L: +₹44,208.49 (+14.07%)"
+       ],
+       [
+        "Value: ₹3,58,271.75",
+        "P/L: +₹44,111.02 (+14.04%)"
+       ],
+       [
+        "Value: ₹3,56,818.81",
+        "P/L: +₹42,658.09 (+13.58%)"
+       ],
+       [
+        "Value: ₹3,58,223.56",
+        "P/L: +₹44,062.84 (+14.03%)"
+       ],
+       [
+        "Value: ₹3,60,052.97",
+        "P/L: +₹45,892.24 (+14.61%)"
+       ],
+       [
+        "Value: ₹3,59,131.43",
+        "P/L: +₹44,970.70 (+14.31%)"
+       ],
+       [
+        "Value: ₹3,60,019.51",
+        "P/L: +₹45,858.79 (+14.60%)"
+       ],
+       [
+        "Value: ₹3,59,204.60",
+        "P/L: +₹45,043.87 (+14.34%)"
+       ],
+       [
+        "Value: ₹3,60,745.32",
+        "P/L: +₹46,584.60 (+14.83%)"
+       ],
+       [
+        "Value: ₹3,60,473.22",
+        "P/L: +₹46,312.49 (+14.74%)"
+       ],
+       [
+        "Value: ₹3,60,601.31",
+        "P/L: +₹46,440.58 (+14.78%)"
+       ],
+       [
+        "Value: ₹3,62,812.74",
+        "P/L: +₹48,652.02 (+15.49%)"
+       ],
+       [
+        "Value: ₹3,65,195.41",
+        "P/L: +₹51,034.68 (+16.24%)"
+       ],
+       [
+        "Value: ₹3,66,099.64",
+        "P/L: +₹51,938.92 (+16.53%)"
+       ],
+       [
+        "Value: ₹3,67,637.09",
+        "P/L: +₹53,476.36 (+17.02%)"
+       ],
+       [
+        "Value: ₹3,66,717.73",
+        "P/L: +₹52,557.01 (+16.73%)"
+       ],
+       [
+        "Value: ₹3,66,913.99",
+        "P/L: +₹52,753.26 (+16.79%)"
+       ],
+       [
+        "Value: ₹3,70,340.22",
+        "P/L: +₹56,179.49 (+17.88%)"
+       ],
+       [
+        "Value: ₹3,73,484.78",
+        "P/L: +₹59,324.05 (+18.88%)"
+       ],
+       [
+        "Value: ₹3,72,100.03",
+        "P/L: +₹57,939.31 (+18.44%)"
+       ],
+       [
+        "Value: ₹3,71,399.81",
+        "P/L: +₹57,239.08 (+18.22%)"
+       ],
+       [
+        "Value: ₹3,72,198.90",
+        "P/L: +₹58,038.18 (+18.47%)"
+       ],
+       [
+        "Value: ₹3,74,317.47",
+        "P/L: +₹60,156.74 (+19.15%)"
+       ],
+       [
+        "Value: ₹3,72,959.93",
+        "P/L: +₹58,799.20 (+18.72%)"
+       ],
+       [
+        "Value: ₹3,74,962.12",
+        "P/L: +₹60,801.40 (+19.35%)"
+       ],
+       [
+        "Value: ₹3,75,763.19",
+        "P/L: +₹61,602.47 (+19.61%)"
+       ],
+       [
+        "Value: ₹3,76,871.51",
+        "P/L: +₹62,710.78 (+19.96%)"
+       ],
+       [
+        "Value: ₹3,75,142.26",
+        "P/L: +₹60,981.53 (+19.41%)"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725,
+       314160.725
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 29,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "money",
+       "symbol": "₹",
+       "locale": "en-IN"
+      },
+      "errors": []
+     }
+    }
+   }
+  },
+  "heatmap": {
+   "SPX500": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "SPX500",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "SPX500",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": false,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "Qty",
+      "align": "right"
+     },
+     {
+      "label": "Avg Buy",
+      "align": "right"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "Invested",
+      "align": "right"
+     },
+     {
+      "label": "Current",
+      "align": "right"
+     },
+     {
+      "label": "P/L",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "NASDAQ100": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "NASDAQ100",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "NASDAQ100",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": false,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "Qty",
+      "align": "right"
+     },
+     {
+      "label": "Avg Buy",
+      "align": "right"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "Invested",
+      "align": "right"
+     },
+     {
+      "label": "Current",
+      "align": "right"
+     },
+     {
+      "label": "P/L",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "DJDJI": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "DJDJI",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "DJDJI",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": false,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "Qty",
+      "align": "right"
+     },
+     {
+      "label": "Avg Buy",
+      "align": "right"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "Invested",
+      "align": "right"
+     },
+     {
+      "label": "Current",
+      "align": "right"
+     },
+     {
+      "label": "P/L",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "SENSEX": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "SENSEX",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "SENSEX",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": false,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "Qty",
+      "align": "right"
+     },
+     {
+      "label": "Avg Buy",
+      "align": "right"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "Invested",
+      "align": "right"
+     },
+     {
+      "label": "Current",
+      "align": "right"
+     },
+     {
+      "label": "P/L",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "CRYPTO": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "CRYPTO",
+     "widget": "crypto",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "Crypto",
+      "blockSize": "market_cap_calc",
+      "blockColor": "24h_close_change|5"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": false,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "Qty",
+      "align": "right"
+     },
+     {
+      "label": "Avg Buy",
+      "align": "right"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "Invested",
+      "align": "right"
+     },
+     {
+      "label": "Current",
+      "align": "right"
+     },
+     {
+      "label": "P/L",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   }
+  }
+ },
+ "extendedHidden": {
+  "statusBar": {
+   "main": {
+    "text": "$(graph) Stocks +10.22% | Crypto +19.41%",
+    "tooltip": "Stonks - Portfolio\nStocks: P/L +10.22% | Today -0.28%\nCrypto: P/L +19.41% | Today +1.52%\nOverall:\nTotal P/L: +14.22%\nToday: +0.53%\nUpdated 6:32:11 AM - Data: Yahoo Finance\nClick to open portfolio.",
+    "tone": "gain"
+   },
+   "pinned": [
+    "h:NSE:RELIANCE",
+    "h:CRYPTO:BTC",
+    "m:^NSEI"
+   ],
+   "pinItems": {
+    "h:NSE:RELIANCE": {
+     "text": "RELIANCE ₹1,324.80 +1.04%",
+     "tooltip": "RELIANCE (NSE)\nPrice: ₹1,324.80\nToday: +₹13.60 (+1.04%)\nYour P/L: +12.22%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:NSE:TCS": {
+     "text": "TCS ₹3,702.45 -0.79%",
+     "tooltip": "TCS (NSE)\nPrice: ₹3,702.45\nToday: -₹29.45 (-0.79%)\nYour P/L: -4.82%\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "h:BSE:HDFCBANK": {
+     "text": "HDFCBANK ₹1,789.60 +0.47%",
+     "tooltip": "HDFCBANK (BSE)\nPrice: ₹1,789.60\nToday: +₹8.45 (+0.47%)\nYour P/L: +4.64%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:US:AAPL": {
+     "text": "AAPL $231.40 +0.67%",
+     "tooltip": "AAPL (US)\nPrice: $231.40\nToday: +$1.55 (+0.67%)\nYour P/L: +34.22%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:US:NVDA": {
+     "text": "NVDA $141.27 +2.35%",
+     "tooltip": "NVDA (US)\nPrice: $141.27\nToday: +$3.25 (+2.35%)\nYour P/L: +18.81%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:US:TSLA": {
+     "text": "TSLA $243.10 -3.38%",
+     "tooltip": "TSLA (US)\nPrice: $243.10\nToday: -$8.50 (-3.38%)\nYour P/L: -8.26%\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "h:CRYPTO:BTC": {
+     "text": "BTC $67,420.50 +0.91%",
+     "tooltip": "BTC (CRYPTO)\nPrice: $67,420.50\nToday: +$610.50 (+0.91%)\nYour P/L: +10.07%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "h:CRYPTO:DOGE": {
+     "text": "DOGE $0.1325 +2.63%",
+     "tooltip": "DOGE (CRYPTO)\nPrice: $0.1325\nToday: +$0.00 (+2.63%)\nYour P/L: +40.96%\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^NSEI": {
+     "text": "NIFTY 50 24,832.65 +0.50%",
+     "tooltip": "NIFTY 50\nPrice: 24,832.65\nToday: +122.35 (+0.50%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^BSESN": {
+     "text": "SENSEX 81,420.10 +0.50%",
+     "tooltip": "SENSEX\nPrice: 81,420.10\nToday: +407.55 (+0.50%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^NSEBANK": {
+     "text": "NIFTY BANK 52,410.80 -0.34%",
+     "tooltip": "NIFTY BANK\nPrice: 52,410.80\nToday: -179.40 (-0.34%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:^GSPC": {
+     "text": "S&P 500 5,821.22 -0.40%",
+     "tooltip": "S&P 500\nPrice: 5,821.22\nToday: -23.28 (-0.40%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:^DJI": {
+     "text": "Dow Jones 42,310.90 +0.14%",
+     "tooltip": "Dow Jones\nPrice: 42,310.90\nToday: +60.80 (+0.14%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:^IXIC": {
+     "text": "Nasdaq Composite 18,420.75 -0.48%",
+     "tooltip": "Nasdaq Composite\nPrice: 18,420.75\nToday: -89.65 (-0.48%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:BTC-USD": {
+     "text": "BTC $67,420.50 +0.91%",
+     "tooltip": "BTC\nPrice: $67,420.50\nToday: +$610.50 (+0.91%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:ETH-USD": {
+     "text": "ETH $2,612.34 -1.61%",
+     "tooltip": "ETH\nPrice: $2,612.34\nToday: -$42.76 (-1.61%)\nClick to open portfolio.",
+     "tone": "loss"
+    },
+    "m:SOL-USD": {
+     "text": "SOL $172.88 +2.66%",
+     "tooltip": "SOL\nPrice: $172.88\nToday: +$4.48 (+2.66%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:BNB-USD": {
+     "text": "BNB $598.20 +0.09%",
+     "tooltip": "BNB\nPrice: $598.20\nToday: +$0.55 (+0.09%)\nClick to open portfolio.",
+     "tone": "gain"
+    },
+    "m:XRP-USD": {
+     "text": "XRP $0.5231 -3.34%",
+     "tooltip": "XRP\nPrice: $0.5231\nToday: -$0.02 (-3.34%)\nClick to open portfolio.",
+     "tone": "loss"
+    }
+   }
+  },
+  "views": {
+   "stocks": {
+    "model": {
+     "view": "stocks",
+     "hideAmounts": true,
+     "baseCurrency": "INR",
+     "chartRange": "30D",
+     "loading": false,
+     "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": true
+     },
+     "updated": "10:32:11 AM",
+     "dataSource": "Yahoo Finance",
+     "fx": "1 USD = ₹84.20",
+     "cards": [
+      {
+       "label": "Total P/L",
+       "main": {
+        "text": "+10.22%",
+        "tone": "gain"
+       }
+      },
+      {
+       "label": "Today",
+       "main": {
+        "text": "-0.28%",
+        "tone": "loss"
+       }
+      }
+     ],
+     "columns": [
+      {
+       "label": "Symbol",
+       "align": "left"
+      },
+      {
+       "label": "Market",
+       "align": "left"
+      },
+      {
+       "label": "LTP",
+       "align": "right"
+      },
+      {
+       "label": "Day %",
+       "align": "right"
+      },
+      {
+       "label": "Pre/After",
+       "align": "right"
+      },
+      {
+       "label": "P/L %",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "id": "h1",
+       "label": "NSE:RELIANCE",
+       "cells": [
+        {
+         "text": "RELIANCE",
+         "title": "Bought 2026-03-02"
+        },
+        {
+         "text": "NSE",
+         "tone": "muted"
+        },
+        {
+         "text": "₹1,324.80"
+        },
+        {
+         "text": "+1.04%",
+         "tone": "gain"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "+12.22%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:NSE:RELIANCE",
+       "pinned": true
+      },
+      {
+       "id": "h2",
+       "label": "NSE:TCS",
+       "cells": [
+        {
+         "text": "TCS"
+        },
+        {
+         "text": "NSE",
+         "tone": "muted"
+        },
+        {
+         "text": "₹3,702.45"
+        },
+        {
+         "text": "-0.79%",
+         "tone": "loss"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "-4.82%",
+         "tone": "loss"
+        }
+       ],
+       "pinKey": "h:NSE:TCS",
+       "pinned": false
+      },
+      {
+       "id": "h3",
+       "label": "BSE:HDFCBANK",
+       "cells": [
+        {
+         "text": "HDFCBANK"
+        },
+        {
+         "text": "BSE",
+         "tone": "muted"
+        },
+        {
+         "text": "₹1,789.60"
+        },
+        {
+         "text": "+0.47%",
+         "tone": "gain"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "+4.64%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:BSE:HDFCBANK",
+       "pinned": false
+      },
+      {
+       "id": "h4",
+       "label": "US:AAPL",
+       "cells": [
+        {
+         "text": "AAPL"
+        },
+        {
+         "text": "US",
+         "tone": "muted"
+        },
+        {
+         "text": "$231.40"
+        },
+        {
+         "text": "+0.67%",
+         "tone": "gain"
+        },
+        {
+         "text": "$232.18",
+         "tag": "Pre",
+         "detail": {
+          "text": "+0.34%",
+          "tone": "gain"
+         },
+         "title": "Pre-market 06:28 ET: +$0.78 (+0.34%) vs $231.40 previous close"
+        },
+        {
+         "text": "+34.22%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:US:AAPL",
+       "pinned": false
+      },
+      {
+       "id": "h5",
+       "label": "US:NVDA",
+       "cells": [
+        {
+         "text": "NVDA",
+         "title": "Bought 2026-10-05"
+        },
+        {
+         "text": "US",
+         "tone": "muted"
+        },
+        {
+         "text": "$141.27"
+        },
+        {
+         "text": "+2.35%",
+         "tone": "gain"
+        },
+        {
+         "text": "—",
+         "tone": "muted"
+        },
+        {
+         "text": "+18.81%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:US:NVDA",
+       "pinned": false
+      },
+      {
+       "id": "h6",
+       "label": "US:TSLA",
+       "cells": [
+        {
+         "text": "TSLA"
+        },
+        {
+         "text": "US",
+         "tone": "muted"
+        },
+        {
+         "text": "$243.10"
+        },
+        {
+         "text": "-3.38%",
+         "tone": "loss"
+        },
+        {
+         "text": "$239.75",
+         "tag": "Pre",
+         "detail": {
+          "text": "-1.38%",
+          "tone": "loss"
+         },
+         "title": "Pre-market 06:28 ET: -$3.35 (-1.38%) vs $243.10 previous close"
+        },
+        {
+         "text": "-8.26%",
+         "tone": "loss"
+        }
+       ],
+       "pinKey": "h:US:TSLA",
+       "pinned": false
+      }
+     ],
+     "indices": [
+      {
+       "region": "India",
+       "items": [
+        {
+         "name": "NIFTY 50",
+         "pinKey": "m:^NSEI",
+         "pinned": true,
+         "level": {
+          "text": "24,832.65"
+         },
+         "change": {
+          "text": "+122.35",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.50%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "SENSEX",
+         "pinKey": "m:^BSESN",
+         "pinned": false,
+         "level": {
+          "text": "81,420.10"
+         },
+         "change": {
+          "text": "+407.55",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.50%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "NIFTY BANK",
+         "pinKey": "m:^NSEBANK",
+         "pinned": false,
+         "level": {
+          "text": "52,410.80"
+         },
+         "change": {
+          "text": "-179.40",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-0.34%",
+          "tone": "loss"
+         }
+        }
+       ]
+      },
+      {
+       "region": "US",
+       "items": [
+        {
+         "name": "S&P 500",
+         "pinKey": "m:^GSPC",
+         "pinned": false,
+         "level": {
+          "text": "5,821.22"
+         },
+         "change": {
+          "text": "-23.28",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-0.40%",
+          "tone": "loss"
+         }
+        },
+        {
+         "name": "Dow Jones",
+         "pinKey": "m:^DJI",
+         "pinned": false,
+         "level": {
+          "text": "42,310.90"
+         },
+         "change": {
+          "text": "+60.80",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.14%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "Nasdaq Composite",
+         "pinKey": "m:^IXIC",
+         "pinned": false,
+         "level": {
+          "text": "18,420.75"
+         },
+         "change": {
+          "text": "-89.65",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-0.48%",
+          "tone": "loss"
+         }
+        }
+       ]
+      }
+     ],
+     "indicesLoading": false,
+     "marketsTitle": "Markets",
+     "marketsNameLabel": "Index",
+     "marketsLevelLabel": "Level",
+     "warnings": []
+    },
+    "charts": {
+     "1D": {
+      "key": "[\"INR\",true,\"1D\",\"stocks\",[[\"h1\",\"RELIANCE\",\"NSE\",25,1180.5,\"2026-03-02\"],[\"h2\",\"TCS\",\"NSE\",12,3890,null],[\"h3\",\"HDFCBANK\",\"BSE\",40,1710.25,null],[\"h4\",\"AAPL\",\"US\",8,172.4,null],[\"h5\",\"NVDA\",\"US\",3.5,118.9,\"2026-10-05\"],[\"h6\",\"TSLA\",\"US\",5,265,null]]]",
+      "range": "1D",
+      "mode": "percent",
+      "title": "1-day P/L %",
+      "labels": [
+       "15:30",
+       "19:00",
+       "19:15",
+       "19:30",
+       "19:45",
+       "20:00",
+       "20:15",
+       "20:30",
+       "20:45",
+       "21:00",
+       "21:15",
+       "21:30",
+       "21:45",
+       "22:00",
+       "22:15",
+       "22:30",
+       "22:45",
+       "23:00",
+       "23:15",
+       "23:30",
+       "23:45",
+       "00:00",
+       "00:15",
+       "00:30",
+       "00:45",
+       "01:00",
+       "01:15",
+       "01:30",
+       "09:15",
+       "09:30",
+       "09:45",
+       "10:00",
+       "10:15",
+       "10:30",
+       "10:45",
+       "11:00",
+       "11:15",
+       "11:30",
+       "11:45",
+       "12:00",
+       "12:15",
+       "12:30",
+       "12:45",
+       "13:00",
+       "13:15",
+       "13:30",
+       "13:45",
+       "14:00",
+       "14:15",
+       "14:30",
+       "14:45",
+       "15:00",
+       "15:15",
+       "15:30"
+      ],
+      "values": [
+       10.717540946785682,
+       10.473213808507177,
+       10.463252184012116,
+       10.491894118592462,
+       10.485278782736101,
+       10.54921348466144,
+       10.581081072961366,
+       10.60678795464216,
+       10.707489247144398,
+       10.672216417004252,
+       10.738834729825372,
+       10.740706968269942,
+       10.73098018080153,
+       10.786384516343357,
+       10.86698493378012,
+       10.841661080019124,
+       10.821052653032625,
+       10.84124165941993,
+       10.763986933845555,
+       10.78292792163971,
+       10.780932978250652,
+       10.868999531523011,
+       10.92783382355336,
+       10.814539138067014,
+       10.711005764106334,
+       10.786245528179371,
+       10.91040996268413,
+       10.822714927055372,
+       10.758431890892187,
+       10.804687665162188,
+       10.79211054584359,
+       10.789737920125003,
+       10.797725670223448,
+       10.797973333391221,
+       10.812967642382802,
+       10.814910190393844,
+       10.795981669286682,
+       10.834871663947135,
+       10.833055793780142,
+       10.824012567061017,
+       10.78260298843584,
+       10.806637704661421,
+       10.781565240968614,
+       10.769572192291031,
+       10.763071276557131,
+       10.756773533634334,
+       10.795852518723127,
+       10.80165634730462,
+       10.7799201070995,
+       10.755268045490816,
+       10.748203052455429,
+       10.722240455878678,
+       10.717421781314117,
+       10.722443883352712
+      ],
+      "tooltipTitles": [
+       "Thu 22 Oct, 15:30",
+       "Thu 22 Oct, 19:00",
+       "Thu 22 Oct, 19:15",
+       "Thu 22 Oct, 19:30",
+       "Thu 22 Oct, 19:45",
+       "Thu 22 Oct, 20:00",
+       "Thu 22 Oct, 20:15",
+       "Thu 22 Oct, 20:30",
+       "Thu 22 Oct, 20:45",
+       "Thu 22 Oct, 21:00",
+       "Thu 22 Oct, 21:15",
+       "Thu 22 Oct, 21:30",
+       "Thu 22 Oct, 21:45",
+       "Thu 22 Oct, 22:00",
+       "Thu 22 Oct, 22:15",
+       "Thu 22 Oct, 22:30",
+       "Thu 22 Oct, 22:45",
+       "Thu 22 Oct, 23:00",
+       "Thu 22 Oct, 23:15",
+       "Thu 22 Oct, 23:30",
+       "Thu 22 Oct, 23:45",
+       "Fri 23 Oct, 00:00",
+       "Fri 23 Oct, 00:15",
+       "Fri 23 Oct, 00:30",
+       "Fri 23 Oct, 00:45",
+       "Fri 23 Oct, 01:00",
+       "Fri 23 Oct, 01:15",
+       "Fri 23 Oct, 01:30",
+       "Fri 23 Oct, 09:15",
+       "Fri 23 Oct, 09:30",
+       "Fri 23 Oct, 09:45",
+       "Fri 23 Oct, 10:00",
+       "Fri 23 Oct, 10:15",
+       "Fri 23 Oct, 10:30",
+       "Fri 23 Oct, 10:45",
+       "Fri 23 Oct, 11:00",
+       "Fri 23 Oct, 11:15",
+       "Fri 23 Oct, 11:30",
+       "Fri 23 Oct, 11:45",
+       "Fri 23 Oct, 12:00",
+       "Fri 23 Oct, 12:15",
+       "Fri 23 Oct, 12:30",
+       "Fri 23 Oct, 12:45",
+       "Fri 23 Oct, 13:00",
+       "Fri 23 Oct, 13:15",
+       "Fri 23 Oct, 13:30",
+       "Fri 23 Oct, 13:45",
+       "Fri 23 Oct, 14:00",
+       "Fri 23 Oct, 14:15",
+       "Fri 23 Oct, 14:30",
+       "Fri 23 Oct, 14:45",
+       "Fri 23 Oct, 15:00",
+       "Fri 23 Oct, 15:15",
+       "Fri 23 Oct, 15:30"
+      ],
+      "tooltips": [
+       [
+        "P/L: +10.72%"
+       ],
+       [
+        "P/L: +10.47%"
+       ],
+       [
+        "P/L: +10.46%"
+       ],
+       [
+        "P/L: +10.49%"
+       ],
+       [
+        "P/L: +10.49%"
+       ],
+       [
+        "P/L: +10.55%"
+       ],
+       [
+        "P/L: +10.58%"
+       ],
+       [
+        "P/L: +10.61%"
+       ],
+       [
+        "P/L: +10.71%"
+       ],
+       [
+        "P/L: +10.67%"
+       ],
+       [
+        "P/L: +10.74%"
+       ],
+       [
+        "P/L: +10.74%"
+       ],
+       [
+        "P/L: +10.73%"
+       ],
+       [
+        "P/L: +10.79%"
+       ],
+       [
+        "P/L: +10.87%"
+       ],
+       [
+        "P/L: +10.84%"
+       ],
+       [
+        "P/L: +10.82%"
+       ],
+       [
+        "P/L: +10.84%"
+       ],
+       [
+        "P/L: +10.76%"
+       ],
+       [
+        "P/L: +10.78%"
+       ],
+       [
+        "P/L: +10.78%"
+       ],
+       [
+        "P/L: +10.87%"
+       ],
+       [
+        "P/L: +10.93%"
+       ],
+       [
+        "P/L: +10.81%"
+       ],
+       [
+        "P/L: +10.71%"
+       ],
+       [
+        "P/L: +10.79%"
+       ],
+       [
+        "P/L: +10.91%"
+       ],
+       [
+        "P/L: +10.82%"
+       ],
+       [
+        "P/L: +10.76%"
+       ],
+       [
+        "P/L: +10.80%"
+       ],
+       [
+        "P/L: +10.79%"
+       ],
+       [
+        "P/L: +10.79%"
+       ],
+       [
+        "P/L: +10.80%"
+       ],
+       [
+        "P/L: +10.80%"
+       ],
+       [
+        "P/L: +10.81%"
+       ],
+       [
+        "P/L: +10.81%"
+       ],
+       [
+        "P/L: +10.80%"
+       ],
+       [
+        "P/L: +10.83%"
+       ],
+       [
+        "P/L: +10.83%"
+       ],
+       [
+        "P/L: +10.82%"
+       ],
+       [
+        "P/L: +10.78%"
+       ],
+       [
+        "P/L: +10.81%"
+       ],
+       [
+        "P/L: +10.78%"
+       ],
+       [
+        "P/L: +10.77%"
+       ],
+       [
+        "P/L: +10.76%"
+       ],
+       [
+        "P/L: +10.76%"
+       ],
+       [
+        "P/L: +10.80%"
+       ],
+       [
+        "P/L: +10.80%"
+       ],
+       [
+        "P/L: +10.78%"
+       ],
+       [
+        "P/L: +10.76%"
+       ],
+       [
+        "P/L: +10.75%"
+       ],
+       [
+        "P/L: +10.72%"
+       ],
+       [
+        "P/L: +10.72%"
+       ],
+       [
+        "P/L: +10.72%"
+       ]
+      ],
+      "trend": "neutral",
+      "baseline": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 53,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "percent"
+      },
+      "errors": []
+     },
+     "15D": {
+      "key": "[\"INR\",true,\"15D\",\"stocks\",[[\"h1\",\"RELIANCE\",\"NSE\",25,1180.5,\"2026-03-02\"],[\"h2\",\"TCS\",\"NSE\",12,3890,null],[\"h3\",\"HDFCBANK\",\"BSE\",40,1710.25,null],[\"h4\",\"AAPL\",\"US\",8,172.4,null],[\"h5\",\"NVDA\",\"US\",3.5,118.9,\"2026-10-05\"],[\"h6\",\"TSLA\",\"US\",5,265,null]]]",
+      "range": "15D",
+      "mode": "percent",
+      "title": "15-day P/L %",
+      "labels": [
+       "9 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       10.40581208408889,
+       10.306423154064264,
+       10.747399521940268,
+       10.921321545866872,
+       11.021488144288485,
+       11.559509879704564,
+       10.79248571038702,
+       10.931350454323589,
+       10.596391322495883,
+       10.702758178613244,
+       10.223953214836385
+      ],
+      "tooltipTitles": [
+       "Fri, 9 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "P/L: +10.41%"
+       ],
+       [
+        "P/L: +10.31%"
+       ],
+       [
+        "P/L: +10.75%"
+       ],
+       [
+        "P/L: +10.92%"
+       ],
+       [
+        "P/L: +11.02%"
+       ],
+       [
+        "P/L: +11.56%"
+       ],
+       [
+        "P/L: +10.79%"
+       ],
+       [
+        "P/L: +10.93%"
+       ],
+       [
+        "P/L: +10.60%"
+       ],
+       [
+        "P/L: +10.70%"
+       ],
+       [
+        "P/L: +10.22%"
+       ]
+      ],
+      "trend": "loss",
+      "baseline": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 10,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "percent"
+      },
+      "errors": []
+     },
+     "30D": {
+      "key": "[\"INR\",true,\"30D\",\"stocks\",[[\"h1\",\"RELIANCE\",\"NSE\",25,1180.5,\"2026-03-02\"],[\"h2\",\"TCS\",\"NSE\",12,3890,null],[\"h3\",\"HDFCBANK\",\"BSE\",40,1710.25,null],[\"h4\",\"AAPL\",\"US\",8,172.4,null],[\"h5\",\"NVDA\",\"US\",3.5,118.9,\"2026-10-05\"],[\"h6\",\"TSLA\",\"US\",5,265,null]]]",
+      "range": "30D",
+      "mode": "percent",
+      "title": "30-day P/L %",
+      "labels": [
+       "24 Sept",
+       "25 Sept",
+       "28 Sept",
+       "29 Sept",
+       "30 Sept",
+       "1 Oct",
+       "2 Oct",
+       "5 Oct",
+       "6 Oct",
+       "7 Oct",
+       "8 Oct",
+       "9 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       8.121467224124505,
+       8.358974788390828,
+       9.25665869710194,
+       9.396394567201865,
+       9.577133017297722,
+       9.503909909534759,
+       9.187790173243137,
+       9.649550895502495,
+       9.347440583358809,
+       9.966051692095133,
+       10.317126792455666,
+       10.40581208408889,
+       10.306423154064264,
+       10.747399521940268,
+       10.921321545866872,
+       11.021488144288485,
+       11.559509879704564,
+       10.79248571038702,
+       10.931350454323589,
+       10.596391322495883,
+       10.702758178613244,
+       10.223953214836385
+      ],
+      "tooltipTitles": [
+       "Thu, 24 Sept 2026",
+       "Fri, 25 Sept 2026",
+       "Mon, 28 Sept 2026",
+       "Tue, 29 Sept 2026",
+       "Wed, 30 Sept 2026",
+       "Thu, 1 Oct 2026",
+       "Fri, 2 Oct 2026",
+       "Mon, 5 Oct 2026",
+       "Tue, 6 Oct 2026",
+       "Wed, 7 Oct 2026",
+       "Thu, 8 Oct 2026",
+       "Fri, 9 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "P/L: +8.12%"
+       ],
+       [
+        "P/L: +8.36%"
+       ],
+       [
+        "P/L: +9.26%"
+       ],
+       [
+        "P/L: +9.40%"
+       ],
+       [
+        "P/L: +9.58%"
+       ],
+       [
+        "P/L: +9.50%"
+       ],
+       [
+        "P/L: +9.19%"
+       ],
+       [
+        "P/L: +9.65%"
+       ],
+       [
+        "P/L: +9.35%"
+       ],
+       [
+        "P/L: +9.97%"
+       ],
+       [
+        "P/L: +10.32%"
+       ],
+       [
+        "P/L: +10.41%"
+       ],
+       [
+        "P/L: +10.31%"
+       ],
+       [
+        "P/L: +10.75%"
+       ],
+       [
+        "P/L: +10.92%"
+       ],
+       [
+        "P/L: +11.02%"
+       ],
+       [
+        "P/L: +11.56%"
+       ],
+       [
+        "P/L: +10.79%"
+       ],
+       [
+        "P/L: +10.93%"
+       ],
+       [
+        "P/L: +10.60%"
+       ],
+       [
+        "P/L: +10.70%"
+       ],
+       [
+        "P/L: +10.22%"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 21,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "percent"
+      },
+      "errors": []
+     }
+    }
+   },
+   "crypto": {
+    "model": {
+     "view": "crypto",
+     "hideAmounts": true,
+     "baseCurrency": "INR",
+     "chartRange": "30D",
+     "loading": false,
+     "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": true
+     },
+     "updated": "10:32:11 AM",
+     "dataSource": "Yahoo Finance",
+     "fx": "1 USD = ₹84.20",
+     "cards": [
+      {
+       "label": "Total P/L",
+       "main": {
+        "text": "+19.41%",
+        "tone": "gain"
+       }
+      },
+      {
+       "label": "Today",
+       "main": {
+        "text": "+1.52%",
+        "tone": "gain"
+       }
+      }
+     ],
+     "columns": [
+      {
+       "label": "Symbol",
+       "align": "left"
+      },
+      {
+       "label": "Market",
+       "align": "left"
+      },
+      {
+       "label": "LTP",
+       "align": "right"
+      },
+      {
+       "label": "Day %",
+       "align": "right"
+      },
+      {
+       "label": "P/L %",
+       "align": "right"
+      }
+     ],
+     "rows": [
+      {
+       "id": "h7",
+       "label": "CRYPTO:BTC",
+       "cells": [
+        {
+         "text": "BTC"
+        },
+        {
+         "text": "CRYPTO",
+         "tone": "muted"
+        },
+        {
+         "text": "$67,420.50"
+        },
+        {
+         "text": "+0.91%",
+         "tone": "gain"
+        },
+        {
+         "text": "+10.07%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:CRYPTO:BTC",
+       "pinned": true
+      },
+      {
+       "id": "h8",
+       "label": "CRYPTO:DOGE",
+       "cells": [
+        {
+         "text": "DOGE"
+        },
+        {
+         "text": "CRYPTO",
+         "tone": "muted"
+        },
+        {
+         "text": "$0.1325"
+        },
+        {
+         "text": "+2.63%",
+         "tone": "gain"
+        },
+        {
+         "text": "+40.96%",
+         "tone": "gain"
+        }
+       ],
+       "pinKey": "h:CRYPTO:DOGE",
+       "pinned": false
+      }
+     ],
+     "indices": [
+      {
+       "region": "Crypto",
+       "items": [
+        {
+         "name": "BTC",
+         "pinKey": "m:BTC-USD",
+         "pinned": false,
+         "level": {
+          "text": "$67,420.50"
+         },
+         "change": {
+          "text": "+$610.50",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.91%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "ETH",
+         "pinKey": "m:ETH-USD",
+         "pinned": false,
+         "level": {
+          "text": "$2,612.34"
+         },
+         "change": {
+          "text": "-$42.76",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-1.61%",
+          "tone": "loss"
+         }
+        },
+        {
+         "name": "SOL",
+         "pinKey": "m:SOL-USD",
+         "pinned": false,
+         "level": {
+          "text": "$172.88"
+         },
+         "change": {
+          "text": "+$4.48",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+2.66%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "BNB",
+         "pinKey": "m:BNB-USD",
+         "pinned": false,
+         "level": {
+          "text": "$598.20"
+         },
+         "change": {
+          "text": "+$0.55",
+          "tone": "gain"
+         },
+         "percent": {
+          "text": "+0.09%",
+          "tone": "gain"
+         }
+        },
+        {
+         "name": "XRP",
+         "pinKey": "m:XRP-USD",
+         "pinned": false,
+         "level": {
+          "text": "$0.5231"
+         },
+         "change": {
+          "text": "-$0.0181",
+          "tone": "loss"
+         },
+         "percent": {
+          "text": "-3.34%",
+          "tone": "loss"
+         }
+        }
+       ]
+      }
+     ],
+     "indicesLoading": false,
+     "marketsTitle": "Major coins",
+     "marketsNameLabel": "Coin",
+     "marketsLevelLabel": "Price",
+     "warnings": []
+    },
+    "charts": {
+     "1D": {
+      "key": "[\"INR\",true,\"1D\",\"crypto\",[[\"h7\",\"BTC\",\"CRYPTO\",0.0425,61250,null],[\"h8\",\"DOGE\",\"CRYPTO\",12000,0.094,null]]]",
+      "range": "1D",
+      "mode": "percent",
+      "title": "1-day P/L %",
+      "labels": [
+       "16:00",
+       "16:15",
+       "16:30",
+       "16:45",
+       "17:00",
+       "17:15",
+       "17:30",
+       "17:45",
+       "18:00",
+       "18:15",
+       "18:30",
+       "18:45",
+       "19:00",
+       "19:15",
+       "19:30",
+       "19:45",
+       "20:00",
+       "20:15",
+       "20:30",
+       "20:45",
+       "21:00",
+       "21:15",
+       "21:30",
+       "21:45",
+       "22:00",
+       "22:15",
+       "22:30",
+       "22:45",
+       "23:00",
+       "23:15",
+       "23:30",
+       "23:45",
+       "00:00",
+       "00:15",
+       "00:30",
+       "00:45",
+       "01:00",
+       "01:15",
+       "01:30",
+       "01:45",
+       "02:00",
+       "02:15",
+       "02:30",
+       "02:45",
+       "03:00",
+       "03:15",
+       "03:30",
+       "03:45",
+       "04:00",
+       "04:15",
+       "04:30",
+       "04:45",
+       "05:00",
+       "05:15",
+       "05:30",
+       "05:45",
+       "06:00",
+       "06:15",
+       "06:30",
+       "06:45",
+       "07:00",
+       "07:15",
+       "07:30",
+       "07:45",
+       "08:00",
+       "08:15",
+       "08:30",
+       "08:45",
+       "09:00",
+       "09:15",
+       "09:30",
+       "09:45",
+       "10:00",
+       "10:15",
+       "10:30",
+       "10:45",
+       "11:00",
+       "11:15",
+       "11:30",
+       "11:45",
+       "12:00",
+       "12:15",
+       "12:30",
+       "12:45",
+       "13:00",
+       "13:15",
+       "13:30",
+       "13:45",
+       "14:00",
+       "14:15",
+       "14:30",
+       "14:45",
+       "15:00",
+       "15:15",
+       "15:30",
+       "15:45",
+       "16:00"
+      ],
+      "values": [
+       19.81304430835253,
+       19.879072831449072,
+       19.925748413395322,
+       19.942926405603203,
+       20.00843800280126,
+       20.125236454533283,
+       20.030799380501442,
+       20.09002944350933,
+       20.176087928127767,
+       20.062616573134925,
+       19.890113201787997,
+       19.841137688980268,
+       19.81582844207913,
+       19.83153879901424,
+       19.64656932174039,
+       19.545602287827744,
+       19.72362140967666,
+       19.648609871700025,
+       19.465951246827334,
+       19.442290015010297,
+       19.53708652045568,
+       19.62643804931338,
+       19.495093519639926,
+       19.443266230549987,
+       19.550629501377102,
+       19.60632191222516,
+       19.736520080556744,
+       19.67542757363486,
+       19.689684613052883,
+       19.7333749801121,
+       19.819710858130517,
+       19.66425607567554,
+       19.65463523082269,
+       19.70268618747957,
+       19.53314726788058,
+       19.491927347852567,
+       19.61586925801078,
+       19.392272043705773,
+       19.408593069496934,
+       19.4367077510989,
+       19.430653293392435,
+       19.31365118521998,
+       19.318937562980935,
+       19.377063722235757,
+       19.57740433838979,
+       19.55033130010332,
+       19.44620447517954,
+       19.670986661579697,
+       19.710230504649907,
+       19.585575130332234,
+       19.515263716929812,
+       19.348111847928443,
+       19.355403009152077,
+       19.439796243907708,
+       19.457998504761772,
+       19.611558430561477,
+       19.57508760411425,
+       19.561496340821684,
+       19.60802978346346,
+       19.577030192258743,
+       19.5545721420816,
+       19.437382666059772,
+       19.322593883569407,
+       19.19370248870357,
+       19.309664456120927,
+       19.316728365279825,
+       19.406920781426678,
+       19.3028320577002,
+       19.24920695125544,
+       19.36610885336344,
+       19.435916684212927,
+       19.37864914590184,
+       19.372092647331645,
+       19.534719528100062,
+       19.594337449974038,
+       19.629000760187154,
+       19.539688317814097,
+       19.445894299610206,
+       19.53729255577259,
+       19.64861341562851,
+       19.78877245723186,
+       19.68603465692534,
+       19.81505254420836,
+       19.859201749261356,
+       19.78877400244038,
+       19.72008238732787,
+       19.592197607282266,
+       19.730878394397322,
+       19.697960999124515,
+       19.811784768557413,
+       19.82236138828009,
+       19.69336410783177,
+       19.69684151983193,
+       19.612186285353896,
+       19.581624181688827,
+       19.52732704525715,
+       19.41093503969983
+      ],
+      "tooltipTitles": [
+       "Thu 22 Oct, 16:00",
+       "Thu 22 Oct, 16:15",
+       "Thu 22 Oct, 16:30",
+       "Thu 22 Oct, 16:45",
+       "Thu 22 Oct, 17:00",
+       "Thu 22 Oct, 17:15",
+       "Thu 22 Oct, 17:30",
+       "Thu 22 Oct, 17:45",
+       "Thu 22 Oct, 18:00",
+       "Thu 22 Oct, 18:15",
+       "Thu 22 Oct, 18:30",
+       "Thu 22 Oct, 18:45",
+       "Thu 22 Oct, 19:00",
+       "Thu 22 Oct, 19:15",
+       "Thu 22 Oct, 19:30",
+       "Thu 22 Oct, 19:45",
+       "Thu 22 Oct, 20:00",
+       "Thu 22 Oct, 20:15",
+       "Thu 22 Oct, 20:30",
+       "Thu 22 Oct, 20:45",
+       "Thu 22 Oct, 21:00",
+       "Thu 22 Oct, 21:15",
+       "Thu 22 Oct, 21:30",
+       "Thu 22 Oct, 21:45",
+       "Thu 22 Oct, 22:00",
+       "Thu 22 Oct, 22:15",
+       "Thu 22 Oct, 22:30",
+       "Thu 22 Oct, 22:45",
+       "Thu 22 Oct, 23:00",
+       "Thu 22 Oct, 23:15",
+       "Thu 22 Oct, 23:30",
+       "Thu 22 Oct, 23:45",
+       "Fri 23 Oct, 00:00",
+       "Fri 23 Oct, 00:15",
+       "Fri 23 Oct, 00:30",
+       "Fri 23 Oct, 00:45",
+       "Fri 23 Oct, 01:00",
+       "Fri 23 Oct, 01:15",
+       "Fri 23 Oct, 01:30",
+       "Fri 23 Oct, 01:45",
+       "Fri 23 Oct, 02:00",
+       "Fri 23 Oct, 02:15",
+       "Fri 23 Oct, 02:30",
+       "Fri 23 Oct, 02:45",
+       "Fri 23 Oct, 03:00",
+       "Fri 23 Oct, 03:15",
+       "Fri 23 Oct, 03:30",
+       "Fri 23 Oct, 03:45",
+       "Fri 23 Oct, 04:00",
+       "Fri 23 Oct, 04:15",
+       "Fri 23 Oct, 04:30",
+       "Fri 23 Oct, 04:45",
+       "Fri 23 Oct, 05:00",
+       "Fri 23 Oct, 05:15",
+       "Fri 23 Oct, 05:30",
+       "Fri 23 Oct, 05:45",
+       "Fri 23 Oct, 06:00",
+       "Fri 23 Oct, 06:15",
+       "Fri 23 Oct, 06:30",
+       "Fri 23 Oct, 06:45",
+       "Fri 23 Oct, 07:00",
+       "Fri 23 Oct, 07:15",
+       "Fri 23 Oct, 07:30",
+       "Fri 23 Oct, 07:45",
+       "Fri 23 Oct, 08:00",
+       "Fri 23 Oct, 08:15",
+       "Fri 23 Oct, 08:30",
+       "Fri 23 Oct, 08:45",
+       "Fri 23 Oct, 09:00",
+       "Fri 23 Oct, 09:15",
+       "Fri 23 Oct, 09:30",
+       "Fri 23 Oct, 09:45",
+       "Fri 23 Oct, 10:00",
+       "Fri 23 Oct, 10:15",
+       "Fri 23 Oct, 10:30",
+       "Fri 23 Oct, 10:45",
+       "Fri 23 Oct, 11:00",
+       "Fri 23 Oct, 11:15",
+       "Fri 23 Oct, 11:30",
+       "Fri 23 Oct, 11:45",
+       "Fri 23 Oct, 12:00",
+       "Fri 23 Oct, 12:15",
+       "Fri 23 Oct, 12:30",
+       "Fri 23 Oct, 12:45",
+       "Fri 23 Oct, 13:00",
+       "Fri 23 Oct, 13:15",
+       "Fri 23 Oct, 13:30",
+       "Fri 23 Oct, 13:45",
+       "Fri 23 Oct, 14:00",
+       "Fri 23 Oct, 14:15",
+       "Fri 23 Oct, 14:30",
+       "Fri 23 Oct, 14:45",
+       "Fri 23 Oct, 15:00",
+       "Fri 23 Oct, 15:15",
+       "Fri 23 Oct, 15:30",
+       "Fri 23 Oct, 15:45",
+       "Fri 23 Oct, 16:00"
+      ],
+      "tooltips": [
+       [
+        "P/L: +19.81%"
+       ],
+       [
+        "P/L: +19.88%"
+       ],
+       [
+        "P/L: +19.93%"
+       ],
+       [
+        "P/L: +19.94%"
+       ],
+       [
+        "P/L: +20.01%"
+       ],
+       [
+        "P/L: +20.13%"
+       ],
+       [
+        "P/L: +20.03%"
+       ],
+       [
+        "P/L: +20.09%"
+       ],
+       [
+        "P/L: +20.18%"
+       ],
+       [
+        "P/L: +20.06%"
+       ],
+       [
+        "P/L: +19.89%"
+       ],
+       [
+        "P/L: +19.84%"
+       ],
+       [
+        "P/L: +19.82%"
+       ],
+       [
+        "P/L: +19.83%"
+       ],
+       [
+        "P/L: +19.65%"
+       ],
+       [
+        "P/L: +19.55%"
+       ],
+       [
+        "P/L: +19.72%"
+       ],
+       [
+        "P/L: +19.65%"
+       ],
+       [
+        "P/L: +19.47%"
+       ],
+       [
+        "P/L: +19.44%"
+       ],
+       [
+        "P/L: +19.54%"
+       ],
+       [
+        "P/L: +19.63%"
+       ],
+       [
+        "P/L: +19.50%"
+       ],
+       [
+        "P/L: +19.44%"
+       ],
+       [
+        "P/L: +19.55%"
+       ],
+       [
+        "P/L: +19.61%"
+       ],
+       [
+        "P/L: +19.74%"
+       ],
+       [
+        "P/L: +19.68%"
+       ],
+       [
+        "P/L: +19.69%"
+       ],
+       [
+        "P/L: +19.73%"
+       ],
+       [
+        "P/L: +19.82%"
+       ],
+       [
+        "P/L: +19.66%"
+       ],
+       [
+        "P/L: +19.65%"
+       ],
+       [
+        "P/L: +19.70%"
+       ],
+       [
+        "P/L: +19.53%"
+       ],
+       [
+        "P/L: +19.49%"
+       ],
+       [
+        "P/L: +19.62%"
+       ],
+       [
+        "P/L: +19.39%"
+       ],
+       [
+        "P/L: +19.41%"
+       ],
+       [
+        "P/L: +19.44%"
+       ],
+       [
+        "P/L: +19.43%"
+       ],
+       [
+        "P/L: +19.31%"
+       ],
+       [
+        "P/L: +19.32%"
+       ],
+       [
+        "P/L: +19.38%"
+       ],
+       [
+        "P/L: +19.58%"
+       ],
+       [
+        "P/L: +19.55%"
+       ],
+       [
+        "P/L: +19.45%"
+       ],
+       [
+        "P/L: +19.67%"
+       ],
+       [
+        "P/L: +19.71%"
+       ],
+       [
+        "P/L: +19.59%"
+       ],
+       [
+        "P/L: +19.52%"
+       ],
+       [
+        "P/L: +19.35%"
+       ],
+       [
+        "P/L: +19.36%"
+       ],
+       [
+        "P/L: +19.44%"
+       ],
+       [
+        "P/L: +19.46%"
+       ],
+       [
+        "P/L: +19.61%"
+       ],
+       [
+        "P/L: +19.58%"
+       ],
+       [
+        "P/L: +19.56%"
+       ],
+       [
+        "P/L: +19.61%"
+       ],
+       [
+        "P/L: +19.58%"
+       ],
+       [
+        "P/L: +19.55%"
+       ],
+       [
+        "P/L: +19.44%"
+       ],
+       [
+        "P/L: +19.32%"
+       ],
+       [
+        "P/L: +19.19%"
+       ],
+       [
+        "P/L: +19.31%"
+       ],
+       [
+        "P/L: +19.32%"
+       ],
+       [
+        "P/L: +19.41%"
+       ],
+       [
+        "P/L: +19.30%"
+       ],
+       [
+        "P/L: +19.25%"
+       ],
+       [
+        "P/L: +19.37%"
+       ],
+       [
+        "P/L: +19.44%"
+       ],
+       [
+        "P/L: +19.38%"
+       ],
+       [
+        "P/L: +19.37%"
+       ],
+       [
+        "P/L: +19.53%"
+       ],
+       [
+        "P/L: +19.59%"
+       ],
+       [
+        "P/L: +19.63%"
+       ],
+       [
+        "P/L: +19.54%"
+       ],
+       [
+        "P/L: +19.45%"
+       ],
+       [
+        "P/L: +19.54%"
+       ],
+       [
+        "P/L: +19.65%"
+       ],
+       [
+        "P/L: +19.79%"
+       ],
+       [
+        "P/L: +19.69%"
+       ],
+       [
+        "P/L: +19.82%"
+       ],
+       [
+        "P/L: +19.86%"
+       ],
+       [
+        "P/L: +19.79%"
+       ],
+       [
+        "P/L: +19.72%"
+       ],
+       [
+        "P/L: +19.59%"
+       ],
+       [
+        "P/L: +19.73%"
+       ],
+       [
+        "P/L: +19.70%"
+       ],
+       [
+        "P/L: +19.81%"
+       ],
+       [
+        "P/L: +19.82%"
+       ],
+       [
+        "P/L: +19.69%"
+       ],
+       [
+        "P/L: +19.70%"
+       ],
+       [
+        "P/L: +19.61%"
+       ],
+       [
+        "P/L: +19.58%"
+       ],
+       [
+        "P/L: +19.53%"
+       ],
+       [
+        "P/L: +19.41%"
+       ]
+      ],
+      "trend": "loss",
+      "baseline": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 96,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "percent"
+      },
+      "errors": []
+     },
+     "15D": {
+      "key": "[\"INR\",true,\"15D\",\"crypto\",[[\"h7\",\"BTC\",\"CRYPTO\",0.0425,61250,null],[\"h8\",\"DOGE\",\"CRYPTO\",12000,0.094,null]]]",
+      "range": "15D",
+      "mode": "percent",
+      "title": "15-day P/L %",
+      "labels": [
+       "9 Oct",
+       "10 Oct",
+       "11 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "17 Oct",
+       "18 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       16.532594010304063,
+       17.02197565289036,
+       16.729337097323725,
+       16.791807378281725,
+       17.882404626877364,
+       18.883343954956132,
+       18.4425686598451,
+       18.21968192035849,
+       18.474040427854842,
+       19.148396998954304,
+       18.716280564550253,
+       19.353596704098067,
+       19.60858334110211,
+       19.96136887527841,
+       19.41093503969983
+      ],
+      "tooltipTitles": [
+       "Fri, 9 Oct 2026",
+       "Sat, 10 Oct 2026",
+       "Sun, 11 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Sat, 17 Oct 2026",
+       "Sun, 18 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "P/L: +16.53%"
+       ],
+       [
+        "P/L: +17.02%"
+       ],
+       [
+        "P/L: +16.73%"
+       ],
+       [
+        "P/L: +16.79%"
+       ],
+       [
+        "P/L: +17.88%"
+       ],
+       [
+        "P/L: +18.88%"
+       ],
+       [
+        "P/L: +18.44%"
+       ],
+       [
+        "P/L: +18.22%"
+       ],
+       [
+        "P/L: +18.47%"
+       ],
+       [
+        "P/L: +19.15%"
+       ],
+       [
+        "P/L: +18.72%"
+       ],
+       [
+        "P/L: +19.35%"
+       ],
+       [
+        "P/L: +19.61%"
+       ],
+       [
+        "P/L: +19.96%"
+       ],
+       [
+        "P/L: +19.41%"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 14,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "percent"
+      },
+      "errors": []
+     },
+     "30D": {
+      "key": "[\"INR\",true,\"30D\",\"crypto\",[[\"h7\",\"BTC\",\"CRYPTO\",0.0425,61250,null],[\"h8\",\"DOGE\",\"CRYPTO\",12000,0.094,null]]]",
+      "range": "30D",
+      "mode": "percent",
+      "title": "30-day P/L %",
+      "labels": [
+       "24 Sept",
+       "25 Sept",
+       "26 Sept",
+       "27 Sept",
+       "28 Sept",
+       "29 Sept",
+       "30 Sept",
+       "1 Oct",
+       "2 Oct",
+       "3 Oct",
+       "4 Oct",
+       "5 Oct",
+       "6 Oct",
+       "7 Oct",
+       "8 Oct",
+       "9 Oct",
+       "10 Oct",
+       "11 Oct",
+       "12 Oct",
+       "13 Oct",
+       "14 Oct",
+       "15 Oct",
+       "16 Oct",
+       "17 Oct",
+       "18 Oct",
+       "19 Oct",
+       "20 Oct",
+       "21 Oct",
+       "22 Oct",
+       "23 Oct"
+      ],
+      "values": [
+       13.309614607385504,
+       12.93819331071006,
+       14.071935278640552,
+       14.04090935788227,
+       13.578427746843664,
+       14.02557171035931,
+       14.607886989229133,
+       14.314551912978486,
+       14.597237575318298,
+       14.337842992877391,
+       14.828268853673206,
+       14.741655259943553,
+       14.78242740053978,
+       15.486346428865739,
+       16.24476815800795,
+       16.532594010304063,
+       17.02197565289036,
+       16.729337097323725,
+       16.791807378281725,
+       17.882404626877364,
+       18.883343954956132,
+       18.4425686598451,
+       18.21968192035849,
+       18.474040427854842,
+       19.148396998954304,
+       18.716280564550253,
+       19.353596704098067,
+       19.60858334110211,
+       19.96136887527841,
+       19.41093503969983
+      ],
+      "tooltipTitles": [
+       "Thu, 24 Sept 2026",
+       "Fri, 25 Sept 2026",
+       "Sat, 26 Sept 2026",
+       "Sun, 27 Sept 2026",
+       "Mon, 28 Sept 2026",
+       "Tue, 29 Sept 2026",
+       "Wed, 30 Sept 2026",
+       "Thu, 1 Oct 2026",
+       "Fri, 2 Oct 2026",
+       "Sat, 3 Oct 2026",
+       "Sun, 4 Oct 2026",
+       "Mon, 5 Oct 2026",
+       "Tue, 6 Oct 2026",
+       "Wed, 7 Oct 2026",
+       "Thu, 8 Oct 2026",
+       "Fri, 9 Oct 2026",
+       "Sat, 10 Oct 2026",
+       "Sun, 11 Oct 2026",
+       "Mon, 12 Oct 2026",
+       "Tue, 13 Oct 2026",
+       "Wed, 14 Oct 2026",
+       "Thu, 15 Oct 2026",
+       "Fri, 16 Oct 2026",
+       "Sat, 17 Oct 2026",
+       "Sun, 18 Oct 2026",
+       "Mon, 19 Oct 2026",
+       "Tue, 20 Oct 2026",
+       "Wed, 21 Oct 2026",
+       "Thu, 22 Oct 2026",
+       "Fri, 23 Oct 2026"
+      ],
+      "tooltips": [
+       [
+        "P/L: +13.31%"
+       ],
+       [
+        "P/L: +12.94%"
+       ],
+       [
+        "P/L: +14.07%"
+       ],
+       [
+        "P/L: +14.04%"
+       ],
+       [
+        "P/L: +13.58%"
+       ],
+       [
+        "P/L: +14.03%"
+       ],
+       [
+        "P/L: +14.61%"
+       ],
+       [
+        "P/L: +14.31%"
+       ],
+       [
+        "P/L: +14.60%"
+       ],
+       [
+        "P/L: +14.34%"
+       ],
+       [
+        "P/L: +14.83%"
+       ],
+       [
+        "P/L: +14.74%"
+       ],
+       [
+        "P/L: +14.78%"
+       ],
+       [
+        "P/L: +15.49%"
+       ],
+       [
+        "P/L: +16.24%"
+       ],
+       [
+        "P/L: +16.53%"
+       ],
+       [
+        "P/L: +17.02%"
+       ],
+       [
+        "P/L: +16.73%"
+       ],
+       [
+        "P/L: +16.79%"
+       ],
+       [
+        "P/L: +17.88%"
+       ],
+       [
+        "P/L: +18.88%"
+       ],
+       [
+        "P/L: +18.44%"
+       ],
+       [
+        "P/L: +18.22%"
+       ],
+       [
+        "P/L: +18.47%"
+       ],
+       [
+        "P/L: +19.15%"
+       ],
+       [
+        "P/L: +18.72%"
+       ],
+       [
+        "P/L: +19.35%"
+       ],
+       [
+        "P/L: +19.61%"
+       ],
+       [
+        "P/L: +19.96%"
+       ],
+       [
+        "P/L: +19.41%"
+       ]
+      ],
+      "trend": "gain",
+      "baseline": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "runs": [
+       {
+        "from": 0,
+        "to": 29,
+        "gain": true
+       }
+      ],
+      "axis": {
+       "kind": "percent"
+      },
+      "errors": []
+     }
+    }
+   }
+  },
+  "heatmap": {
+   "SPX500": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "SPX500",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "SPX500",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": true,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "NASDAQ100": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "NASDAQ100",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "NASDAQ100",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": true,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "DJDJI": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "DJDJI",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "DJDJI",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": true,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "SENSEX": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "SENSEX",
+     "widget": "stock",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "SENSEX",
+      "blockSize": "market_cap_basic",
+      "blockColor": "change",
+      "grouping": "sector"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": true,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
+    "updated": "10:32:11 AM",
+    "cards": [],
+    "columns": [
+     {
+      "label": "Symbol",
+      "align": "left"
+     },
+     {
+      "label": "Market",
+      "align": "left"
+     },
+     {
+      "label": "LTP",
+      "align": "right"
+     },
+     {
+      "label": "Day %",
+      "align": "right"
+     },
+     {
+      "label": "P/L %",
+      "align": "right"
+     }
+    ],
+    "rows": [],
+    "indices": [],
+    "indicesLoading": false,
+    "marketsTitle": "Markets",
+    "marketsNameLabel": "Index",
+    "marketsLevelLabel": "Level",
+    "warnings": []
+   },
+   "CRYPTO": {
+    "view": "heatmap",
+    "heatmap": {
+     "source": "CRYPTO",
+     "widget": "crypto",
+     "config": {
+      "locale": "en",
+      "isTransparent": true,
+      "hasTopBar": true,
+      "isDataSetEnabled": false,
+      "isZoomEnabled": true,
+      "hasSymbolTooltip": true,
+      "isMonoSize": false,
+      "width": "100%",
+      "height": "100%",
+      "dataSource": "Crypto",
+      "blockSize": "market_cap_calc",
+      "blockColor": "24h_close_change|5"
+     },
+     "options": [
+      {
+       "value": "SPX500",
+       "label": "S&P 500"
+      },
+      {
+       "value": "NASDAQ100",
+       "label": "Nasdaq 100"
+      },
+      {
+       "value": "DJDJI",
+       "label": "Dow 30"
+      },
+      {
+       "value": "SENSEX",
+       "label": "SENSEX"
+      },
+      {
+       "value": "CRYPTO",
+       "label": "Crypto"
+      }
+     ]
+    },
+    "hideAmounts": true,
+    "baseCurrency": "INR",
+    "chartRange": "30D",
+    "loading": false,
+    "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": true
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -6288,6 +12673,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -7536,6 +13926,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "cards": [
@@ -9074,6 +15469,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -9174,6 +15574,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -9274,6 +15679,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -9374,6 +15784,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -9473,6 +15888,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -9646,6 +16066,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -10905,6 +17330,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "dataSource": "Yahoo Finance",
      "fx": "1 USD = ₹84.20",
@@ -12454,6 +18884,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -12556,6 +18991,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -12658,6 +19098,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -12760,6 +19205,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -12861,6 +19311,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -13036,6 +19491,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": true,
      "empty": false,
+     "extended": {
+      "available": true,
+      "fetching": false,
+      "auto": false
+     },
      "fx": "1 USD = ₹84.20",
      "statusMessage": "Loading quotes...",
      "cards": [],
@@ -13370,6 +19830,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": true,
      "empty": false,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "fx": "1 USD = ₹84.20",
      "statusMessage": "Loading quotes...",
      "cards": [],
@@ -13568,6 +20033,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": true,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "cards": [],
     "columns": [
      {
@@ -13667,6 +20137,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": true,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "cards": [],
     "columns": [
      {
@@ -13766,6 +20241,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": true,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "cards": [],
     "columns": [
      {
@@ -13865,6 +20345,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": true,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "cards": [],
     "columns": [
      {
@@ -13963,6 +20448,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": true,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "cards": [],
     "columns": [
      {
@@ -14093,6 +20583,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": true,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "cards": [],
      "columns": [
@@ -14262,6 +20757,11 @@ window.STONKS_MOCK = {
      "chartRange": "30D",
      "loading": false,
      "empty": true,
+     "extended": {
+      "available": false,
+      "fetching": false,
+      "auto": false
+     },
      "updated": "10:32:11 AM",
      "cards": [],
      "columns": [
@@ -14452,6 +20952,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -14552,6 +21057,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -14652,6 +21162,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -14752,6 +21267,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [
@@ -14851,6 +21371,11 @@ window.STONKS_MOCK = {
     "chartRange": "30D",
     "loading": false,
     "empty": false,
+    "extended": {
+     "available": false,
+     "fetching": false,
+     "auto": false
+    },
     "updated": "10:32:11 AM",
     "cards": [],
     "columns": [

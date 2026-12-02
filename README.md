@@ -15,6 +15,7 @@
 - Pin any holding, index or coin next to it: `AAPL $231.40 +0.67%`.
 - Click it for the panel: **Stocks**, **Crypto** and **Heatmap** views, 1D / 15D / 30D charts, INR / USD totals.
 - Supports NSE, BSE, US stocks and crypto. Type the bare symbol (`RELIANCE`, `AAPL`, `BTC`).
+- US pre-market and after-hours prices in the panel, on demand or automatically (see `stonks.extendedHours`).
 - **Hide amounts** shows percentages only, handy for screen sharing.
 - Light on CPU and network: closed markets are not refreshed, unfocused windows refresh less, and windows share one cache.
 - Works in VS Code and Cursor.
@@ -35,6 +36,7 @@ All commands are under **Stonks** in the command palette: add, edit or remove ho
 | `stonks.refreshIntervalSeconds` | `60` | Seconds between refreshes (minimum 15). |
 | `stonks.statusBarDuration` | `Total` | Change shown in the status bar: `1D`, `15D`, `30D` or `Total`. |
 | `stonks.hideAmounts` | `false` | Show percentages only. |
+| `stonks.extendedHours` | `false` | Fetch US pre-market and after-hours prices automatically while the panel is open (one extra Yahoo request per US holding per refresh). When off, the panel's **Pre/after-market** button fetches them on demand. |
 
 ## Data and privacy
 

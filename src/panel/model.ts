@@ -7,12 +7,13 @@ import {
   formatSignedMoney,
   formatSignedNumber,
 } from '../format';
+import { easternDate, formatEtTime, weekdayOfDate } from '../market/extended';
 import { IndexResult, sourceLabel } from '../market/marketData';
 import { HoldingRow, PortfolioSnapshot } from '../portfolio/controller';
 import { PortfolioTotals } from '../portfolio/calc';
 import { holdingPin, pinKey } from '../portfolio/pins';
 import { marketGroup, nativeCurrency, PortfolioGroup } from '../symbols';
-import { ChartRange, DEFAULT_CHART_RANGE } from '../types';
+import { ChartRange, DEFAULT_CHART_RANGE, ExtendedQuote } from '../types';
 import { DEFAULT_HEATMAP_SOURCE, DEFAULT_PANEL_VIEW, findHeatmapSource, HEATMAP_SOURCES, HeatmapWidget, heatmapConfig, PanelView, viewGroup } from './views';
 
 /** Serializable view model posted to the webview. All formatting happens here so the webview stays dumb. */
@@ -24,6 +25,10 @@ export interface Cell {
   tone?: CellTone;
   /** Hover text. */
   title?: string;
+  /** Small muted label before the text (the pre-market / after-hours column's "Pre" / "After"). */
+  tag?: string;
+  /** A second figure after the text, with its own tone (the percent change next to an extended-hours price). */
+  detail?: Cell;
 }
 
 export interface Column {
@@ -74,6 +79,18 @@ export interface HeatmapModel {
   options: Array<{ value: string; label: string }>;
 }
 
+/** What the header's pre/after-market button and the extended-hours column need. */
+export interface ExtendedModel {
+  /** Show the button: the Stocks view has US holdings. */
+  available: boolean;
+  /** A fetch is in flight (the button shows a spinner). */
+  fetching: boolean;
+  /** `stonks.extendedHours` is on: prices are fetched automatically while the panel is open. */
+  auto: boolean;
+  /** Muted line under the holdings table, e.g. why no price is shown. */
+  note?: string;
+}
+
 export interface PanelModel {
   /** Selected view (drives the Stocks | Crypto | Heatmap switcher). */
   view: PanelView;
@@ -86,6 +103,7 @@ export interface PanelModel {
   loading: boolean;
   /** True when the selected view has no holdings (show its empty state). */
   empty: boolean;
+  extended: ExtendedModel;
   /** Pre-formatted "last updated" time. */
   updated?: string;
   dataSource?: string;
@@ -116,6 +134,8 @@ export interface PanelModelOptions {
   view?: PanelView;
   /** Selected heatmap source (Heatmap view); defaults to the S&P 500. */
   heatmapSource?: string;
+  /** The current time (epoch ms): decides whether a pre-market / after-hours reading is from today. Defaults to Date.now(). */
+  now?: number;
 }
 
 const MUTED: Cell = { text: '--', tone: 'muted' };
@@ -136,15 +156,36 @@ function percentCell(p: number): Cell {
 
 const ALL_COLUMNS = ['Symbol', 'Market', 'Qty', 'Avg Buy', 'LTP', 'Day %', 'Invested', 'Current', 'P/L', 'P/L %'];
 const HIDDEN_COLUMNS = ['Symbol', 'Market', 'LTP', 'Day %', 'P/L %'];
+/** The pre-market / after-hours column sits right after Day %. */
+export const EXTENDED_COLUMN = 'Pre/After';
 
-function buildColumns(hide: boolean): Column[] {
-  return (hide ? HIDDEN_COLUMNS : ALL_COLUMNS).map((label) => ({
+function buildColumns(hide: boolean, extended: boolean): Column[] {
+  const labels = [...(hide ? HIDDEN_COLUMNS : ALL_COLUMNS)];
+  if (extended) labels.splice(labels.indexOf('Day %') + 1, 0, EXTENDED_COLUMN);
+  return labels.map((label) => ({
     label,
     align: label === 'Symbol' || label === 'Market' ? 'left' : 'right',
   }));
 }
 
-function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>): RowModel {
+const NO_EXTENDED: Cell = { text: '—', tone: 'muted' };
+
+/** "$352.10" + "+0.45%" tagged "Pre" / "After" (with the weekday when the session was not today's), tooltip with the time and the comparison. */
+function extendedCell(q: ExtendedQuote | undefined, now: number): Cell {
+  if (!q) return NO_EXTENDED;
+  const label = q.session === 'pre' ? 'Pre-market' : 'After hours';
+  const day = q.sessionDate === easternDate(now) ? '' : weekdayOfDate(q.sessionDate);
+  const when = `${day ? `${day} ` : ''}${formatEtTime(q.time)}`;
+  const base = q.session === 'pre' ? 'previous close' : 'close';
+  return {
+    text: formatPrice(q.price, q.currency),
+    tag: (q.session === 'pre' ? 'Pre' : 'After') + (day ? ` ${day}` : ''),
+    detail: percentCell(q.changePercent),
+    title: `${label} ${when}: ${signedPrice(q.change, q.currency)} (${formatPercent(q.changePercent)}) vs ${formatPrice(q.reference, q.currency)} ${base}`,
+  };
+}
+
+function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>, extended: { column: boolean; now: number }): RowModel {
   const { holding: h, pnl } = r;
   const cur = nativeCurrency(h.market);
   const symbolCell: Cell = { text: h.symbol, title: h.buyDate ? `Bought ${h.buyDate}` : undefined };
@@ -153,8 +194,9 @@ function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>): Ro
   const day: Cell = pnl ? percentCell(pnl.dayChangePercent) : MUTED;
   const plPct: Cell = pnl ? percentCell(pnl.pnlPercent) : MUTED;
 
+  const ext = extended.column ? [h.market === 'US' ? extendedCell(r.extended, extended.now) : NO_EXTENDED] : [];
   const cells: Cell[] = hide
-    ? [symbolCell, marketCell, ltp, day, plPct]
+    ? [symbolCell, marketCell, ltp, day, ...ext, plPct]
     : [
         symbolCell,
         marketCell,
@@ -162,6 +204,7 @@ function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>): Ro
         { text: formatPrice(h.buyPrice, cur) },
         ltp,
         day,
+        ...ext,
         { text: formatMoney(h.quantity * h.buyPrice, cur) },
         pnl ? { text: formatMoney(pnl.current, cur) } : MUTED,
         pnl ? signed(formatSignedMoney(pnl.pnl, cur), pnl.pnl) : MUTED,
@@ -265,6 +308,22 @@ export function buildPanelModel(s: PortfolioSnapshot, opts: PanelModelOptions = 
   const sources = [...new Set(rows.flatMap((r) => (r.quote ? [r.quote.source] : [])))];
   const crypto = view === 'crypto';
   const heatmapSource = findHeatmapSource(opts.heatmapSource ?? DEFAULT_HEATMAP_SOURCE);
+  const now = opts.now ?? Date.now();
+
+  // Pre-market / after-hours prices: a Stocks-view feature for US holdings. The column appears once a fetch has
+  // completed (so the button visibly does something) and stays tidy otherwise.
+  const hasUs = view === 'stocks' && rows.some((r) => r.holding.market === 'US');
+  const ext = s.extendedHours;
+  const showColumn = hasUs && ext.fetchedAt !== undefined;
+  const anyReading = rows.some((r) => r.extended);
+  if (hasUs && ext.errors.length > 0) warnings.push(`Pre/after-market prices unavailable: ${ext.errors.join('; ')}`);
+  let extendedNote: string | undefined;
+  if (showColumn && !anyReading) {
+    extendedNote =
+      ext.phase === 'regular'
+        ? 'The US market is open. Pre-market (04:00-09:30 ET) and after-hours (16:00-20:00 ET) prices show outside the regular session.'
+        : 'No pre-market or after-hours trades found for your US holdings yet.';
+  }
 
   return {
     view,
@@ -277,13 +336,14 @@ export function buildPanelModel(s: PortfolioSnapshot, opts: PanelModelOptions = 
     chartRange: opts.range ?? DEFAULT_CHART_RANGE,
     loading: s.loading,
     empty: group ? rows.length === 0 : false,
+    extended: { available: hasUs, fetching: ext.fetching, auto: ext.enabled, note: extendedNote },
     updated: s.lastUpdated !== undefined ? formatTime(s.lastUpdated) : undefined,
     dataSource: sources.length > 0 ? sourceLabel(sources) : undefined,
     fx,
     statusMessage,
     cards: buildCards(totals, s.hideAmounts),
-    columns: buildColumns(s.hideAmounts),
-    rows: rows.map((r) => buildRow(r, s.hideAmounts, pinned)),
+    columns: buildColumns(s.hideAmounts, showColumn),
+    rows: rows.map((r) => buildRow(r, s.hideAmounts, pinned, { column: showColumn, now })),
     indices: !group ? [] : crypto ? buildCoins(s.coins, pinned) : buildIndices(s.indices, pinned),
     indicesLoading: group ? (crypto ? s.coins : s.indices).length === 0 : false,
     marketsTitle: crypto ? 'Major coins' : 'Markets',

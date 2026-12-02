@@ -22,6 +22,8 @@ describe('parseWebviewMessage', () => {
       pinButtons: 9,
       viewButtons: 3,
       view: 'heatmap',
+      extendedButtons: 1,
+      extendedColumns: 1,
       marketRows: 5,
       heatmapContainer: true,
       heatmapIframe: true,
@@ -40,6 +42,8 @@ describe('parseWebviewMessage', () => {
       pinButtons: 0,
       viewButtons: 0,
       view: '',
+      extendedButtons: 0,
+      extendedColumns: 0,
       marketRows: 0,
       heatmapContainer: false,
       heatmapIframe: false,
@@ -61,6 +65,13 @@ describe('parseWebviewMessage', () => {
     assert.strictEqual(parseWebviewMessage({ type: 'action', action: 'edit' }), undefined);
     assert.strictEqual(parseWebviewMessage({ type: 'action', action: 'remove', id: 5 }), undefined);
     assert.strictEqual(parseWebviewMessage({ type: 'action', action: 'edit', id: '' }), undefined);
+  });
+
+  it('accepts the pre/after-market fetch request (and ignores any payload)', () => {
+    assert.deepStrictEqual(parseWebviewMessage({ type: 'fetchExtendedHours' }), { type: 'fetchExtendedHours' });
+    assert.deepStrictEqual(parseWebviewMessage({ type: 'fetchExtendedHours', symbols: ['AAPL'], force: true }), { type: 'fetchExtendedHours' });
+    for (const bad of ['fetchExtendedHour', 'FetchExtendedHours', 'extendedHours', '']) assert.strictEqual(parseWebviewMessage({ type: bad }), undefined);
+    assert.strictEqual(parseWebviewMessage({ type: 'action', action: 'fetchExtendedHours' }), undefined);
   });
 
   it('accepts only INR / USD for setCurrency', () => {

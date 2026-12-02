@@ -57,6 +57,8 @@
       currencyButtons: elTop.querySelectorAll('.currency-toggle .seg-btn').length,
       viewButtons: elViews.querySelectorAll('.seg-btn').length,
       view: model ? model.view : '',
+      extendedButtons: visibleCount(elTop, '.ext-btn'),
+      extendedColumns: visibleCount(elHoldings, 'th.ext-col'),
       marketRows: visibleCount(elIndices, 'tbody tr:not(.error-row)'),
       heatmapContainer: !!hm,
       heatmapIframe: !!elHeatmapBox.querySelector('iframe'),
@@ -98,6 +100,7 @@
   var ICONS = {
     eye: ['M1 8c1.3-2.7 3.7-5 7-5s5.7 2.3 7 5c-1.3 2.7-3.7 5-7 5S2.3 10.7 1 8z', 'M8 5.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z'],
     'eye-off': ['M1 8c1.3-2.7 3.7-5 7-5s5.7 2.3 7 5c-1.3 2.7-3.7 5-7 5S2.3 10.7 1 8z', 'M8 5.8a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4z', 'M2.5 2.5l11 11'],
+    clock: ['M8 2.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z', 'M8 5v3.2l2 1.3'],
     refresh: ['M13.2 8a5.2 5.2 0 1 1-1.6-3.7', 'M13.5 2.5v3.3h-3.3'],
     plus: ['M8 3v10', 'M3 8h10'],
     edit: ['M2.5 13.5l.7-3.1 7.6-7.6a1.2 1.2 0 0 1 1.7 0l.6.6a1.2 1.2 0 0 1 0 1.7l-7.6 7.6z', 'M9.6 4l2.4 2.4'],
@@ -161,7 +164,33 @@
 
   function cell(c, extraClass) {
     var cls = [c.tone || '', extraClass || ''].join(' ').trim();
-    return h('span', { class: cls || undefined, title: c.title, text: c.text });
+    var main = h('span', { class: cls || undefined, title: c.title, text: c.text });
+    if (!c.tag && !c.detail) return main;
+    // A price with a muted tag before it and a toned change after it (the pre-market / after-hours column).
+    return h(
+      'span',
+      { class: 'cell-multi', title: c.title },
+      c.tag ? h('span', { class: 'tag', text: c.tag }) : null,
+      main,
+      c.detail ? h('span', { class: ('cell-detail ' + (c.detail.tone || '')).trim(), text: c.detail.text }) : null,
+    );
+  }
+
+  /** Header button: fetch the US pre-market / after-hours prices now (spins while fetching). */
+  function extendedButton() {
+    var ext = model.extended;
+    var label = 'Pre/after-market';
+    var title = ext.auto
+      ? 'Fetch US pre-market and after-hours prices now (they are also fetched automatically while this panel is open)'
+      : 'Fetch US pre-market and after-hours prices';
+    var b = h(
+      'button',
+      { class: 'icon-btn labelled ext-btn' + (ext.fetching ? ' spin' : ''), type: 'button', title: title, 'aria-label': title, onclick: function () { if (!model.extended.fetching) vscode.postMessage({ type: 'fetchExtendedHours' }); } },
+      icon('clock'),
+      label,
+    );
+    b.setAttribute('aria-busy', ext.fetching ? 'true' : 'false');
+    return b;
   }
 
   // ---------- skeleton ----------
@@ -241,6 +270,7 @@
       ),
       iconButton(model.hideAmounts ? 'eye' : 'eye-off', hideLabel, function () { act('toggleHide'); }, model.hideAmounts ? 'on' : ''),
       iconButton('refresh', 'Refresh', function () { act('refresh'); }, model.loading ? 'spin' : ''),
+      model.extended && model.extended.available ? extendedButton() : null,
       h('button', { class: 'btn', type: 'button', onclick: function () { act('add'); } }, icon('plus'), 'Add holding'),
     );
     toolbar.querySelector('.icon-btn').setAttribute('aria-pressed', model.hideAmounts ? 'true' : 'false');
@@ -310,7 +340,15 @@
     }
     var headRow = h('tr');
     model.columns.forEach(function (c) {
-      headRow.appendChild(h('th', { class: c.align === 'right' ? 'right' : undefined, scope: 'col', text: c.label }));
+      var isExt = c.label === 'Pre/After';
+      headRow.appendChild(
+        h('th', {
+          class: [c.align === 'right' ? 'right' : '', isExt ? 'ext-col' : ''].join(' ').trim() || undefined,
+          scope: 'col',
+          title: isExt ? 'US pre-market or after-hours price, and its change against the previous close (pre-market) or the close (after hours)' : undefined,
+          text: c.label,
+        }),
+      );
     });
     headRow.appendChild(h('th', { scope: 'col', 'aria-label': 'Actions' }));
 
@@ -338,10 +376,9 @@
       }
     });
 
-    elHoldings.replaceChildren(
-      h('h2', { text: 'Holdings' }),
-      h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, headRow), tbody)),
-    );
+    var kids = [h('h2', { text: 'Holdings' }), h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, headRow), tbody))];
+    if (model.extended && model.extended.note) kids.push(h('div', { class: 'table-note', text: model.extended.note }));
+    elHoldings.replaceChildren.apply(elHoldings, kids);
   }
 
   function renderIndices() {

@@ -39,6 +39,9 @@ export interface PanelDiagnostics {
   rangeButtons?: number;
   /** Number of buttons in the Stocks | Crypto switcher (2 when the header rendered). */
   viewButtons?: number;
+  /** Pre/after-market buttons in the header (1 when shown) and pre/after-market columns in the holdings table (1 when shown). */
+  extendedButtons?: number;
+  extendedColumns?: number;
   /** The view the webview reports showing ('stocks' | 'crypto'; undefined until the first report). */
   view?: string;
   /** Rows in the Markets table (indices or coins). */
@@ -77,6 +80,11 @@ export class PortfolioPanel implements vscode.Disposable {
     private readonly controller: PortfolioController,
     private readonly prefs: PanelPrefs,
   ) {}
+
+  /** Fetches the US holdings' pre-market and after-hours prices now (the header button); the model shows a loading state meanwhile. */
+  async fetchExtendedHours(): Promise<void> {
+    await this.controller.fetchExtendedHours();
+  }
 
   /** The selected chart range (persisted). */
   get range(): ChartRange {
@@ -181,6 +189,8 @@ export class PortfolioPanel implements vscode.Disposable {
       this.diag.pinButtons = msg.pinButtons;
       this.diag.viewButtons = msg.viewButtons;
       this.diag.view = msg.view;
+      this.diag.extendedButtons = msg.extendedButtons;
+      this.diag.extendedColumns = msg.extendedColumns;
       this.diag.marketRows = msg.marketRows;
       this.diag.heatmapContainer = msg.heatmapContainer;
       this.diag.heatmapIframe = msg.heatmapIframe;
@@ -211,6 +221,10 @@ export class PortfolioPanel implements vscode.Disposable {
       } catch (e) {
         void vscode.window.showErrorMessage(`Stonks: ${errorMessage(e)}`);
       }
+      return;
+    }
+    if (msg.type === 'fetchExtendedHours') {
+      await this.fetchExtendedHours();
       return;
     }
     if (msg.type === 'setHeatmapSource') {
@@ -257,6 +271,7 @@ export class PortfolioPanel implements vscode.Disposable {
   private onViewStateChanged(): void {
     if (!this.visible) {
       this.controller.setWatchlists({ indices: false, coins: false });
+      this.controller.setExtendedHoursWatch(false);
       return;
     }
     this.applyWatchlists();
@@ -272,13 +287,15 @@ export class PortfolioPanel implements vscode.Disposable {
   }
 
   private model(s: PortfolioSnapshot, over: { range?: ChartRange } = {}) {
-    return buildPanelModel(s, { range: over.range ?? this.prefs.chartRange, view: this.prefs.view, heatmapSource: this.prefs.heatmapSource });
+    return buildPanelModel(s, { range: over.range ?? this.prefs.chartRange, view: this.prefs.view, heatmapSource: this.prefs.heatmapSource, now: Date.now() });
   }
 
   /** The Markets table follows the view: indices while Stocks is shown, major coins while Crypto is shown. */
   private applyWatchlists(): void {
     const view = this.prefs.view; // the Heatmap view needs neither
     this.controller.setWatchlists({ indices: view === 'stocks', coins: view === 'crypto' });
+    // Pre-market / after-hours prices (with stonks.extendedHours on) are fetched only while the Stocks view is on screen.
+    this.controller.setExtendedHoursWatch(view === 'stocks');
   }
 
   private applyView(): void {
@@ -343,5 +360,6 @@ export class PortfolioPanel implements vscode.Disposable {
     this.subscriptions.forEach((d) => d.dispose());
     this.subscriptions = [];
     this.controller.setWatchlists({ indices: false, coins: false });
+    this.controller.setExtendedHoursWatch(false);
   }
 }
