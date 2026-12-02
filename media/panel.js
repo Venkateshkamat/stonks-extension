@@ -576,7 +576,10 @@
     }
     setChartMessage('');
 
-    var lineColor = m.trend === 'gain' ? cssVar('--gain', '#3fb950') : m.trend === 'loss' ? cssVar('--loss', '#f85149') : cssVar('--accent', '#3794ff');
+    // The line and its fill are green where the plot is at or above its break-even line (0% in percent mode, the amount
+    // invested in value mode) and red below it, so a chart that ends lower than it began is still green where it was in profit.
+    var gainColor = cssVar('--gain', '#3fb950');
+    var lossColor = cssVar('--loss', '#f85149');
     var textColor = cssVar('--vscode-descriptionForeground', cssVar('--vscode-foreground', '#999'));
     var gridColor = withAlpha(cssVar('--vscode-foreground', '#888'), 0.12);
     var tipBg = cssVar('--vscode-editorHoverWidget-background', '#252526');
@@ -596,10 +599,34 @@
       return (m.axis.symbol || '') + fmtCompact.format(v);
     }
 
-    var ctx = chartCanvas.getContext('2d');
-    var gradient = ctx.createLinearGradient(0, 0, 0, 260);
-    gradient.addColorStop(0, withAlpha(lineColor, 0.28));
-    gradient.addColorStop(1, withAlpha(lineColor, 0));
+    var baseline = m.baseline && m.baseline.length === m.values.length ? m.baseline : m.values.map(function () { return 0; });
+    var runs = m.runs && m.runs.length > 0 ? m.runs : [{ from: 0, to: Math.max(0, m.values.length - 1), gain: true }];
+    var baselineColor = withAlpha(cssVar('--vscode-foreground', '#888'), 0.45);
+
+    /**
+     * A horizontal gradient with a hard stop at every crossing of the baseline. Scriptable, so it is rebuilt on each
+     * draw: pixel positions are only known once the chart has been laid out.
+     */
+    function lineGradient(context) {
+      var c = context.chart;
+      var n = m.values.length;
+      var x = c.scales && c.scales.x;
+      if (!c.chartArea || !x || n < 2) return runs[0].gain ? gainColor : lossColor;
+      var x0 = x.getPixelForValue(0);
+      var x1 = x.getPixelForValue(n - 1);
+      if (!(x1 > x0)) return runs[0].gain ? gainColor : lossColor;
+      var g = c.ctx.createLinearGradient(x0, 0, x1, 0);
+      runs.forEach(function (r) {
+        var color = r.gain ? gainColor : lossColor;
+        g.addColorStop(Math.min(1, Math.max(0, r.from / (n - 1))), color);
+        g.addColorStop(Math.min(1, Math.max(0, r.to / (n - 1))), color);
+      });
+      return g;
+    }
+    function pointColor(context) {
+      var i = context.dataIndex;
+      return m.values[i] >= baseline[i] ? gainColor : lossColor;
+    }
 
     chart = new Chart(chartCanvas, {
       type: 'line',
@@ -608,14 +635,27 @@
         datasets: [
           {
             data: m.values,
-            borderColor: lineColor,
-            backgroundColor: gradient,
-            fill: true,
+            borderColor: lineGradient,
+            // Fill between the line and the baseline (not down to the axis), per side of it.
+            backgroundColor: withAlpha(gainColor, 0.22),
+            fill: { target: 1, above: withAlpha(gainColor, 0.22), below: withAlpha(lossColor, 0.22) },
             borderWidth: 2,
             tension: 0.25,
             pointRadius: m.values.length <= 2 ? 3 : 0,
             pointHoverRadius: 4,
-            pointBackgroundColor: lineColor,
+            pointBackgroundColor: pointColor,
+            pointBorderColor: pointColor,
+          },
+          {
+            // Break-even: 0% in percent mode, the invested amount in value mode. Drawn faint and dashed, left out of tooltips.
+            data: baseline,
+            borderColor: baselineColor,
+            borderWidth: 1,
+            borderDash: [4, 4],
+            fill: false,
+            tension: 0,
+            pointRadius: 0,
+            pointHoverRadius: 0,
           },
         ],
       },
@@ -633,6 +673,8 @@
             borderColor: tipBorder,
             borderWidth: 1,
             displayColors: false,
+            // The break-even dataset is only a reference line; the index-mode tooltip would otherwise list it too.
+            filter: function (item) { return item.datasetIndex === 0; },
             callbacks: {
               title: function (items) { return m.tooltipTitles[items[0].dataIndex]; },
               label: function (item) { return m.tooltips[item.dataIndex]; },
