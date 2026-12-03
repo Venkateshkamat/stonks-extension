@@ -2,7 +2,7 @@
   "name": "stonks-watch",
   "displayName": "Stonks Watch: Stocks & Crypto",
   "description": "Track NSE, BSE, US stock and crypto holdings: profit/loss in the status bar, a portfolio panel and market heatmaps.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "publisher": "venkateshkamat",
   "icon": "media/icon.png",
   "author": "Venkatesh Kamat",

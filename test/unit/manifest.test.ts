@@ -13,7 +13,7 @@ describe('package manifest', () => {
   });
 
   it('has the marketplace metadata', () => {
-    assert.strictEqual(pkg.version, '1.0.0');
+    assert.strictEqual(pkg.version, '1.2.0');
     assert.strictEqual(pkg.displayName, 'Stonks Watch: Stocks & Crypto');
     assert.strictEqual(pkg.license, 'MIT');
     assert.strictEqual(pkg.author, 'Venkatesh Kamat');
