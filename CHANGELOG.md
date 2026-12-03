@@ -2,7 +2,7 @@
 
 All notable changes to Stonks Watch are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-02
 
 ### Added
 
@@ -11,6 +11,7 @@ All notable changes to Stonks Watch are listed here. The format follows [Keep a 
 
 ### Fixed
 
+- **Chart colours.** The chart line and its fill are green above break-even and red below it, changing colour exactly where the line crosses: 0% in the P/L % chart, and the amount invested (drawn as a faint dashed line) in the value chart. Before, the whole chart took one colour from its first and last points, so a chart that ended lower was red even where it was in profit.
 - **Markets table could stay empty after switching views.** Switching between Stocks and Crypto when the other view's quotes were already known could leave its Markets table empty until the next refresh.
 
 ## [1.0.0] - 2026-10-26
