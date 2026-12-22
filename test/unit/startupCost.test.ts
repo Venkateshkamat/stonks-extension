@@ -20,7 +20,8 @@ describe('startup cost', () => {
   }
 
   it('loading the chart model and formatting modules builds no Intl formatters', () => {
-    for (const m of ['../../src/panel/chartModel', '../../src/format', '../../src/statusBarModel', '../../src/panel/model']) {
+    const loaded = { ...require.cache };
+    for (const m of ['../../src/panel/chartModel', '../../src/format', '../../src/statusBarModel', '../../src/panel/model', '../../src/panel/visualModels']) {
       delete require.cache[require.resolve(m)];
     }
     const { dateTime, number } = countIntlConstructions(() => {
@@ -28,7 +29,9 @@ describe('startup cost', () => {
       require('../../src/statusBarModel');
       require('../../src/panel/model');
       require('../../src/panel/chartModel');
+      require('../../src/panel/visualModels');
     });
+    Object.assign(require.cache, loaded); // later tests get the instances the other modules use
     assert.strictEqual(dateTime, 0);
     assert.strictEqual(number, 0);
   });

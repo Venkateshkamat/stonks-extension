@@ -3,6 +3,7 @@ import { ChartModel } from './chartModel';
 import { ChartRange, Currency, isChartRange } from '../types';
 import { PortfolioGroup } from '../symbols';
 import { isHeatmapSource, isPanelView, PanelView } from './views';
+import { sanitizeVisuals, VisualId, VISUALS } from './visuals';
 import { parsePinKey } from '../portfolio/pins';
 import { PanelModel } from './model';
 
@@ -41,6 +42,8 @@ export type FromWebview =
       heatmapSource: string;
       /** `securitypolicyviolation` events seen in the webview, as "directive blockedURI" (capped). */
       cspViolations: string[];
+      /** Ids of the visual cards drawn. */
+      visuals: string[];
     }
   /** An uncaught error or unhandled rejection inside the webview. */
   | { type: 'error'; message: string }
@@ -59,7 +62,12 @@ export type FromWebview =
   | { type: 'setRange'; range: ChartRange }
   /** Pin / unpin button on a holding or market row. `key` is a pinKey(). */
   | { type: 'togglePin'; key: string }
+  /** The visual layout the user chose (added, removed or reordered). */
+  | { type: 'setVisuals'; visuals: VisualId[] }
   | { type: 'action'; action: 'edit' | 'remove'; id: string };
+
+/** How much of a list from the webview is looked at (far more than there are visuals). */
+const MAX_VISUALS_MESSAGE = 100;
 
 /** Validates an untrusted message from the webview. Returns undefined for anything unexpected. */
 export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
@@ -86,9 +94,13 @@ export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
       heatmapLoaded: m.heatmapLoaded === true,
       heatmapSource: typeof m.heatmapSource === 'string' ? m.heatmapSource.slice(0, 40) : '',
       cspViolations: Array.isArray(m.cspViolations) ? m.cspViolations.filter((v): v is string => typeof v === 'string').slice(0, 10).map((v) => v.slice(0, 200)) : [],
+      visuals: Array.isArray(m.visuals) ? (sanitizeVisuals(m.visuals.slice(0, MAX_VISUALS_MESSAGE)) ?? []).slice(0, VISUALS.length) : [],
     };
   }
   if (m.type === 'fetchExtendedHours') return { type: 'fetchExtendedHours' };
+  if (m.type === 'setVisuals') {
+    return Array.isArray(m.visuals) ? { type: 'setVisuals', visuals: sanitizeVisuals(m.visuals.slice(0, MAX_VISUALS_MESSAGE)) ?? [] } : undefined;
+  }
   if (m.type === 'error') return { type: 'error', message: typeof m.message === 'string' ? m.message.slice(0, 500) : 'unknown error' };
   if (m.type === 'setCurrency') return m.currency === 'INR' || m.currency === 'USD' ? { type: 'setCurrency', currency: m.currency } : undefined;
   if (m.type === 'setHeatmapSource') return isHeatmapSource(m.source) ? { type: 'setHeatmapSource', source: m.source } : undefined;

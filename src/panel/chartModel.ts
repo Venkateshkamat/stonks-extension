@@ -66,12 +66,14 @@ export function chartRuns(values: number[], baseline: number[]): ChartRun[] {
 }
 
 /** Created on first use: building an Intl.DateTimeFormat costs several milliseconds, which must not be paid at extension startup. */
-function dateFmt(opts: Intl.DateTimeFormatOptions): (date: string) => string {
+export function dateFmt(opts: Intl.DateTimeFormatOptions): (date: string) => string {
   let f: Intl.DateTimeFormat | undefined;
   return (date) => (f ??= new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' })).format(new Date(`${date}T00:00:00Z`));
 }
-const shortDate = dateFmt({ day: 'numeric', month: 'short' });
-const longDate = dateFmt({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+/** "12 Oct" for a YYYY-MM-DD date. */
+export const shortDate = dateFmt({ day: 'numeric', month: 'short' });
+/** "Mon, 12 Oct 2026" for a YYYY-MM-DD date. */
+export const longDate = dateFmt({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
 export interface ChartModelOptions {
   /** IANA timezone for intraday labels. Defaults to the host's local timezone. */

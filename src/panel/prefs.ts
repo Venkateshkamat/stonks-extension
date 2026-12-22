@@ -1,13 +1,16 @@
 import { KeyValueStore } from '../portfolio/store';
 import { ChartRange, DEFAULT_CHART_RANGE, isChartRange } from '../types';
 import { DEFAULT_HEATMAP_SOURCE, DEFAULT_PANEL_VIEW, isHeatmapSource, isPanelView, PanelView } from './views';
+import { DEFAULT_VISUALS, sanitizeVisuals, VisualId } from './visuals';
 
 export const CHART_RANGE_KEY = 'stonks.chartRange';
 export const PANEL_VIEW_KEY = 'stonks.panelView';
 export const HEATMAP_SOURCE_KEY = 'stonks.heatmapSource';
+export const VISUALS_KEY = 'stonks.visuals';
 
 /**
- * Persisted panel preferences (per machine; kept in globalState): the chart range, the selected view and the heatmap source.
+ * Persisted panel preferences (per machine; kept in globalState): the chart range, the selected view, the heatmap source
+ * and the visual layout (one, shared by the Stocks and Crypto views).
  *
  * Writes are cached in memory: the extension host can briefly hand back a stale globalState value (an echo of an
  * earlier write) for a few hundred ms after a newer write, which would flip the UI back. Reads therefore prefer
@@ -53,5 +56,14 @@ export class PanelPrefs {
 
   async setHeatmapSource(source: string): Promise<void> {
     await this.write(HEATMAP_SOURCE_KEY, source);
+  }
+
+  /** The visuals the user has on screen, in order. An empty list is a choice and stays empty. */
+  get visuals(): VisualId[] {
+    return sanitizeVisuals(this.read(VISUALS_KEY, undefined)) ?? [...DEFAULT_VISUALS];
+  }
+
+  async setVisuals(visuals: readonly VisualId[]): Promise<void> {
+    await this.write(VISUALS_KEY, sanitizeVisuals(visuals) ?? []);
   }
 }

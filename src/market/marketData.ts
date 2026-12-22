@@ -1,12 +1,13 @@
 import { mapSettled, errorMessage } from '../util/async';
-import { FX_SYMBOL, COINS, DailyClose, ExtendedQuote, IndexDef, INDICES, IntradayPoint, ProviderId, Quote, SymbolRef } from '../types';
+import { FX_SYMBOL, COINS, DailyClose, ExtendedQuote, HistorySpan, IndexDef, INDICES, IntradayPoint, ProviderId, Quote, SymbolRef } from '../types';
 import { normalizeSymbol } from '../symbols';
 import { FetchFn, HttpError } from './http';
 import { FinnhubProvider } from './finnhub';
 import { withRateLimitBackoff } from './rateLimit';
-import { YahooProvider } from './yahoo';
+import { monthSpanStart, YahooProvider } from './yahoo';
 
-const SPARSE_HISTORY_DAYS = 5;
+/** A daily series shorter than this (per requested span) is treated as broken; see fetchHistory. */
+const SPARSE_HISTORY_DAYS: Record<HistorySpan, number> = { '1mo': 5, '3mo': 15 };
 const SPARSE_INTRADAY_POINTS = 10;
 
 /** How long intraday series stay cached (and the minimum gap between 1D chart reloads). */
@@ -179,10 +180,38 @@ export class MarketDataService {
     });
   }
 
-  /** ~1 month of daily closes (Yahoo), cached for an hour; stale cache is served if a refetch fails. */
-  getHistory(ref: SymbolRef): Promise<DailyClose[]> {
-    const key = `h:${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`;
-    return this.cachedSeries(this.history, key, this.historyTtl, () => this.fetchHistory(ref));
+  /**
+   * Daily closes (Yahoo) for about one month or three, cached for an hour; stale cache is served if a refetch fails.
+   *
+   * A three-month series contains the one-month one, so while a symbol's '3mo' series is fresh (or on its way) a
+   * '1mo' request is answered with it instead of fetching the same days again. The result can therefore reach further
+   * back than asked; callers cut their own window out of it.
+   */
+  getHistory(ref: SymbolRef, span: HistorySpan = '1mo'): Promise<DailyClose[]> {
+    const symbol = `${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`;
+    const monthKey = `h:${symbol}`;
+    const quarterKey = `h3:${symbol}`;
+    const load = () => this.fetchHistory(ref, span);
+    if (span === '3mo') return this.cachedSeries(this.history, quarterKey, this.historyTtl, load);
+
+    const quarter = this.history.get(quarterKey);
+    if (quarter && this.now() - quarter.at < this.historyTtl) {
+      if (quarter.value) return Promise.resolve(quarter.value);
+      if (quarter.promise) {
+        return quarter.promise.catch((e) => {
+          const own = this.history.get(monthKey)?.value;
+          if (own) return own; // serve the stale month series, as a failed '1mo' refetch would
+          throw e;
+        });
+      }
+    }
+    // An expired three-month series is still a better answer to a failed fetch than none.
+    return this.cachedSeries(this.history, monthKey, this.historyTtl, load, () => this.history.get(quarterKey)?.value);
+  }
+
+  /** The '1mo' series in hand, however old; undefined if there is none. Never makes a request. */
+  cachedMonth(ref: SymbolRef): DailyClose[] | undefined {
+    return this.history.get(`h:${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`)?.value;
   }
 
   /**
@@ -200,13 +229,20 @@ export class MarketDataService {
     return this.cachedSeries(this.intraday, `hi:fx`, this.intradayTtl, () => this.yahoo.getIntradayRaw(FX_SYMBOL));
   }
 
-  private cachedSeries<T>(cache: Map<string, SeriesEntry<T>>, key: string, ttl: number, load: () => Promise<T>): Promise<T> {
+  private cachedSeries<T>(
+    cache: Map<string, SeriesEntry<T>>,
+    key: string,
+    ttl: number,
+    load: () => Promise<T>,
+    /** Another cached value to fall back on when the load fails and this entry has none. */
+    fallback?: () => T | undefined,
+  ): Promise<T> {
     const entry = cache.get(key);
     if (entry && this.now() - entry.at < ttl) {
       if (entry.value) return Promise.resolve(entry.value);
       if (entry.promise) return entry.promise;
     }
-    const stale = entry?.value;
+    const stale = entry?.value ?? fallback?.();
     const promise = load()
       .then((value) => {
         cache.set(key, { at: this.now(), value });
@@ -225,19 +261,29 @@ export class MarketDataService {
     return promise;
   }
 
-  private async fetchHistory(ref: SymbolRef): Promise<DailyClose[]> {
-    const h = await this.yahoo.getHistory(ref.symbol, ref.market);
+  private async fetchHistory(ref: SymbolRef, span: HistorySpan): Promise<DailyClose[]> {
+    const h = await this.yahoo.getHistory(ref.symbol, ref.market, span);
     // Yahoo's BSE (.BO) listings are sometimes nearly empty (a single bar). The same company's
     // NSE series is a close proxy for the chart, so use it when BSE history is too sparse.
-    if (ref.market === 'BSE' && h.length < SPARSE_HISTORY_DAYS) {
-      try {
-        const nse = await this.yahoo.getHistory(ref.symbol, 'NSE');
-        if (nse.length > h.length) return nse;
-      } catch {
-        // keep the sparse BSE series
-      }
+    if (ref.market !== 'BSE') return h;
+    // The last month of a three-month series is chosen by the one-month rule, so that whatever is computed from that
+    // month does not depend on which of the two series was loaded.
+    const month = span === '3mo' ? monthSpanStart(ref.market, this.now()) : '';
+    const older = h.filter((c) => c.date < month);
+    const recent = h.filter((c) => c.date >= month);
+    const sparse = h.length < SPARSE_HISTORY_DAYS[span];
+    const sparseMonth = recent.length < SPARSE_HISTORY_DAYS['1mo'];
+    if (!sparse && !sparseMonth) return h;
+    try {
+      const nse = await this.yahoo.getHistory(ref.symbol, 'NSE', span);
+      const fuller = (own: DailyClose[], other: DailyClose[]) => (other.length > own.length ? other : own);
+      return [
+        ...(sparse ? fuller(older, nse.filter((c) => c.date < month)) : older),
+        ...(sparseMonth ? fuller(recent, nse.filter((c) => c.date >= month)) : recent),
+      ];
+    } catch {
+      return h; // keep the sparse BSE series
     }
-    return h;
   }
 
   private async fetchIntraday(ref: SymbolRef): Promise<IntradayPoint[]> {

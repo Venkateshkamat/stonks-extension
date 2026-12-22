@@ -1,14 +1,32 @@
-import { Currency, DailyClose, ExtendedQuote, IntradayPoint, Market, Quote } from '../types';
+import { Currency, DailyClose, ExtendedQuote, HistorySpan, IntradayPoint, Market, Quote } from '../types';
 import { yahooSymbol } from '../symbols';
 import { FetchFn, getJson, NotFoundError } from './http';
 import { dateOfDay, extendedTimingAt, SessionWindows, standardWindows, Window } from './extended';
-import { easternOffsetMs, localOf, prevWeekday } from './hours';
+import { easternOffsetMs, istOffset, localOf, MS_DAY, prevWeekday } from './hours';
 import { QuoteProvider } from './provider';
 
 // Yahoo rejects curl-like and (inconsistently) full Chrome user agents with 429;
 // a short Mozilla UA is accepted reliably.
 export const YAHOO_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
 const BASE_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
+
+/**
+ * The first date (in the market's own calendar) that a `range=1mo` answer requested at `at` is sure to reach back to.
+ *
+ * Yahoo starts such an answer one calendar month before the request. Whether the day exactly a month ago is still in it
+ * depends on the time of day, on whose calendar the month is counted in, and on how a month is taken off the 31st; the
+ * day after the latest of the possible starts is in it whatever the rule. So cutting any longer series here gives
+ * exactly what a one-month series cut here holds.
+ */
+export function monthSpanStart(market: Market, at: number): string {
+  const offset = market === 'US' ? easternOffsetMs : market === 'CRYPTO' ? () => 0 : istOffset;
+  const starts = [localOf(at, offset).day, Math.floor(at / MS_DAY)].map((day) => {
+    const d = new Date(day * MS_DAY);
+    d.setUTCMonth(d.getUTCMonth() - 1); // 31 March becomes "31 February" = 3 March, the later of the possible answers
+    return d.getTime() / MS_DAY;
+  });
+  return dateOfDay(Math.max(...starts) + 1);
+}
 
 interface YahooMeta {
   currency?: string;
@@ -247,9 +265,10 @@ export class YahooProvider implements QuoteProvider {
     return parseYahooQuote(json, rawSymbol, isCrypto);
   }
 
-  async getHistory(symbol: string, market: Market): Promise<DailyClose[]> {
+  /** Daily closes over `span` (about one month or three). */
+  async getHistory(symbol: string, market: Market, span: HistorySpan = '1mo'): Promise<DailyClose[]> {
     const raw = yahooSymbol(symbol, market);
-    const json = await this.fetchChart(raw, '1mo');
+    const json = await this.fetchChart(raw, span);
     return parseYahooHistory(json, raw);
   }
 
@@ -271,7 +290,7 @@ export class YahooProvider implements QuoteProvider {
     return parseYahooExtended(json, raw, now);
   }
 
-  private fetchChart(rawSymbol: string, range: '1d' | '1mo' | '5d', interval: '1d' | '15m' = '1d'): Promise<unknown> {
+  private fetchChart(rawSymbol: string, range: '1d' | '5d' | HistorySpan, interval: '1d' | '15m' = '1d'): Promise<unknown> {
     const url = `${BASE_URL}${encodeURIComponent(rawSymbol)}?range=${range}&interval=${interval}`;
     return getJson(url, this.fetchFn, { 'User-Agent': YAHOO_USER_AGENT, Accept: 'application/json' });
   }

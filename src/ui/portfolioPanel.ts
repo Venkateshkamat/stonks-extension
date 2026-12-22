@@ -6,6 +6,8 @@ import { PanelPrefs } from '../panel/prefs';
 import { isHeatmapSource, PanelView, viewGroup } from '../panel/views';
 import { buildPanelModel, historyKey, PanelModel } from '../panel/model';
 import { buildHtml, FromWebview, makeNonce, parseWebviewMessage, ToWebview } from '../panel/protocol';
+import { historySpanFor, sanitizeVisuals, VisualId } from '../panel/visuals';
+import { historyWarnings, VisualsData, VisualsInput } from '../panel/visualsData';
 import { PortfolioController, PortfolioSnapshot } from '../portfolio/controller';
 import { ChartRange } from '../types';
 import { PortfolioGroup } from '../symbols';
@@ -54,6 +56,8 @@ export interface PanelDiagnostics {
   heatmapSource?: string;
   /** Content-security-policy violations seen in the webview ("directive blockedURI"). */
   cspViolations: string[];
+  /** Ids of the visual cards the webview reports having drawn. */
+  visuals?: string[];
   /** Uncaught errors / unhandled rejections reported by the webview. */
   errors: string[];
 }
@@ -74,12 +78,21 @@ export class PortfolioPanel implements vscode.Disposable {
   private diag: PanelDiagnostics = { ready: false, errors: [], cspViolations: [] };
   /** The last state posted to the webview, so an unchanged model is not posted (and re-rendered) again. */
   private readonly lastState = new LastValue();
+  /** Decides which history the visuals on screen need, loads it and builds their items. */
+  private readonly visualsData: VisualsData;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly controller: PortfolioController,
     private readonly prefs: PanelPrefs,
-  ) {}
+  ) {
+    this.visualsData = new VisualsData({
+      load: (group, span, isCurrent) => controller.getDailyHistory(group, span, isCurrent),
+      onChange: () => {
+        if (this.panel && this.visible) this.postState(this.model(this.controller.snapshot));
+      },
+    });
+  }
 
   /** Fetches the US holdings' pre-market and after-hours prices now (the header button); the model shows a loading state meanwhile. */
   async fetchExtendedHours(): Promise<void> {
@@ -98,6 +111,19 @@ export class PortfolioPanel implements vscode.Disposable {
     const s = this.controller.snapshot;
     this.postState(this.model(s, { range }));
     this.ensureHistory(s, true);
+  }
+
+  /** The visual layout (persisted). */
+  get visuals(): VisualId[] {
+    return this.prefs.visuals;
+  }
+
+  /** Changes and persists the visual layout; history is loaded or dropped to match. Used by the webview and by tests. */
+  async setVisuals(ids: readonly VisualId[]): Promise<void> {
+    const next = sanitizeVisuals(ids);
+    if (!next || next.join() === this.prefs.visuals.join()) return;
+    await this.prefs.setVisuals(next);
+    this.postState(this.model(this.controller.snapshot));
   }
 
   /** The selected heatmap source id (persisted). */
@@ -136,7 +162,7 @@ export class PortfolioPanel implements vscode.Disposable {
 
   /** Snapshot of the webview's self-reported health (reset each time the panel is opened). */
   get diagnostics(): PanelDiagnostics {
-    return { ...this.diag, errors: [...this.diag.errors], cspViolations: [...this.diag.cspViolations] };
+    return { ...this.diag, errors: [...this.diag.errors], cspViolations: [...this.diag.cspViolations], visuals: this.diag.visuals && [...this.diag.visuals] };
   }
 
   /** Opens the panel, or reveals it if it is already open. */
@@ -197,6 +223,7 @@ export class PortfolioPanel implements vscode.Disposable {
       this.diag.heatmapLoaded = msg.heatmapLoaded;
       this.diag.heatmapSource = msg.heatmapSource;
       this.diag.cspViolations = msg.cspViolations;
+      this.diag.visuals = msg.visuals;
       return;
     }
     if (msg.type === 'error') {
@@ -225,6 +252,10 @@ export class PortfolioPanel implements vscode.Disposable {
     }
     if (msg.type === 'fetchExtendedHours') {
       await this.fetchExtendedHours();
+      return;
+    }
+    if (msg.type === 'setVisuals') {
+      await this.setVisuals(msg.visuals);
       return;
     }
     if (msg.type === 'setHeatmapSource') {
@@ -272,6 +303,7 @@ export class PortfolioPanel implements vscode.Disposable {
     if (!this.visible) {
       this.controller.setWatchlists({ indices: false, coins: false });
       this.controller.setExtendedHoursWatch(false);
+      this.syncVisuals(this.controller.snapshot); // stop loading history
       return;
     }
     this.applyWatchlists();
@@ -287,7 +319,29 @@ export class PortfolioPanel implements vscode.Disposable {
   }
 
   private model(s: PortfolioSnapshot, over: { range?: ChartRange } = {}) {
-    return buildPanelModel(s, { range: over.range ?? this.prefs.chartRange, view: this.prefs.view, heatmapSource: this.prefs.heatmapSource, now: Date.now() });
+    const input = this.syncVisuals(s);
+    const range = over.range ?? this.prefs.chartRange;
+    const { items, errors } = this.visualsData.items(input);
+    const chart = this.chart?.key === historyKey(s, range, viewGroup(this.prefs.view)) ? this.chart : undefined;
+    return buildPanelModel(s, {
+      range,
+      view: this.prefs.view,
+      heatmapSource: this.prefs.heatmapSource,
+      now: Date.now(),
+      visuals: { layout: input.layout, items, warnings: historyWarnings(errors, range, chart) },
+    });
+  }
+
+  /**
+   * Brings the visuals' history loading in line with what is on screen (nothing while the panel is closed or hidden),
+   * and tells the controller which span is in use so the status bar's history does not ask for a second one.
+   */
+  private syncVisuals(s: PortfolioSnapshot): VisualsInput {
+    const visible = this.panel !== undefined && this.visible;
+    const input: VisualsInput = { snapshot: s, view: this.prefs.view, layout: this.prefs.visuals, visible };
+    this.visualsData.update(input);
+    this.controller.setHistorySpanHint(this.visualsData.demand);
+    return input;
   }
 
   /** The Markets table follows the view: indices while Stocks is shown, major coins while Crypto is shown. */
@@ -332,8 +386,10 @@ export class PortfolioPanel implements vscode.Disposable {
       this.post({ type: 'history', chart: null });
     }
     const seq = ++this.histSeq;
+    // While a three-month visual is up, the chart reads the same three-month series rather than asking for a month too.
+    const span = historySpanFor(this.prefs.visuals) === '3mo' ? '3mo' : undefined;
     this.controller
-      .getHistorySeries(range, group)
+      .getHistorySeries(range, group, span)
       .then((series) => buildChartModel(series, key))
       .catch((e) =>
         buildChartModel({ range, baseCurrency: s.baseCurrency, hideAmounts: s.hideAmounts, points: [], errors: [errorMessage(e)] }, key),
@@ -344,6 +400,8 @@ export class PortfolioPanel implements vscode.Disposable {
         this.chart = chart;
         this.loadedAt = Date.now();
         this.post({ type: 'history', chart });
+        // Which history failures the visuals still have to report depends on what the chart reports.
+        if (this.visible && historySpanFor(this.prefs.visuals)) this.postState(this.model(this.controller.snapshot));
       });
   }
 
@@ -357,6 +415,8 @@ export class PortfolioPanel implements vscode.Disposable {
     this.histKey = undefined;
     this.chart = undefined;
     this.histSeq++;
+    this.visualsData.reset();
+    this.controller.setHistorySpanHint(undefined);
     this.subscriptions.forEach((d) => d.dispose());
     this.subscriptions = [];
     this.controller.setWatchlists({ indices: false, coins: false });

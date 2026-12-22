@@ -46,7 +46,7 @@ export function easternOffsetMs(t: number): number {
 }
 
 const IST_OFFSET_MS = 330 * MS_MIN;
-const istOffset = (): number => IST_OFFSET_MS;
+export const istOffset = (): number => IST_OFFSET_MS;
 
 export interface Local {
   /** Days since 1970-01-01 in the exchange's calendar. */

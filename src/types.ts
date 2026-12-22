@@ -53,6 +53,9 @@ export interface DailyClose {
   close: number;
 }
 
+/** How far back a daily history request reaches (a Yahoo `range` value). */
+export type HistorySpan = '1mo' | '3mo';
+
 /** One intraday bar close. */
 export interface IntradayPoint {
   /** Bar start time, epoch milliseconds. */

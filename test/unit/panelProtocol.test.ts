@@ -2,6 +2,7 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import { buildHtml, makeNonce, parseWebviewMessage, TRADINGVIEW_FRAME_SRC, TRADINGVIEW_SCRIPT_SRC } from '../../src/panel/protocol';
+import { VISUALS } from '../../src/panel/visuals';
 
 describe('parseWebviewMessage', () => {
   it('accepts ready and the simple actions', () => {
@@ -30,6 +31,7 @@ describe('parseWebviewMessage', () => {
       heatmapLoaded: false,
       heatmapSource: 'SPX500',
       cspViolations: ['style-src inline'],
+      visuals: ['donut', 'spark'],
     };
     assert.deepStrictEqual(parseWebviewMessage(full), full);
     assert.deepStrictEqual(parseWebviewMessage({ type: 'diag', chartLib: 'yes' }), {
@@ -50,6 +52,7 @@ describe('parseWebviewMessage', () => {
       heatmapLoaded: false,
       heatmapSource: '',
       cspViolations: [],
+      visuals: [],
     });
     const messy = parseWebviewMessage({ type: 'diag', cspViolations: ['a', 3, null, 'x'.repeat(500), ...Array(20).fill('z')] });
     assert.ok(messy?.type === 'diag' && messy.cspViolations.length === 10 && messy.cspViolations[1].length === 200, 'only strings, capped');
@@ -57,6 +60,29 @@ describe('parseWebviewMessage', () => {
     assert.deepStrictEqual(parseWebviewMessage({ type: 'error', message: 42 }), { type: 'error', message: 'unknown error' });
     const long = parseWebviewMessage({ type: 'error', message: 'x'.repeat(5000) });
     assert.ok(long?.type === 'error' && long.message.length === 500);
+  });
+
+  it('keeps only known, distinct visual ids of a diag report, capped', () => {
+    const visuals = (raw: unknown) => {
+      const m = parseWebviewMessage({ type: 'diag', visuals: raw });
+      return m?.type === 'diag' ? m.visuals : undefined;
+    };
+    assert.deepStrictEqual(visuals(['stats', 'junk', 7, null, 'stats', 'donut']), ['stats', 'donut']);
+    for (const bad of ['donut', 5, null, {}, { length: 1, 0: 'donut' }]) assert.deepStrictEqual(visuals(bad), []);
+    assert.deepStrictEqual(visuals([...Array(100).fill('x'), 'donut']), [], 'only the first 100 entries are looked at');
+  });
+
+  it('setVisuals: rejects anything but an array, drops unknown ids and duplicates, caps the length', () => {
+    const parse = (visuals: unknown) => parseWebviewMessage({ type: 'setVisuals', visuals, extra: 1 });
+    assert.deepStrictEqual(parse(['pl', 'donut']), { type: 'setVisuals', visuals: ['pl', 'donut'] });
+    assert.deepStrictEqual(parse([]), { type: 'setVisuals', visuals: [] }, 'an empty layout is valid');
+    assert.deepStrictEqual(parse(['map', 'Map', 'map', '', 3, null, {}, ['pl'], '__proto__', 'spark', 'map']), { type: 'setVisuals', visuals: ['map', 'spark'] });
+    for (const bad of [undefined, null, 'donut', 3, {}, { length: 1, 0: 'donut' }]) assert.strictEqual(parse(bad), undefined);
+    assert.strictEqual(parseWebviewMessage({ type: 'setVisuals' }), undefined);
+    assert.deepStrictEqual(parse([...Array(100).fill('x'), 'donut']), { type: 'setVisuals', visuals: [] }, 'only the first 100 entries are looked at');
+    assert.deepStrictEqual(parse([...Array(99).fill('pl'), 'donut', 'map']), { type: 'setVisuals', visuals: ['pl', 'donut'] });
+    const all = VISUALS.map((v) => v.id);
+    assert.deepStrictEqual(parse([...all, ...all, ...all]), { type: 'setVisuals', visuals: all });
   });
 
   it('requires a string id for edit / remove', () => {

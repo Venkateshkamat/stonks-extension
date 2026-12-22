@@ -25,6 +25,11 @@ export function validateSymbol(input: string, market: Market): string | undefine
   return undefined;
 }
 
+/** Identity of a listing (market + bare symbol), shared by all lots of it: "NSE:RELIANCE". */
+export function symbolKey(ref: { symbol: string; market: Market }): string {
+  return `${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`;
+}
+
 export function yahooSymbol(symbol: string, market: Market): string {
   const s = normalizeSymbol(symbol, market);
   switch (market) {

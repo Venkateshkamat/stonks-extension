@@ -15,6 +15,7 @@ import { holdingPin, pinKey } from '../portfolio/pins';
 import { marketGroup, nativeCurrency, PortfolioGroup } from '../symbols';
 import { ChartRange, DEFAULT_CHART_RANGE, ExtendedQuote } from '../types';
 import { DEFAULT_HEATMAP_SOURCE, DEFAULT_PANEL_VIEW, findHeatmapSource, HEATMAP_SOURCES, HeatmapWidget, heatmapConfig, PanelView, viewGroup } from './views';
+import { CATALOGUE, VisualId, VisualItem, VisualsModel } from './visuals';
 
 /** Serializable view model posted to the webview. All formatting happens here so the webview stays dumb. */
 
@@ -123,6 +124,8 @@ export interface PanelModel {
   marketsLevelLabel: string;
   /** Portfolio-wide issues (FX, Finnhub, excluded holdings). Per-symbol errors are inline on rows / indices. */
   warnings: string[];
+  /** The visuals the user can add, the ones added, and their data for this view. */
+  visuals: VisualsModel;
 }
 
 export interface PanelModelOptions {
@@ -136,6 +139,8 @@ export interface PanelModelOptions {
   heatmapSource?: string;
   /** The current time (epoch ms): decides whether a pre-market / after-hours reading is from today. Defaults to Date.now(). */
   now?: number;
+  /** The saved visual layout with the items built for it (see VisualsData); omitted = no visuals. */
+  visuals?: { layout: readonly VisualId[]; items: VisualItem[]; warnings?: string[] };
 }
 
 const MUTED: Cell = { text: '--', tone: 'muted' };
@@ -300,6 +305,8 @@ export function buildPanelModel(s: PortfolioSnapshot, opts: PanelModelOptions = 
     statusMessage = s.loading || s.lastUpdated === undefined ? 'Loading quotes...' : 'Could not load quotes. See the errors below.';
   }
 
+  warnings.push(...(opts.visuals?.warnings ?? []));
+
   const pinned = new Set(s.pins.map((p) => p.key));
   const fx =
     s.fxRate !== undefined && crossCurrency
@@ -350,6 +357,11 @@ export function buildPanelModel(s: PortfolioSnapshot, opts: PanelModelOptions = 
     marketsNameLabel: crypto ? 'Coin' : 'Index',
     marketsLevelLabel: crypto ? 'Price' : 'Level',
     warnings,
+    visuals: {
+      catalogue: [...CATALOGUE],
+      layout: [...(opts.visuals?.layout ?? [])],
+      items: group && rows.length > 0 ? (opts.visuals?.items ?? []) : [],
+    },
   };
 }
 

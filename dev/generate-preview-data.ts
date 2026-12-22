@@ -8,10 +8,12 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { buildChartModel } from '../src/panel/chartModel';
 import { buildPanelModel, historyKey, PanelModel } from '../src/panel/model';
-import { buildSnapshot, FetchedData, HistorySeries } from '../src/portfolio/controller';
+import { buildSnapshot, FetchedData, HistorySeries, PortfolioSnapshot } from '../src/portfolio/controller';
 import { holdingPin, Pin, pinKey } from '../src/portfolio/pins';
 import { HEATMAP_SOURCES, PanelView, PANEL_VIEWS, viewGroup } from '../src/panel/views';
-import { marketGroup } from '../src/symbols';
+import { buildVisualItems, HistoryModels, SymbolCloses } from '../src/panel/visualModels';
+import { DEFAULT_VISUALS, VisualId, VisualItem, VISUALS } from '../src/panel/visuals';
+import { marketGroup, PortfolioGroup, symbolKey } from '../src/symbols';
 import { buildPinStatusModel, buildStatusBarModel, StatusBarModel } from '../src/statusBarModel';
 import { buildHistorySeries, buildIntradaySeries } from '../src/portfolio/history';
 import { DEFAULT_SETTINGS, Settings } from '../src/settings';
@@ -85,6 +87,9 @@ function fetched(holdings: Holding[], extra: Partial<FetchedData> = {}): Fetched
   };
 }
 
+/** Days of mock daily closes: enough for the three-month visuals. */
+const HISTORY_DAYS = 95;
+
 // Deterministic pseudo random walk.
 function rng(seed: number): () => number {
   let s = seed;
@@ -106,7 +111,7 @@ function closesFor(h: Holding, seed: number): DailyClose[] {
   const out: DailyClose[] = [];
   // Walk backwards from the live price so the series ends exactly where the quote is.
   let price = last;
-  for (let i = 0; i >= -44; i--) {
+  for (let i = 0; i >= -(HISTORY_DAYS - 1); i--) {
     const date = isoDay(i);
     const dow = new Date(`${date}T00:00:00Z`).getUTCDay();
     const weekend = dow === 0 || dow === 6;
@@ -187,6 +192,22 @@ interface ViewData {
   model: PanelModel;
   /** Per range: null = still loading; undefined/absent = no chart (empty state). */
   charts: ChartByRange;
+  /** An item for every visual, so the preview can show any layout (none in the empty state). model.visuals has the default one. */
+  visuals: Record<VisualId, VisualItem>;
+}
+
+/** Every visual of one view, built by the same builders the extension uses (all undefined history = loading). */
+function visualsFor(snap: PortfolioSnapshot, group: PortfolioGroup, loading: boolean): Record<VisualId, VisualItem> {
+  const rows = snap.holdings.filter((r) => marketGroup(r.holding.market) === group);
+  if (rows.length === 0) return {} as Record<VisualId, VisualItem>;
+  const holdings = rows.map((r) => r.holding);
+  const closes = new Map<string, SymbolCloses>(holdings.map((h, i) => [symbolKey(h), { closes: closesFor(h, 7 + i * 13), span: '3mo' }]));
+  const base = snap.baseCurrency;
+  const hideAmounts = snap.hideAmounts;
+  const context = { group, rows, base, hideAmounts, fxRate: snap.fxRate, quotesLoading: loading };
+  const models = loading ? undefined : new HistoryModels({ group, holdings, base, hideAmounts, history: { closes, usdInr: 84.2, errors: [] } });
+  const items = buildVisualItems(VISUALS.map((v) => v.id), context, models, true);
+  return Object.fromEntries(items.map((item) => [item.id, item])) as Record<VisualId, VisualItem>;
 }
 
 interface Variant {
@@ -217,18 +238,23 @@ function variant(holdings: Holding[], settings: Partial<Settings>, opts: { data?
   const views = {} as Record<'stocks' | 'crypto', ViewData>;
   for (const view of PANEL_VIEWS as readonly PanelView[]) {
     if (view === 'heatmap') continue;
-    const model = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view, now: NOW });
+    const visuals = visualsFor(snap, view as PortfolioGroup, opts.loading ?? false);
     const inView = holdings.filter((h) => marketGroup(h.market) === view);
-    if (inView.length === 0) views[view] = { model, charts: {} };
-    else if (opts.loading) views[view] = { model, charts: { '1D': null, '15D': null, '30D': null } };
+    const layout = DEFAULT_VISUALS;
+    const items = inView.length > 0 ? layout.map((id) => visuals[id]) : [];
+    const model = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view, now: NOW, visuals: { layout, items } });
+    if (inView.length === 0) views[view] = { model, charts: {}, visuals };
+    else if (opts.loading) views[view] = { model, charts: { '1D': null, '15D': null, '30D': null }, visuals };
     else {
       const charts: ChartByRange = {};
       for (const r of CHART_RANGES) charts[r] = buildChartModel(history(inView, st, r, opts.errors), historyKey(snap, r, viewGroup(view)), { timeZone: 'Asia/Kolkata' });
-      views[view] = { model, charts };
+      views[view] = { model, charts, visuals };
     }
   }
   const heatmap: Record<string, PanelModel> = {};
-  for (const src of HEATMAP_SOURCES) heatmap[src.id] = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view: 'heatmap', heatmapSource: src.id, now: NOW });
+  for (const src of HEATMAP_SOURCES) {
+    heatmap[src.id] = buildPanelModel(snap, { formatTime: () => '10:32:11 AM', view: 'heatmap', heatmapSource: src.id, now: NOW, visuals: { layout: DEFAULT_VISUALS, items: [] } });
+  }
   return { statusBar, views, heatmap };
 }
 
@@ -278,7 +304,7 @@ const variants: Record<string, Variant> = {
   empty: variant([], {}),
 };
 
-const out = `/* GENERATED by dev/generate-preview-data.ts (npm run preview:data). Do not edit. */\nwindow.STONKS_MOCK = ${JSON.stringify(variants, null, 1)};\n`;
+const out = `/* GENERATED by dev/generate-preview-data.ts (npm run preview:data). Do not edit. */\nwindow.STONKS_MOCK = ${JSON.stringify(variants)};\n`;
 const target = path.join(__dirname, '..', '..', 'dev', 'preview-data.js');
 fs.writeFileSync(target, out);
 console.log(`wrote ${target} (${out.length} bytes, views: ${PANEL_VIEWS.join(', ')} (heatmap sources: ${HEATMAP_SOURCES.map((x) => x.id).join(', ')}), variants: ${Object.keys(variants).join(', ')})`);

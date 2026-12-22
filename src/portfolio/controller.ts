@@ -1,5 +1,5 @@
-import { ChartRange, COINS, Currency, DailyClose, DEFAULT_CHART_RANGE, ExtendedQuote, findMarketDef, Holding, IndexDef, INDICES, IntradayPoint, ProviderId, Quote } from '../types';
-import { marketGroup, nativeCurrency, normalizeSymbol, PORTFOLIO_GROUPS, PortfolioGroup } from '../symbols';
+import { ChartRange, COINS, Currency, DailyClose, DEFAULT_CHART_RANGE, ExtendedQuote, findMarketDef, HistorySpan, Holding, IndexDef, INDICES, IntradayPoint, ProviderId, Quote } from '../types';
+import { marketGroup, nativeCurrency, normalizeSymbol, PORTFOLIO_GROUPS, PortfolioGroup, symbolKey } from '../symbols';
 import { errorMessage, mapSettled } from '../util/async';
 import { Disposable, Emitter, Event } from '../util/emitter';
 import { ALWAYS_FOCUSED, FocusSource } from '../util/focus';
@@ -105,6 +105,8 @@ export interface PortfolioSnapshot {
   /** e.g. "Finnhub + Yahoo Finance". */
   dataSource: string;
   extendedHours: ExtendedHoursState;
+  /** How many refreshes the user has asked for since the window opened; a new one also retries failed price history. */
+  manualRefreshes: number;
 }
 
 export interface HistorySeries {
@@ -114,6 +116,18 @@ export interface HistorySeries {
   /** Ascending by date (by time for the 1D range). Points hold both value and P/L %, so the UI can switch based on hideAmounts. */
   points: HistoryPoint[];
   errors: string[];
+}
+
+/** Daily closes for one group's holdings, loaded on demand for the panel's history visuals. */
+export interface DailyHistory {
+  /** The group's holdings (lots) the load was made for. */
+  holdings: Holding[];
+  /** Daily closes by symbolKey() ("NSE:RELIANCE"), shared by all lots of a symbol. Failed symbols are absent. */
+  closes: Map<string, DailyClose[]>;
+  /** Per-symbol (and USDINR) failures, e.g. "NSE:RELIANCE: HTTP 500". */
+  errors: string[];
+  /** USD -> INR; undefined if unknown (not needed for this group, or it could not be fetched). */
+  usdInr?: number;
 }
 
 export type RefreshReason = 'start' | 'timer' | 'manual' | 'holdings' | 'settings' | 'key' | 'focus';
@@ -134,6 +148,8 @@ export interface FetchedData {
   closedMarkets?: ClosedMarket[];
   /** Daily history for the 15D / 30D status bar figure; only set while one of those is selected. */
   windowHistory?: WindowHistory;
+  /** See PortfolioSnapshot.manualRefreshes. */
+  manualRefreshes?: number;
   /** Pre-market / after-hours readings that are current, by holding id, and the fetch state. */
   extended?: { quotes: Map<string, ExtendedQuote>; fetching: boolean; fetchedAt?: number; phase: ExtendedPhase; errors: string[] };
 }
@@ -232,6 +248,7 @@ export function buildSnapshot(
       phase: data.extended?.phase ?? 'regular',
       errors: data.extended?.errors ?? [],
     },
+    manualRefreshes: data.manualRefreshes ?? 0,
   };
 }
 
@@ -307,10 +324,6 @@ interface HistoryEntry {
   error?: string;
 }
 
-function historyKey(h: Holding): string {
-  return `${h.market}:${normalizeSymbol(h.symbol, h.market)}`;
-}
-
 /**
  * Whether a reading is the one to show in `phase` (with `date` the session date that phase belongs to): a pre-market
  * price only in today's pre-market; an after-hours price from the last session, which can be older than the previous
@@ -344,6 +357,8 @@ export class PortfolioController implements Disposable {
   private readonly histories = new Map<string, HistoryEntry>();
   private historyRun?: Promise<void>;
   private historyRerun = false;
+  /** The history span the panel is loading for one group, so the status bar's own reload asks for the same one. */
+  private historySpanHint?: { group: PortfolioGroup; span: HistorySpan };
   /** Pre-market / after-hours readings by quote key (US holdings only). */
   private readonly extendedEntries = new Map<string, ExtendedEntry>();
   private extendedRun?: Promise<void>;
@@ -362,6 +377,7 @@ export class PortfolioController implements Disposable {
   private startTimer?: ReturnType<typeof setTimeout>;
   private running?: Promise<void>;
   private rerun?: RefreshReason;
+  private manualRefreshes = 0;
   private includeIndices = false;
   private includeCoins = false;
   private pins: Pin[] = [];
@@ -454,6 +470,15 @@ export class PortfolioController implements Disposable {
     return this.loadExtended('button');
   }
 
+  /**
+   * Tells the controller which history span the panel is using for a group (undefined = none). It only changes the
+   * span of the 15D / 30D status bar figure's own history requests, so that a symbol is not fetched once per span;
+   * it never starts a request.
+   */
+  setHistorySpanHint(hint?: { group: PortfolioGroup; span: HistorySpan }): void {
+    this.historySpanHint = hint;
+  }
+
   /** Re-reads settings after a configuration change. No network call unless needed. */
   notifySettingsChanged(): void {
     const prev = this.settings;
@@ -530,9 +555,11 @@ export class PortfolioController implements Disposable {
 
   /**
    * Portfolio series (value, invested, P/L, P/L %) in the base currency for a chart range: daily closes for
-   * 15D / 30D, 15-minute bars over the last 24h for 1D. `group` restricts it to stocks or crypto holdings.
+   * 15D / 30D, 15-minute bars over the last 24h for 1D. `group` restricts it to stocks or crypto holdings. `span`
+   * is the daily history to load for 15D / 30D: '3mo' while something else on screen needs the longer series, so that
+   * each symbol is requested once. The plotted window is the same either way.
    */
-  async getHistorySeries(range: ChartRange = DEFAULT_CHART_RANGE, group?: PortfolioGroup): Promise<HistorySeries> {
+  async getHistorySeries(range: ChartRange = DEFAULT_CHART_RANGE, group?: PortfolioGroup, span?: HistorySpan): Promise<HistorySeries> {
     const holdings = this.deps.store.list().filter((h) => !group || marketGroup(h.market) === group);
     const base = this.settings.baseCurrency;
     const errors: string[] = [];
@@ -565,7 +592,7 @@ export class PortfolioController implements Disposable {
       return { ...common, points: buildIntradaySeries(items, { base, usdInr, fxSeries, now: this.now() }), errors };
     }
 
-    const settled = await mapSettled(holdings, 4, (h) => this.deps.market.getHistory(h));
+    const settled = await mapSettled(holdings, 4, (h) => this.monthOfCloses(h, span));
     const items = holdings.map((holding, i) => {
       const r = settled[i];
       if (!r.ok) errors.push(`${holdingLabel(holding)}: ${r.error.message}`);
@@ -580,6 +607,34 @@ export class PortfolioController implements Disposable {
       }
     }
     return { ...common, points: buildHistorySeries(items, { base, usdInr, days: range === '15D' ? 15 : 30 }), errors };
+  }
+
+  /**
+   * Daily closes of one group's holdings, for the panel's history visuals: one request per symbol, at most 4 at a
+   * time. Only the panel calls this; the controller never loads them on its own. When `isCurrent` turns false (the
+   * result is no longer wanted) the requests not yet made are skipped.
+   */
+  async getDailyHistory(group: PortfolioGroup, span: HistorySpan, isCurrent: () => boolean = () => true): Promise<DailyHistory> {
+    const holdings = this.deps.store.list().filter((h) => marketGroup(h.market) === group);
+    const base = this.settings.baseCurrency;
+    const refs = [...new Map(holdings.map((h) => [symbolKey(h), h]))];
+    const settled = await mapSettled(refs, 4, ([, h]) => (isCurrent() ? this.deps.market.getHistory(h, span) : Promise.reject(new Error('superseded'))));
+    const closes = new Map<string, DailyClose[]>();
+    const errors: string[] = [];
+    refs.forEach(([key], i) => {
+      const r = settled[i];
+      if (r.ok) closes.set(key, r.value);
+      else errors.push(`${key}: ${r.error.message}`);
+    });
+    let usdInr = this.fxRate();
+    if (usdInr === undefined && isCurrent() && holdings.some((h) => nativeCurrency(h.market) !== base)) {
+      try {
+        usdInr = (await this.deps.market.getFxRate()).rate;
+      } catch (e) {
+        errors.push(`USDINR: ${errorMessage(e)}`);
+      }
+    }
+    return { holdings, closes, errors, usdInr };
   }
 
   dispose(): void {
@@ -724,6 +779,7 @@ export class PortfolioController implements Disposable {
       closedMarkets,
       windowHistory: windowDays(this.settings.statusBarDuration) !== undefined ? this.windowHistory(holdings, now) : undefined,
       extended: this.extendedData(holdings, now),
+      manualRefreshes: this.manualRefreshes,
     };
   }
 
@@ -773,11 +829,25 @@ export class PortfolioController implements Disposable {
     return due === Infinity ? nextPreMarketStart(now) : due; // the final after-hours price is in: look again when the next pre-market starts
   }
 
+  /**
+   * Daily closes for the chart and the status bar figure, which never need more than a month: when the longer series
+   * asked for on behalf of the visuals cannot be loaded, the month already in hand does.
+   */
+  private async monthOfCloses(h: Holding, span?: HistorySpan): Promise<DailyClose[]> {
+    try {
+      return await this.deps.market.getHistory(h, span);
+    } catch (e) {
+      const month = this.deps.market.cachedMonth(h);
+      if (month) return month;
+      throw e;
+    }
+  }
+
   private windowHistory(holdings: readonly Holding[], now: number): WindowHistory {
     const closes = new Map<string, DailyClose[]>();
     const failed = new Set<string>();
     for (const h of holdings) {
-      const e = this.histories.get(historyKey(h));
+      const e = this.histories.get(symbolKey(h));
       if (e?.closes) closes.set(h.id, e.closes);
       else if (e?.error) failed.add(h.id);
     }
@@ -801,7 +871,7 @@ export class PortfolioController implements Disposable {
     if (windowDays(this.settings.statusBarDuration) === undefined || this.historyRun) return Infinity;
     let at = Infinity;
     for (const h of this.deps.store.list()) {
-      const e = this.histories.get(historyKey(h));
+      const e = this.histories.get(symbolKey(h));
       if (e?.error && e.attemptAt !== undefined) at = Math.min(at, e.attemptAt + this.historyRetryMs());
     }
     return at;
@@ -839,17 +909,20 @@ export class PortfolioController implements Disposable {
     const now = this.now();
     const start = windowStartDate(localDate(now), days);
     const holdings = this.deps.store.list();
-    const live = new Set(holdings.map(historyKey));
+    const live = new Set(holdings.map(symbolKey));
     for (const key of this.histories.keys()) if (!live.has(key)) this.histories.delete(key);
     const due = new Map<string, Holding>();
     for (const h of holdings) {
-      const key = historyKey(h);
+      const key = symbolKey(h);
       // A holding bought inside the window counts from its buy price: it needs no history.
       if (!due.has(key) && !boughtInWindow(h, start) && this.historyDue(key, now)) due.set(key, h);
     }
     if (due.size === 0) return;
     const refs = [...due];
-    const results = await mapSettled(refs, 4, ([, h]) => this.deps.market.getHistory(h));
+    const hint = this.historySpanHint;
+    const results = await mapSettled(refs, 4, ([, h]) =>
+      this.monthOfCloses(h, hint && marketGroup(h.market) === hint.group ? hint.span : undefined),
+    );
     if (this.disposed) return;
     const done = this.now();
     refs.forEach(([key], i) => {
@@ -954,6 +1027,7 @@ export class PortfolioController implements Disposable {
     const { market } = this.deps;
     this.settings = this.deps.settings.get();
     const force = reason === 'manual' || reason === 'key';
+    if (reason === 'manual') this.manualRefreshes++;
     const now = this.now();
     const adopted = this.adoptShared();
     const todo = this.collectNeeds().filter((n) => force || this.dueAt(n, now) <= now);
