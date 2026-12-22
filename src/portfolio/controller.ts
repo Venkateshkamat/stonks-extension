@@ -357,8 +357,6 @@ export class PortfolioController implements Disposable {
   private readonly histories = new Map<string, HistoryEntry>();
   private historyRun?: Promise<void>;
   private historyRerun = false;
-  /** The history span the panel is loading for one group, so the status bar's own reload asks for the same one. */
-  private historySpanHint?: { group: PortfolioGroup; span: HistorySpan };
   /** Pre-market / after-hours readings by quote key (US holdings only). */
   private readonly extendedEntries = new Map<string, ExtendedEntry>();
   private extendedRun?: Promise<void>;
@@ -470,15 +468,6 @@ export class PortfolioController implements Disposable {
     return this.loadExtended('button');
   }
 
-  /**
-   * Tells the controller which history span the panel is using for a group (undefined = none). It only changes the
-   * span of the 15D / 30D status bar figure's own history requests, so that a symbol is not fetched once per span;
-   * it never starts a request.
-   */
-  setHistorySpanHint(hint?: { group: PortfolioGroup; span: HistorySpan }): void {
-    this.historySpanHint = hint;
-  }
-
   /** Re-reads settings after a configuration change. No network call unless needed. */
   notifySettingsChanged(): void {
     const prev = this.settings;
@@ -555,11 +544,9 @@ export class PortfolioController implements Disposable {
 
   /**
    * Portfolio series (value, invested, P/L, P/L %) in the base currency for a chart range: daily closes for
-   * 15D / 30D, 15-minute bars over the last 24h for 1D. `group` restricts it to stocks or crypto holdings. `span`
-   * is the daily history to load for 15D / 30D: '3mo' while something else on screen needs the longer series, so that
-   * each symbol is requested once. The plotted window is the same either way.
+   * 15D / 30D, 15-minute bars over the last 24h for 1D. `group` restricts it to stocks or crypto holdings.
    */
-  async getHistorySeries(range: ChartRange = DEFAULT_CHART_RANGE, group?: PortfolioGroup, span?: HistorySpan): Promise<HistorySeries> {
+  async getHistorySeries(range: ChartRange = DEFAULT_CHART_RANGE, group?: PortfolioGroup): Promise<HistorySeries> {
     const holdings = this.deps.store.list().filter((h) => !group || marketGroup(h.market) === group);
     const base = this.settings.baseCurrency;
     const errors: string[] = [];
@@ -592,7 +579,7 @@ export class PortfolioController implements Disposable {
       return { ...common, points: buildIntradaySeries(items, { base, usdInr, fxSeries, now: this.now() }), errors };
     }
 
-    const settled = await mapSettled(holdings, 4, (h) => this.monthOfCloses(h, span));
+    const settled = await mapSettled(holdings, 4, (h) => this.deps.market.getHistory(h));
     const items = holdings.map((holding, i) => {
       const r = settled[i];
       if (!r.ok) errors.push(`${holdingLabel(holding)}: ${r.error.message}`);
@@ -829,20 +816,6 @@ export class PortfolioController implements Disposable {
     return due === Infinity ? nextPreMarketStart(now) : due; // the final after-hours price is in: look again when the next pre-market starts
   }
 
-  /**
-   * Daily closes for the chart and the status bar figure, which never need more than a month: when the longer series
-   * asked for on behalf of the visuals cannot be loaded, the month already in hand does.
-   */
-  private async monthOfCloses(h: Holding, span?: HistorySpan): Promise<DailyClose[]> {
-    try {
-      return await this.deps.market.getHistory(h, span);
-    } catch (e) {
-      const month = this.deps.market.cachedMonth(h);
-      if (month) return month;
-      throw e;
-    }
-  }
-
   private windowHistory(holdings: readonly Holding[], now: number): WindowHistory {
     const closes = new Map<string, DailyClose[]>();
     const failed = new Set<string>();
@@ -919,10 +892,7 @@ export class PortfolioController implements Disposable {
     }
     if (due.size === 0) return;
     const refs = [...due];
-    const hint = this.historySpanHint;
-    const results = await mapSettled(refs, 4, ([, h]) =>
-      this.monthOfCloses(h, hint && marketGroup(h.market) === hint.group ? hint.span : undefined),
-    );
+    const results = await mapSettled(refs, 4, ([, h]) => this.deps.market.getHistory(h));
     if (this.disposed) return;
     const done = this.now();
     refs.forEach(([key], i) => {

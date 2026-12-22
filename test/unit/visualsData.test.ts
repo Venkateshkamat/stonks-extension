@@ -102,18 +102,15 @@ describe('VisualsData loading', () => {
     r.show({ view: 'crypto' }); // no coins held
     r.show({ view: 'stocks', holdings: [] });
     assert.deepStrictEqual(r.loads, []);
-    assert.strictEqual(r.data.demand, undefined);
   });
 
   it('loads the smallest span that serves the layout and shows the result', async () => {
     const r = rig();
     assert.deepStrictEqual(r.show({ layout: ['donut', 'stats'] }), { donut: 'ready', stats: 'loading' });
-    assert.deepStrictEqual(r.data.demand, { group: 'stocks', span: '1mo' });
     await r.loads[0].ok([TCS, AAPL]);
     assert.strictEqual(r.changes(), 1);
     assert.deepStrictEqual(r.show(), { donut: 'ready', stats: 'ready' });
     assert.deepStrictEqual(r.show({ layout: ['stats', 'weekday'] }), { stats: 'ready', weekday: 'loading' });
-    assert.deepStrictEqual(r.data.demand, { group: 'stocks', span: '3mo' });
     await r.loads[1].ok([TCS, AAPL]);
     assert.deepStrictEqual(r.show(), { stats: 'ready', weekday: 'ready' });
     r.show({ layout: ['stats'] }); // the longer series still serves
@@ -233,6 +230,103 @@ describe('VisualsData retrying failures', () => {
       assert.strictEqual(r.loads.length, 3, 'good data is not reloaded on a timer');
       assert.ok(timers.delays.every((d) => d === VISUALS_RETRY_MS));
     }));
+
+  /** Lets the load in flight fail for `failed` and returns how many minutes later the next one starts. */
+  async function minutesToRetry(r: ReturnType<typeof rig>, timers: FakeTimers, failed: string[]): Promise<number> {
+    const n = r.loads.length;
+    await r.loads[n - 1].ok(r.screen.holdings, failed);
+    assert.strictEqual(timers.pending, 1);
+    let minutes = 0;
+    for (; r.loads.length === n && minutes < 200; minutes++) await timers.advance(MIN);
+    assert.strictEqual(r.loads.length, n + 1);
+    return minutes;
+  }
+
+  it('waits 5, 10, 20 and 40 minutes, then an hour, while the same symbols fail; a success starts over', () =>
+    onScreen(async (r, timers) => {
+      const waits: number[] = [];
+      for (let i = 0; i < 7; i++) waits.push(await minutesToRetry(r, timers, FAILED));
+      assert.deepStrictEqual(waits, [5, 10, 20, 40, 60, 60, 60]);
+      await r.loads[7].ok([TCS, AAPL]);
+      assert.strictEqual(timers.pending, 0);
+      await timers.advance(60 * MIN);
+      r.show(); // the hourly reload
+      assert.deepStrictEqual([await minutesToRetry(r, timers, FAILED), await minutesToRetry(r, timers, FAILED)], [5, 10]);
+    }));
+
+  it('starts over at 5 minutes when other symbols fail', () =>
+    onScreen(async (r, timers) => {
+      const waits: number[] = [];
+      for (const failed of [['NSE:TCS'], ['NSE:TCS'], ['NSE:TCS', 'US:AAPL'], ['US:AAPL', 'NSE:TCS'], ['US:AAPL'], ['US:AAPL'], ['US:AAPL']]) waits.push(await minutesToRetry(r, timers, failed));
+      assert.deepStrictEqual(waits, [5, 10, 5, 10, 5, 10, 20]);
+    }));
+
+  it('starts over when one of the failing holdings is removed', () =>
+    onScreen(async (r, timers) => {
+      const both = ['NSE:TCS', 'NSE:INFY'];
+      for (let i = 0; i < 3; i++) await minutesToRetry(r, timers, both);
+      await r.loads[3].ok([TCS, INFY, AAPL], both);
+      assert.strictEqual(timers.nextIn, 40 * MIN);
+      r.show({ holdings: [TCS, AAPL] });
+      assert.strictEqual(timers.nextIn, 5 * MIN);
+      await timers.advance(5 * MIN);
+      assert.strictEqual(await minutesToRetry(r, timers, FAILED), 5);
+    }, { holdings: [TCS, INFY, AAPL] }));
+
+  it('a manual refresh retries at once at any point and leaves the pace of the others alone', () =>
+    onScreen(async (r, timers) => {
+      for (let i = 0; i < 3; i++) await minutesToRetry(r, timers, FAILED);
+      await r.loads[3].ok([TCS, AAPL], FAILED);
+      for (let i = 1; i <= 3; i++) {
+        assert.strictEqual(timers.nextIn, 40 * MIN);
+        await timers.advance(MIN);
+        r.show({ manualRefreshes: i });
+        assert.strictEqual(r.loads.length, 4 + i);
+        await r.loads[3 + i].ok([TCS, AAPL], FAILED);
+      }
+      await timers.advance(40 * MIN);
+      assert.strictEqual(r.loads.length, 8);
+      assert.strictEqual(await minutesToRetry(r, timers, FAILED), 60);
+    }));
+
+  it('loads that are not retries leave the pace alone: view switches, layout changes, holdings added', () =>
+    onScreen(async (r, timers) => {
+      await r.loads[0].ok([TCS, AAPL], FAILED);
+      const last = () => r.loads[r.loads.length - 1];
+      for (let i = 0; i < 4; i++) {
+        await timers.advance(5000);
+        r.show({ view: 'crypto' });
+        await last().ok([BTC]);
+        r.show({ view: 'stocks' });
+        await last().ok([TCS, AAPL], FAILED);
+        assert.strictEqual(timers.nextIn, 5 * MIN);
+      }
+      r.show({ layout: ['stats', 'calendar'] });
+      await last().ok([TCS, AAPL], FAILED);
+      for (const symbol of ['A', 'B', 'C']) {
+        r.show({ holdings: [...r.screen.holdings, hold(symbol, 'NSE')] });
+        await last().ok(r.screen.holdings, FAILED);
+      }
+      assert.strictEqual(r.loads.length, 1 + 8 + 1 + 3);
+      assert.strictEqual(timers.nextIn, 5 * MIN);
+      await timers.advance(5 * MIN);
+      assert.strictEqual(await minutesToRetry(r, timers, FAILED), 10);
+    }, { holdings: [TCS, AAPL, BTC] }));
+
+  it('another view in between does not start it over, closing the panel does', () =>
+    onScreen(async (r, timers) => {
+      for (let i = 0; i < 2; i++) await minutesToRetry(r, timers, FAILED);
+      await r.loads[2].ok([TCS, AAPL, BTC], FAILED);
+      assert.strictEqual(timers.nextIn, 20 * MIN);
+      r.show({ view: 'crypto' });
+      await r.loads[3].ok([BTC]);
+      r.show({ view: 'stocks' });
+      await r.loads[4].ok([TCS, AAPL], FAILED);
+      assert.strictEqual(timers.nextIn, 20 * MIN);
+      r.data.reset();
+      r.show();
+      assert.strictEqual(await minutesToRetry(r, timers, FAILED), 5);
+    }, { holdings: [TCS, AAPL, BTC] }));
 
   it('updates meanwhile keep the one timer and its time', () =>
     onScreen(async (r, timers) => {
@@ -366,7 +460,6 @@ describe('VisualsData dropping and superseding', () => {
       r.show();
       assert.deepStrictEqual(r.show(away), {});
       assert.strictEqual(r.loads[0].isCurrent(), false);
-      assert.strictEqual(r.data.demand, undefined);
       await r.loads[0].ok([TCS, AAPL]);
       assert.strictEqual(r.changes(), 0);
       assert.deepStrictEqual(r.show(back), { stats: 'loading' });
@@ -452,6 +545,33 @@ describe('VisualsData dropping and superseding', () => {
     assert.strictEqual(r.loads.length, 2);
   });
 
+  it('a symbol the load left out (removed just before it) is loaded if it is held after all', async () => {
+    const r = rig();
+    r.show({ layout: ['mix'] });
+    await r.loads[0].ok([AAPL]); // neither closes nor an error for TCS
+    r.show({ holdings: [AAPL] });
+    assert.strictEqual(r.loads.length, 1, 'nothing is missing while it is gone');
+    assert.deepStrictEqual(r.show({ holdings: [TCS, AAPL] }), { mix: 'loading' });
+    assert.strictEqual(r.loads.length, 2);
+    await r.loads[1].ok([TCS, AAPL]);
+    const [mix] = r.items();
+    assert.ok(mix.status === 'ready' && mix.data.kind === 'stack');
+    assert.deepStrictEqual(mix.data.layers.map((l) => l.label).sort(), ['AAPL', 'TCS']);
+    assert.strictEqual(r.loads.length, 2);
+  });
+
+  it('a snapshot that still lists a removed holding does not load over and over', async () => {
+    const r = rig();
+    const stale: VisualsInput = { snapshot: snapshot([TCS, AAPL], () => [110, 100]), view: 'stocks', layout: ['mix'], visible: true };
+    r.data.update(stale);
+    await r.loads[0].ok([AAPL]);
+    for (let i = 0; i < 3; i++) r.data.update(stale);
+    assert.strictEqual(r.loads.length, 1);
+    assert.strictEqual(r.data.items(stale).items[0].status, 'ready', 'and what there is is shown');
+    r.data.update({ ...stale, snapshot: snapshot([TCS, AAPL], () => [110, 100]) }); // a new one says it is held
+    assert.strictEqual(r.loads.length, 2);
+  });
+
   it('another lot of a symbol, or a removed holding, needs no load', async () => {
     const r = rig();
     r.show();
@@ -466,7 +586,6 @@ describe('VisualsData dropping and superseding', () => {
     r.show();
     r.data.reset();
     assert.strictEqual(r.loads[0].isCurrent(), false);
-    assert.strictEqual(r.data.demand, undefined);
     await r.data.idle();
   });
 });

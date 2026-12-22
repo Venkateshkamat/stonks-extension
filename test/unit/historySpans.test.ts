@@ -1,10 +1,10 @@
-/** The daily history cache with its two spans: a month is served from three, never the other way round. */
+/** The daily history cache with its two spans: neither span stands in for the other. */
 import * as assert from 'assert';
 import { MarketDataService } from '../../src/market/marketData';
-import { monthSpanStart } from '../../src/market/yahoo';
+import { monthSpanStart, parseYahooHistory } from '../../src/market/yahoo';
 import { DailyClose, HistorySpan, SymbolRef } from '../../src/types';
-import { fakeYahoo, utc } from '../visualsHelpers';
-import { mockFetch, Route } from '../helpers';
+import { fakeYahoo, historyDates, START_RULES, utc } from '../visualsHelpers';
+import { fixture, mockFetch, Route } from '../helpers';
 
 const MIN = 60_000;
 const TCS: SymbolRef = { symbol: 'TCS', market: 'NSE' };
@@ -23,107 +23,53 @@ describe('MarketDataService history spans', () => {
     const month = await market.getHistory(TCS);
     assert.deepStrictEqual(counts(), [1, 0]);
     const quarter = await market.getHistory(TCS, '3mo');
-    assert.deepStrictEqual(counts(), [1, 1], 'a month is not enough for a quarter');
+    assert.deepStrictEqual(counts(), [1, 1]);
     assert.ok(quarter.length > 2 * month.length);
     assert.deepStrictEqual(quarter.slice(-month.length), month);
   });
 
-  it("'1mo' is served from a fresh '3mo'", async () => {
-    const { market, counts, wait } = service();
-    const quarter = await market.getHistory(TCS, '3mo');
-    wait(59);
-    assert.strictEqual(await market.getHistory({ symbol: 'tcs.ns', market: 'NSE' }, '1mo'), quarter);
-    assert.deepStrictEqual(counts(), [0, 1]);
-  });
-
-  it("'1mo' is served from a '3mo' that is on its way", async () => {
+  it('neither span is answered with the other, nor kept waiting by it', async () => {
     const { market, counts, yahoo } = service();
     yahoo.holdHistory = true;
-    const both = Promise.all([market.getHistory(TCS, '3mo'), market.getHistory(TCS, '1mo')]);
+    const quarter = market.getHistory(TCS, '3mo');
+    yahoo.holdHistory = false;
+    const month = await market.getHistory(TCS, '1mo'); // the quarter is still out
+    assert.deepStrictEqual(counts(), [1, 1]);
     await yahoo.release();
-    const [quarter, month] = await both;
-    assert.strictEqual(month, quarter);
-    assert.deepStrictEqual(counts(), [0, 1]);
-  });
-
-  it("'3mo' does not wait for or use a '1mo' that is on its way", async () => {
-    const { market, counts, yahoo } = service();
-    yahoo.holdHistory = true;
-    const both = Promise.all([market.getHistory(TCS, '1mo'), market.getHistory(TCS, '3mo')]);
-    await yahoo.release();
-    const [month, quarter] = await both;
-    assert.ok(quarter.length > month.length);
+    assert.ok((await quarter).length > month.length);
+    assert.strictEqual(await market.getHistory({ symbol: 'tcs.ns', market: 'NSE' }, '1mo'), month);
+    assert.strictEqual(await market.getHistory(TCS, '3mo'), await quarter);
     assert.deepStrictEqual(counts(), [1, 1]);
   });
 
-  it('concurrent requests for one span share one fetch', async () => {
-    const { market, counts } = service();
-    await Promise.all([market.getHistory(TCS, '3mo'), market.getHistory(TCS, '3mo'), market.getHistory(TCS, '3mo')]);
-    assert.deepStrictEqual(counts(), [0, 1]);
-  });
+  for (const [span, other] of [['1mo', '3mo'], ['3mo', '1mo']] as Array<[HistorySpan, HistorySpan]>) {
+    it(`${span}: concurrent requests are one, kept for an hour`, async () => {
+      const { market, yahoo, wait } = service();
+      const [a, b] = await Promise.all([market.getHistory(TCS, span), market.getHistory(TCS, span)]);
+      assert.strictEqual(a, b);
+      wait(59);
+      assert.strictEqual(await market.getHistory(TCS, span), a);
+      assert.strictEqual(yahoo.count(span), 1);
+      wait(1);
+      assert.notStrictEqual(await market.getHistory(TCS, span), a);
+      assert.deepStrictEqual([yahoo.count(span), yahoo.count(other)], [2, 0]);
+    });
 
-  it('each span expires after an hour, and an expired quarter no longer stands in for a month', async () => {
-    const { market, counts, wait } = service();
-    await market.getHistory(TCS, '3mo');
-    wait(59);
-    await market.getHistory(TCS, '3mo');
-    assert.deepStrictEqual(counts(), [0, 1]);
-    wait(1);
-    await market.getHistory(TCS, '1mo');
-    assert.deepStrictEqual(counts(), [1, 1]);
-    await market.getHistory(TCS, '3mo');
-    assert.deepStrictEqual(counts(), [1, 2]);
-    wait(60);
-    await market.getHistory(TCS, '3mo');
-    assert.deepStrictEqual(counts(), [1, 3]);
-  });
-
-  it("a failed '3mo' refetch serves the old quarter, and tries again after a minute", async () => {
-    const { market, counts, wait, yahoo } = service();
-    const quarter = await market.getHistory(TCS, '3mo');
-    wait(61);
-    yahoo.fail = () => true;
-    assert.strictEqual(await market.getHistory(TCS, '3mo'), quarter);
-    assert.strictEqual(await market.getHistory(TCS, '3mo'), quarter);
-    assert.deepStrictEqual(counts(), [0, 2], 'not hammered');
-    yahoo.fail = () => false;
-    wait(2);
-    assert.notStrictEqual(await market.getHistory(TCS, '3mo'), quarter);
-    assert.deepStrictEqual(counts(), [0, 3]);
-  });
-
-  it("a failed '1mo' fetch falls back on the expired quarter", async () => {
-    const { market, counts, wait, yahoo } = service();
-    const quarter = await market.getHistory(TCS, '3mo');
-    wait(61);
-    yahoo.fail = () => true;
-    assert.strictEqual(await market.getHistory(TCS, '1mo'), quarter);
-    assert.deepStrictEqual(counts(), [1, 1]);
-  });
-
-  it("a '3mo' that fails never passes a month off as a quarter; the month stays available", async () => {
-    const { market, yahoo } = service();
-    const month = await market.getHistory(TCS, '1mo');
-    yahoo.fail = (url) => url.includes('range=3mo');
-    await assert.rejects(market.getHistory(TCS, '3mo'), /500/);
-    assert.strictEqual(await market.getHistory(TCS, '1mo'), month);
-    assert.strictEqual(market.cachedMonth(TCS), month);
-    assert.strictEqual(market.cachedMonth({ symbol: 'INFY', market: 'NSE' }), undefined);
-  });
-
-  it("a '1mo' that joined a failing '3mo' gets the old month, or the error when there is none", async () => {
-    const { market, wait, yahoo } = service();
-    const month = await market.getHistory(TCS, '1mo');
-    wait(61);
-    const infy: SymbolRef = { symbol: 'INFY', market: 'NSE' };
-    yahoo.holdHistory = true;
-    yahoo.fail = () => true;
-    const results = Promise.allSettled([TCS, infy].flatMap((ref) => [market.getHistory(ref, '3mo'), market.getHistory(ref, '1mo')]));
-    await yahoo.release();
-    const [q1, m1, q2, m2] = await results;
-    assert.deepStrictEqual([q1.status, m1.status, q2.status, m2.status], ['rejected', 'fulfilled', 'rejected', 'rejected']);
-    assert.strictEqual((m1 as PromiseFulfilledResult<unknown>).value, month);
-  });
+    it(`${span}: a failed refetch serves the old series and tries again after a minute; the other span does not stand in`, async () => {
+      const { market, yahoo, wait } = service();
+      const old = await market.getHistory(TCS, span);
+      wait(61);
+      yahoo.fail = () => true;
+      assert.strictEqual(await market.getHistory(TCS, span), old);
+      assert.strictEqual(await market.getHistory(TCS, span), old);
+      assert.strictEqual(yahoo.count(span), 2, 'not hammered');
+      await assert.rejects(market.getHistory(TCS, other), /500/);
+      yahoo.fail = () => false;
+      wait(2);
+      assert.notStrictEqual(await market.getHistory(TCS, span), old);
+      assert.strictEqual(yahoo.count(span), 3);
+    });
+  }
 
   describe('sparse BSE listings use the NSE series', () => {
     const now = utc('2026-10-27T12:00:00');
@@ -187,5 +133,27 @@ describe('monthSpanStart', () => {
   it('errs on the late side when the month before is shorter, and crosses a new year', () => {
     const of = (date: string) => monthSpanStart('CRYPTO', utc(`${date}T12:00:00`));
     assert.deepStrictEqual(['2026-03-28', '2026-03-29', '2026-03-31', '2026-05-31', '2026-01-15'].map(of), ['2026-03-01', '2026-03-02', '2026-03-04', '2026-05-02', '2025-12-16']);
+  });
+
+  it('is reached by every one-month answer, whichever day it starts on: from there on the two spans hold the same days', () => {
+    for (const rule of START_RULES) {
+      for (let t = utc('2026-01-01T00:10:00'); t < utc('2027-01-01T00:00:00'); t += 5 * 60 * MIN) {
+        for (const [symbol, market] of [['TCS.NS', 'NSE'], ['TCS.BO', 'BSE'], ['AAPL', 'US'], ['BTC-USD', 'CRYPTO']] as const) {
+          const from = (months: number) => historyDates(symbol, months, t, rule).filter((d) => d >= monthSpanStart(market, t));
+          assert.deepStrictEqual(from(1), from(3), `${rule} ${symbol} ${new Date(t).toISOString()}`);
+        }
+      }
+    }
+  }).timeout(20_000);
+});
+
+describe('the start rules of the fake Yahoo', () => {
+  const first = (symbol: string, at: string, months = 1) => historyDates(symbol, months, utc(at), 'session')[0];
+
+  it("'session' starts where real answers did", () => {
+    const file = (symbol: string) => parseYahooHistory(fixture(`yahoo/${symbol}.1mo.json`), symbol).map((c) => c.date);
+    for (const symbol of ['RELIANCE.NS', 'AAPL', 'BTC-USD']) assert.strictEqual(first(symbol, '2026-10-26T03:23:00'), file(symbol)[0], symbol);
+    assert.deepStrictEqual([first('AAPL', '2026-12-22T01:59:00', 3), first('RELIANCE.NS', '2026-12-22T01:59:00', 3)], ['2026-09-22', '2026-09-21']); // seen live
+    assert.strictEqual(first('AAPL', '2026-03-18T16:20:00'), '2026-02-19');
   });
 });

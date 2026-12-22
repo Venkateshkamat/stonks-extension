@@ -182,36 +182,12 @@ export class MarketDataService {
 
   /**
    * Daily closes (Yahoo) for about one month or three, cached for an hour; stale cache is served if a refetch fails.
-   *
-   * A three-month series contains the one-month one, so while a symbol's '3mo' series is fresh (or on its way) a
-   * '1mo' request is answered with it instead of fetching the same days again. The result can therefore reach further
-   * back than asked; callers cut their own window out of it.
+   * The spans are cached apart and neither stands in for the other: the day a one-month answer starts on is Yahoo's to
+   * decide, and the 15D / 30D chart and status bar figure depend on it.
    */
   getHistory(ref: SymbolRef, span: HistorySpan = '1mo'): Promise<DailyClose[]> {
-    const symbol = `${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`;
-    const monthKey = `h:${symbol}`;
-    const quarterKey = `h3:${symbol}`;
-    const load = () => this.fetchHistory(ref, span);
-    if (span === '3mo') return this.cachedSeries(this.history, quarterKey, this.historyTtl, load);
-
-    const quarter = this.history.get(quarterKey);
-    if (quarter && this.now() - quarter.at < this.historyTtl) {
-      if (quarter.value) return Promise.resolve(quarter.value);
-      if (quarter.promise) {
-        return quarter.promise.catch((e) => {
-          const own = this.history.get(monthKey)?.value;
-          if (own) return own; // serve the stale month series, as a failed '1mo' refetch would
-          throw e;
-        });
-      }
-    }
-    // An expired three-month series is still a better answer to a failed fetch than none.
-    return this.cachedSeries(this.history, monthKey, this.historyTtl, load, () => this.history.get(quarterKey)?.value);
-  }
-
-  /** The '1mo' series in hand, however old; undefined if there is none. Never makes a request. */
-  cachedMonth(ref: SymbolRef): DailyClose[] | undefined {
-    return this.history.get(`h:${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`)?.value;
+    const key = `h:${span}:${ref.market}:${normalizeSymbol(ref.symbol, ref.market)}`;
+    return this.cachedSeries(this.history, key, this.historyTtl, () => this.fetchHistory(ref, span));
   }
 
   /**
@@ -234,15 +210,13 @@ export class MarketDataService {
     key: string,
     ttl: number,
     load: () => Promise<T>,
-    /** Another cached value to fall back on when the load fails and this entry has none. */
-    fallback?: () => T | undefined,
   ): Promise<T> {
     const entry = cache.get(key);
     if (entry && this.now() - entry.at < ttl) {
       if (entry.value) return Promise.resolve(entry.value);
       if (entry.promise) return entry.promise;
     }
-    const stale = entry?.value ?? fallback?.();
+    const stale = entry?.value;
     const promise = load()
       .then((value) => {
         cache.set(key, { at: this.now(), value });

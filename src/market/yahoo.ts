@@ -13,10 +13,11 @@ const BASE_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
 /**
  * The first date (in the market's own calendar) that a `range=1mo` answer requested at `at` is sure to reach back to.
  *
- * Yahoo starts such an answer one calendar month before the request. Whether the day exactly a month ago is still in it
- * depends on the time of day, on whose calendar the month is counted in, and on how a month is taken off the 31st; the
- * day after the latest of the possible starts is in it whatever the rule. So cutting any longer series here gives
- * exactly what a one-month series cut here holds.
+ * Yahoo starts such an answer a calendar month before the request (crypto) or before the last session (stocks, so after
+ * a weekend up to days earlier), and US stocks the day after that. Whose calendar counts and how a month is taken off
+ * the 31st is not known. The day after the latest of today's possible starts was in every answer seen so far, so cutting
+ * any longer series here gives what a one-month series cut here holds. (If a month off the 31st overflowed into the next
+ * month and counted from the last session, a one-month answer could start a day or two later early on 1 April.)
  */
 export function monthSpanStart(market: Market, at: number): string {
   const offset = market === 'US' ? easternOffsetMs : market === 'CRYPTO' ? () => 0 : istOffset;

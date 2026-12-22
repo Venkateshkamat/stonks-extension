@@ -1,9 +1,10 @@
 /** THE KEY REQUIREMENT, counted in requests: the visuals added decide what is fetched, and nothing else does. */
 import * as assert from 'assert';
 import { panelHarness } from '../panelHarness';
-import { fakeYahoo, hold, settle, utc } from '../visualsHelpers';
+import { fakeYahoo, hold, settle, START_RULES, StartRule, utc } from '../visualsHelpers';
 import { QUOTE_BUILDERS } from '../../src/panel/visualModels';
 import { VisualId } from '../../src/panel/visuals';
+import { buildStatusBarModel } from '../../src/statusBarModel';
 import { Holding } from '../../src/types';
 
 const STOCKS: Holding[] = [hold('RELIANCE', 'NSE'), hold('TCS', 'NSE'), hold('INFY', 'NSE'), hold('AAPL', 'US'), hold('MSFT', 'US'), hold('NVDA', 'US')];
@@ -72,29 +73,29 @@ describe('visuals: what gets requested', () => {
   });
 
   for (const range of ['1D', '15D', '30D'] as const) {
-    it(`a quarter visual with the chart on ${range}: one 3mo request per symbol, never 1mo`, async () => {
+    it(`a quarter visual with the chart on ${range}: one 3mo request per symbol, and the chart's own 1mo on a daily range`, async () => {
       const h = panelHarness({ holdings: BOTH, visuals: ALL, range });
       await run(h, async () => {
         await h.open();
-        assert.deepStrictEqual(history(h), [0, STOCKS.length]);
+        assert.deepStrictEqual(history(h), [range === '1D' ? 0 : STOCKS.length, STOCKS.length]);
         assert.ok(Object.values(h.statuses()).every((s) => s === 'ready'));
         await h.send({ type: 'setRange', range: '30D' });
         await h.send({ type: 'setRange', range: '15D' });
-        assert.deepStrictEqual(history(h), [0, STOCKS.length]);
+        assert.deepStrictEqual(history(h), [STOCKS.length, STOCKS.length]);
       });
     });
   }
 
-  it('the status bar 30D history shares the 3mo series of the view, also when it reloads an hour later', async () => {
+  it('the status bar 30D history is its own 1mo request beside the 3mo of the view, also when it reloads an hour later', async () => {
     const h = panelHarness({ holdings: BOTH, visuals: ['calendar'], settings: { statusBarDuration: '30D' } });
     await run(h, async () => {
       h.panel.show(); // open before the first quotes, as on a slow start
       await h.send({ type: 'ready' });
       await h.refresh();
-      assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('1mo', 'BTC-USD'), h.yahoo.count('1mo')], [STOCKS.length, 1, 1]);
+      assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('1mo', 'BTC-USD'), h.yahoo.count('1mo')], [STOCKS.length, 1, BOTH.length]);
       h.yahoo.clock.t += 61 * 60_000;
       await h.refresh();
-      assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('1mo', 'BTC-USD'), h.yahoo.count('1mo')], [2 * STOCKS.length, 2, 2]);
+      assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('1mo', 'BTC-USD'), h.yahoo.count('1mo')], [2 * STOCKS.length, 2, 2 * BOTH.length]);
     });
   });
 
@@ -177,11 +178,9 @@ describe('visuals: what gets requested', () => {
     await run(h, async () => {
       await h.open();
       await h.send({ type: 'setVisuals', visuals: MONTH });
-      await h.send({ type: 'setRange', range: '30D' });
       await h.refresh();
-      assert.deepStrictEqual(history(h), [0, STOCKS.length], 'the 3mo data in hand serves the month visuals and the chart');
+      assert.deepStrictEqual(history(h), [0, STOCKS.length], 'the 3mo data in hand serves the month visuals');
       assert.deepStrictEqual(h.statuses(), { stats: 'ready', daily: 'ready', mix: 'ready', spark: 'ready' });
-      await h.send({ type: 'setRange', range: '1D' });
       await h.send({ type: 'setVisuals', visuals: QUOTES_ONLY });
       h.yahoo.clock.t += 2 * 3600_000;
       await h.refresh();
@@ -252,6 +251,92 @@ describe('visuals: what gets requested', () => {
   });
 });
 
+describe('visuals: the figures that have nothing to do with them', () => {
+  const HOUR = 3600_000;
+  const LAYOUTS: Array<[string, VisualId[] | undefined]> = [['the default layout', undefined], ['calendar', ['calendar']], ['all visuals', ALL]];
+
+  /** The status bar (30D and 15D) and the daily charts, fresh and after the hourly reload, and the '1mo' requests made. */
+  async function figures(visuals: VisualId[] | undefined, at: number, rule: StartRule) {
+    const yahoo = fakeYahoo();
+    yahoo.startRule = rule;
+    yahoo.clock.t = at;
+    const h = panelHarness({ holdings: BOTH, visuals, range: '30D', yahoo, settings: { statusBarDuration: '30D' } });
+    return run(h, async () => {
+      const seen: string[] = [];
+      const look = async () => {
+        await h.controller.windowHistoryIdle();
+        const { labels, values, errors } = h.panel.currentChart!;
+        seen.push(buildStatusBarModel(h.controller.snapshot).text, `${labels.length} points from ${labels[0]}: ${values.join()} ${errors.join()}`);
+      };
+      h.panel.show(); // the panel's requests go out first, so the others would find them
+      await h.send({ type: 'ready' });
+      await h.refresh();
+      await look();
+      yahoo.clock.t += 61 * 60_000;
+      await h.refresh();
+      await h.controller.setStatusBarDuration('15D');
+      await h.send({ type: 'setRange', range: '15D' });
+      await look();
+      await h.send({ type: 'setRange', range: '30D' });
+      await h.send({ type: 'setView', view: 'crypto' });
+      await look();
+      return { seen, quarters: yahoo.count('3mo'), months: yahoo.calls.filter((u) => u.includes('range=1mo')).sort() };
+    });
+  }
+
+  for (const rule of START_RULES) {
+    it(`the 15D and 30D status bar and charts are the same whatever is on the board, all year ('${rule}' answers)`, async () => {
+      const different: string[] = [];
+      for (let t = utc('2026-01-01T00:20:00'); t < utc('2027-01-01T00:00:00'); t += 173 * HOUR) {
+        const without = await figures([], t, rule);
+        assert.match(without.seen[0], /Stocks 30D [+-]?\d+\.\d\d% \| Crypto 30D [+-]?\d+\.\d\d%$/);
+        assert.match(without.seen[2], /Stocks 15D [+-]?\d+\.\d\d% \| Crypto 15D [+-]?\d+\.\d\d%$/);
+        assert.strictEqual(without.quarters, 0);
+        for (const [name, visuals] of LAYOUTS) {
+          const withThem = await figures(visuals, t, rule);
+          withThem.seen.forEach((x, i) => x === without.seen[i] || different.push(`${new Date(t).toISOString()} ${name}: ${without.seen[i].slice(0, 40)} became ${x.slice(0, 40)}`));
+          assert.deepStrictEqual(withThem.months, without.months, 'and ask for the same');
+          assert.strictEqual(withThem.quarters > 0, visuals !== undefined, 'the quarter is really loaded');
+        }
+      }
+      assert.deepStrictEqual(different, []);
+    }).timeout(60_000);
+  }
+
+  it('nor does the status bar change when a visual is added while it is on screen', async () => {
+    const yahoo = fakeYahoo();
+    yahoo.startRule = 'session';
+    yahoo.clock.t = utc('2026-12-21T12:00:00');
+    const h = panelHarness({ holdings: BOTH, visuals: [], yahoo, settings: { statusBarDuration: '30D' } });
+    await run(h, async () => {
+      await h.open();
+      await h.controller.windowHistoryIdle();
+      const before = buildStatusBarModel(h.controller.snapshot).text;
+      await h.send({ type: 'setVisuals', visuals: ['calendar', 'weekday'] });
+      for (let i = 0; i < 2; i++) {
+        yahoo.clock.t += 61 * 60_000;
+        await h.refresh();
+        await h.controller.windowHistoryIdle();
+        assert.strictEqual(buildStatusBarModel(h.controller.snapshot).text, before);
+      }
+    });
+  });
+
+  it('the chart is drawn when only the three-month requests fail', async () => {
+    for (const range of ['15D', '30D'] as const) {
+      const h = panelHarness({ holdings: STOCKS, visuals: ['calendar'], range });
+      await run(h, async () => {
+        h.yahoo.fail = (url) => url.includes('range=3mo');
+        await h.open();
+        assert.ok(h.panel.currentChart!.values.length >= (range === '30D' ? 20 : 10));
+        assert.deepStrictEqual(h.panel.currentChart!.errors, []);
+        assert.deepStrictEqual(h.statuses(), { calendar: 'message' });
+        assert.strictEqual(h.model.warnings.filter((w) => w.includes('visuals')).length, 1);
+      });
+    }
+  });
+});
+
 describe('visuals: failed history', () => {
   /** Saturday noon UTC: no market is open, so nothing else wakes the panel. */
   const SATURDAY = utc('2026-10-24T12:00:00');
@@ -277,12 +362,30 @@ describe('visuals: failed history', () => {
       await h.timers.advance(MIN);
       assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('3mo', 'TCS.NS')], [STOCKS.length + 1, 2]);
       h.yahoo.fail = () => false;
-      await h.timers.advance(5 * MIN);
+      await h.timers.advance(9 * MIN);
+      assert.strictEqual(h.yahoo.count('3mo', 'TCS.NS'), 2);
+      await h.timers.advance(MIN);
       assert.deepStrictEqual([h.yahoo.count('3mo', 'TCS.NS'), warned(h)], [3, false]);
       await h.timers.advance(40 * MIN);
       assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('1mo'), quotes()], [STOCKS.length + 2, 0, before], 'and that was all');
     });
   });
+
+  it('is asked for less and less often when Yahoo has nothing: 12 times in 9 hours on screen', async () => {
+    const h = harness();
+    await run(h, async () => {
+      tcsFails(h);
+      await h.open();
+      const asked: number[] = [];
+      for (let minute = 1, seen = 1; minute <= 9 * 60; minute++) {
+        await h.timers.advance(MIN);
+        if (h.yahoo.count('3mo', 'TCS.NS') === seen) continue;
+        seen = h.yahoo.count('3mo', 'TCS.NS');
+        asked.push(minute);
+      }
+      assert.deepStrictEqual(asked, [5, 15, 35, 75, 135, 195, 255, 315, 375, 435, 495]);
+    });
+  }).timeout(20_000);
 
   for (const [name, leave] of [
     ['hidden', (h) => h.setVisible(false)],
@@ -335,25 +438,16 @@ describe('visuals: failed history', () => {
 });
 
 describe('visuals: panel wiring', () => {
-  it('the chart asks for three months itself while a quarter visual is up', async () => {
-    // Usually the visuals ask first and the chart only shares their answer, whatever it asks for. Not here: a switch to
-    // Crypto and back makes the visuals' data new again (from the market cache), and then that cache runs out first.
-    const h = panelHarness({ holdings: BOTH, visuals: ['calendar'], range: '1D' });
-    await run(h, async () => {
-      await h.open();
-      h.yahoo.clock.t += 50 * 60_000;
-      await h.send({ type: 'setView', view: 'crypto' });
-      await h.send({ type: 'setView', view: 'stocks' });
-      h.yahoo.clock.t += 15 * 60_000;
-      const before = h.yahoo.count('3mo');
-      await h.send({ type: 'setRange', range: '30D' });
-      assert.deepStrictEqual(history(h), [0, before + STOCKS.length], 'never 1mo');
-      assert.strictEqual(h.panel.currentChart!.errors.length, 0);
-      h.yahoo.clock.t += 61 * 60_000;
-      await h.send({ type: 'setVisuals', visuals: ['stats'] }); // and a month is enough again
-      await h.send({ type: 'setRange', range: '15D' });
-      assert.strictEqual(h.yahoo.count('1mo'), STOCKS.length);
-    });
+  it('month visuals and a daily chart share one request per symbol, whichever asks first', async () => {
+    for (const range of ['1D', '30D'] as const) {
+      const h = panelHarness({ holdings: BOTH, visuals: ['stats'], range, settings: { statusBarDuration: '30D' } });
+      await run(h, async () => {
+        await h.open();
+        await h.send({ type: 'setRange', range: '15D' });
+        await h.send({ type: 'setRange', range: '30D' });
+        assert.deepStrictEqual(history(h), [BOTH.length, 0]);
+      });
+    }
   });
 
   it('starts with the default layout, persists a change and keeps an empty one empty', async () => {
@@ -444,6 +538,22 @@ describe('visuals: panel wiring', () => {
       await h.yahoo.release();
       assert.deepStrictEqual([h.yahoo.count('3mo'), h.yahoo.count('3mo', 'NVDA')], [5, 0]);
       assert.deepStrictEqual(h.statuses(), { calendar: 'ready' });
+    });
+  });
+
+  it('a holding removed and added again around a load is requested then', async () => {
+    const h = panelHarness({ holdings: STOCKS, visuals: ['mix'], range: '1D' });
+    await run(h, async () => {
+      await h.controller.refresh('manual');
+      h.state.data.set('stonks.holdings', STOCKS.slice(1)); // another window removed RELIANCE: this one's snapshot still has it
+      h.panel.show();
+      await h.send({ type: 'ready' });
+      assert.deepStrictEqual([h.yahoo.count('1mo'), h.yahoo.count('1mo', 'RELIANCE.NS')], [STOCKS.length - 1, 0]);
+      h.state.data.set('stonks.holdings', STOCKS);
+      await h.refresh();
+      assert.deepStrictEqual([h.yahoo.count('1mo'), h.yahoo.count('1mo', 'RELIANCE.NS')], [STOCKS.length, 1]);
+      const [mix] = h.model.visuals.items;
+      assert.ok(mix.status === 'ready' && mix.data.kind === 'stack' && mix.data.layers.some((l) => l.label === 'RELIANCE'));
     });
   });
 

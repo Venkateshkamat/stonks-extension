@@ -334,15 +334,11 @@ export class PortfolioPanel implements vscode.Disposable {
     });
   }
 
-  /**
-   * Brings the visuals' history loading in line with what is on screen (nothing while the panel is closed or hidden),
-   * and tells the controller which span is in use so the status bar's history does not ask for a second one.
-   */
+  /** Brings the visuals' history loading in line with what is on screen (nothing while the panel is closed or hidden). */
   private syncVisuals(s: PortfolioSnapshot): VisualsInput {
     const visible = this.panel !== undefined && this.visible;
     const input: VisualsInput = { snapshot: s, view: this.prefs.view, layout: this.prefs.visuals, visible };
     this.visualsData.update(input);
-    this.controller.setHistorySpanHint(this.visualsData.demand);
     return input;
   }
 
@@ -388,10 +384,8 @@ export class PortfolioPanel implements vscode.Disposable {
       this.post({ type: 'history', chart: null });
     }
     const seq = ++this.histSeq;
-    // While a three-month visual is up, the chart reads the same three-month series rather than asking for a month too.
-    const span = historySpanFor(this.prefs.visuals) === '3mo' ? '3mo' : undefined;
     this.controller
-      .getHistorySeries(range, group, span)
+      .getHistorySeries(range, group)
       .then((series) => buildChartModel(series, key))
       .catch((e) =>
         buildChartModel({ range, baseCurrency: s.baseCurrency, hideAmounts: s.hideAmounts, points: [], errors: [errorMessage(e)] }, key),
@@ -418,7 +412,6 @@ export class PortfolioPanel implements vscode.Disposable {
     this.chart = undefined;
     this.histSeq++;
     this.visualsData.reset();
-    this.controller.setHistorySpanHint(undefined);
     this.subscriptions.forEach((d) => d.dispose());
     this.subscriptions = [];
     this.controller.setWatchlists({ indices: false, coins: false });

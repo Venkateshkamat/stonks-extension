@@ -639,10 +639,15 @@ describe("visual models: '1mo' and '3mo' data give the same month figures", () =
     return d.getTime();
   };
   const midnight = (t: number) => Math.floor(t / DAY) * DAY;
-  const STARTS: Record<string, (t: number, offset: number) => number> = {
+  const STARTS: Record<string, (t: number, offset: number, market: Market) => number> = {
     'to the second': (t) => monthBefore(t, true),
     'midnight UTC, 31 March - 1 month = 3 March': (t) => midnight(monthBefore(t, false)),
     'midnight at the exchange, 31 March - 1 month = 28 February': (t, offset) => midnight(monthBefore(t + offset, true)) - offset,
+    'the last session (the day after, for US stocks), as real answers do': (t, offset, market) => {
+      if (market === 'CRYPTO') return midnight(monthBefore(t, true));
+      const last = series[market].filter((b) => b.t <= t).pop()!;
+      return monthBefore(utc(`${last.date}T00:00:00`), true) - offset + (market === 'US' ? DAY : 0);
+    },
   };
 
   const PORTFOLIOS: Array<[string, Holding[], PortfolioGroup]> = [
@@ -654,7 +659,7 @@ describe("visual models: '1mo' and '3mo' data give the same month figures", () =
   const series = { NSE: bars('NSE'), US: bars('US'), CRYPTO: bars('CRYPTO') } as Record<Market, ReturnType<typeof bars>>;
 
   /** Days of 2026 on which some month visual differs between the spans. */
-  function differing(holdings: Holding[], group: PortfolioGroup, start: (t: number, offset: number) => number, cut: boolean): number {
+  function differing(holdings: Holding[], group: PortfolioGroup, start: (t: number, offset: number, market: Market) => number, cut: boolean): number {
     let days = 0;
     for (let day = 0; day < 365; day++) {
       const at = utc('2026-01-01T00:00:00') + day * DAY + ((day * 7) % 24) * 3_600_000 + 600_000; // another hour each day
@@ -666,7 +671,7 @@ describe("visual models: '1mo' and '3mo' data give the same month figures", () =
             span,
             loadedAt: cut ? at : undefined,
             series: (h) => {
-              const from = span === '1mo' ? start(at, CLOCK[h.market]![1] * 3_600_000) : at - 92 * DAY;
+              const from = span === '1mo' ? start(at, CLOCK[h.market]![1] * 3_600_000, h.market) : at - 92 * DAY;
               return series[h.market].filter((b) => b.t >= from && b.t <= at).map(({ date, close }) => ({ date, close }));
             },
           }),
