@@ -65,6 +65,8 @@
     "dist/media/chart.umd.min.js",
     "dist/media/panel.css",
     "dist/media/panel.js",
+    "dist/media/visuals.css",
+    "dist/media/visuals.js",
     "dist/media/fonts/ibm-plex-mono-latin-400-normal.woff2",
     "dist/media/fonts/ibm-plex-mono-latin-ext-400-normal.woff2",
     "dist/media/fonts/ibm-plex-mono-latin-600-normal.woff2",

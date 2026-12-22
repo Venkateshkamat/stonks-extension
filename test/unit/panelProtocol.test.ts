@@ -142,7 +142,9 @@ describe('buildHtml', () => {
     cspSource: 'https://x.vscode-cdn.net',
     nonce: 'NONCE123',
     styleUri: 'https://x.vscode-cdn.net/panel.css',
+    visualsStyleUri: 'https://x.vscode-cdn.net/visuals.css',
     chartUri: 'https://x.vscode-cdn.net/chart.umd.min.js',
+    visualsUri: 'https://x.vscode-cdn.net/visuals.js',
     scriptUri: 'https://x.vscode-cdn.net/panel.js',
   });
 
@@ -155,6 +157,11 @@ describe('buildHtml', () => {
     assert.ok(!csp.includes("'unsafe-inline'") && !csp.includes("'unsafe-eval'") && !csp.includes('*'));
     assert.ok(!directive('connect-src'), 'no network access for our own code');
     assert.strictEqual(directive('style-src'), 'style-src https://x.vscode-cdn.net', 'styles stay local');
+  });
+
+  it('loads the visuals before the panel script that uses them, and their styles after the theme', () => {
+    const files = [...html.matchAll(/<(?:script nonce="NONCE123" src|link rel="stylesheet" href)="[^"]*\/([^"/]+)"/g)].map((m) => m[1]);
+    assert.deepStrictEqual(files, ['panel.css', 'visuals.css', 'chart.umd.min.js', 'visuals.js', 'panel.js']);
   });
 
   it('opens up only what the TradingView heatmap widget needs: its loader script and its widget iframe', () => {
@@ -170,7 +177,7 @@ describe('buildHtml', () => {
 
   it('nonces every script and has no inline script or style', () => {
     const scripts = html.match(/<script[^>]*>/g) ?? [];
-    assert.strictEqual(scripts.length, 2);
+    assert.strictEqual(scripts.length, 3);
     for (const s of scripts) assert.ok(s.includes('nonce="NONCE123"') && s.includes('src="'));
     assert.ok(!/<style/i.test(html));
     assert.ok(!/ style=/i.test(html));

@@ -37,6 +37,13 @@ describe('package manifest', () => {
     assert.ok(!fs.existsSync(path.join(root, '.vscodeignore')), 'the files allowlist replaces .vscodeignore');
   });
 
+  it('packages exactly the scripts and stylesheets of the webview', () => {
+    const root = path.join(__dirname, '..', '..', '..');
+    const own = fs.readdirSync(path.join(root, 'media')).filter((f) => /\.(css|js)$/.test(f)).map((f) => `dist/media/${f}`);
+    const listed = pkg.files.filter((f: string) => /^dist\/media\/[^/]+$/.test(f));
+    assert.deepStrictEqual(listed.sort(), [...own, 'dist/media/chart.umd.min.js'].sort());
+  });
+
   it('packages exactly the fonts the panel stylesheet loads, with their licences', () => {
     const root = path.join(__dirname, '..', '..', '..');
     const css = fs.readFileSync(path.join(root, 'media', 'panel.css'), 'utf8');

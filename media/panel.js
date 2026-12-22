@@ -65,6 +65,7 @@
       heatmapLoaded: heatmapFrameLoaded,
       heatmapSource: heatmapMounted ? heatmapMounted.source : '',
       cspViolations: cspViolations,
+      visuals: visuals.drawn(),
     });
   }
   var app = document.getElementById('app');
@@ -105,6 +106,9 @@
     plus: ['M8 3v10', 'M3 8h10'],
     edit: ['M2.5 13.5l.7-3.1 7.6-7.6a1.2 1.2 0 0 1 1.7 0l.6.6a1.2 1.2 0 0 1 0 1.7l-7.6 7.6z', 'M9.6 4l2.4 2.4'],
     pin: ['M9.6 2.4l4 4', 'M10.3 3.1L6.6 6.4l-3 .4 5.6 5.6.4-3 3.3-3.7', 'M5.6 10.4l-3.1 3.1'],
+    up: ['M8 13V3', 'M4 7l4-4 4 4'],
+    down: ['M8 3v10', 'M4 9l4 4 4-4'],
+    close: ['M4 4l8 8', 'M12 4l-8 8'],
     trash: ['M3 4.5h10', 'M6 4.5V3h4v1.5', 'M4.4 4.5l.6 8.5h6l.6-8.5', 'M7 7v4', 'M9 7v4'],
   };
 
@@ -219,8 +223,18 @@
   var elWarnings = h('ul', { class: 'warnings' });
   var elHoldings = h('section', { class: 'sheet' });
   var elChartSection = h('section', { class: 'sheet chart-sheet' });
-  // The value chart is the first card of the board; see the board rules in panel.css before adding cards to it.
+  // The value chart is the first card of the board; visuals.js adds the cards of the user's visuals after it.
   var elBoard = h('div', { class: 'board' }, elChartSection);
+  var visuals = StonksVisuals.create({
+    h: h,
+    icon: icon,
+    board: elBoard,
+    post: function (msg) { vscode.postMessage(msg); },
+    changed: function (sparkColumn) {
+      if (sparkColumn) renderHoldings();
+      reportDiag();
+    },
+  });
   var elIndices = h('section', { class: 'sheet' });
   var elFooter = h('footer', { class: 'titleblock' });
 
@@ -239,7 +253,7 @@
   app.appendChild(elTop);
   app.appendChild(elStatus);
   app.appendChild(elWarnings);
-  app.appendChild(elBoard);
+  app.appendChild(visuals.el);
   app.appendChild(elHoldings);
   app.appendChild(elIndices);
   app.appendChild(elHeatmap);
@@ -292,6 +306,7 @@
       hide,
       refresh,
       model.extended && model.extended.available ? extendedButton() : null,
+      visuals.addButton,
       h('button', { class: 'btn', type: 'button', onclick: function () { act('add'); } }, icon('plus'), 'Add holding'),
     ];
     elTools.replaceChildren.apply(elTools, kids.filter(Boolean));
@@ -370,11 +385,15 @@
           h('button', { class: 'btn large', type: 'button', onclick: function () { act('add'); } }, icon('plus'), crypto ? 'Add your first crypto holding' : 'Add your first stock holding'),
         ),
       );
+      visuals.settle();
       return;
     }
+    // The "30 days" sparklines, when the user has them, come before the first column of numbers.
+    var sparkAt = visuals.hasSpark() ? model.columns.findIndex(function (c) { return c.align === 'right'; }) : -1;
     var headRow = h('tr');
-    model.columns.forEach(function (c) {
+    model.columns.forEach(function (c, i) {
       var isExt = c.label === 'Pre/After';
+      if (i === sparkAt) headRow.appendChild(h('th', { class: 'spark-col', scope: 'col', text: '30 days' }));
       headRow.appendChild(
         h('th', {
           class: [c.align === 'right' ? 'right' : '', isExt ? 'ext-col' : ''].join(' ').trim() || undefined,
@@ -387,11 +406,12 @@
     headRow.appendChild(h('th', { scope: 'col', 'aria-label': 'Actions' }));
 
     var tbody = h('tbody');
-    var span = model.columns.length + 1;
+    var span = model.columns.length + (sparkAt >= 0 ? 2 : 1);
     model.rows.forEach(function (r) {
       var tr = h('tr', { class: r.error ? 'has-error' : undefined });
       r.cells.forEach(function (c, i) {
         var col = model.columns[i];
+        if (i === sparkAt) tr.appendChild(h('td', { class: 'spark-col' }, visuals.sparkCell(r.id)));
         var cls = [col && col.align === 'right' ? 'right' : '', i === 0 ? 'symbol' : ''].join(' ').trim();
         tr.appendChild(h('td', { class: cls || undefined }, cell(c)));
       });
@@ -413,6 +433,7 @@
     var kids = [h('h2', { text: 'Holdings' }), h('div', { class: 'table-wrap' }, h('table', null, h('thead', null, headRow), tbody))];
     if (model.extended && model.extended.note) kids.push(h('div', { class: 'table-note', text: model.extended.note }));
     elHoldings.replaceChildren.apply(elHoldings, kids);
+    visuals.settle();
   }
 
   function renderIndices() {
@@ -476,7 +497,15 @@
   }
 
   function render() {
+    // Most of the page is built anew, but what visuals.js owns is put back as it was: give it the focus back too.
+    var focused = document.activeElement;
+    renderView();
+    if (focused !== document.activeElement && focused !== document.body && app.contains(focused)) focused.focus({ preventScroll: true });
+  }
+
+  function renderView() {
     var heat = model.view === 'heatmap';
+    visuals.render(model);
     renderTop();
     renderViews();
     renderFooter();
@@ -596,16 +625,6 @@
   /** The invested amount counts as unchanged while it varies by less than this share of itself. */
   var STEADY_BASELINE = 0.005;
 
-  /** The P/L of the last plotted point, as the extension formatted it for that point's tooltip. */
-  function lastPnl(m) {
-    var lines = m.tooltips[m.tooltips.length - 1] || [];
-    for (var i = 0; i < lines.length; i++) {
-      var found = /^P\/L: (\S+)(?: \((\S+)\))?$/.exec(lines[i]);
-      if (found) return found[2] ? { percent: found[2], amount: found[1] } : { percent: found[1], amount: '' };
-    }
-    return null;
-  }
-
   function strokePath(ctx, color, points) {
     ctx.strokeStyle = color;
     ctx.beginPath();
@@ -621,7 +640,7 @@
    * plot measuring from break-even to the last value, labelled with the P/L.
    */
   function annotationPlugin(m, baseline, style) {
-    var pnl = lastPnl(m);
+    var pnl = m.pnl;
     var percentFont = '600 12px ' + style.font;
     var amountFont = '400 11px ' + style.font;
     var room = false;

@@ -25,6 +25,8 @@ const GOOD = [
   'extension/dist/media/chart.umd.min.js',
   'extension/dist/media/panel.css',
   'extension/dist/media/panel.js',
+  'extension/dist/media/visuals.css',
+  'extension/dist/media/visuals.js',
   'extension/dist/media/fonts/ibm-plex-mono-latin-400-normal.woff2',
   'extension/dist/media/fonts/ibm-plex-mono-latin-ext-400-normal.woff2',
   'extension/dist/media/fonts/ibm-plex-mono-latin-600-normal.woff2',
@@ -76,6 +78,13 @@ describe('release checks (scripts/check-release.js)', () => {
     const r = cr.checkVsixEntries(GOOD.filter((n) => n !== 'extension/dist/extension.js' && n !== 'extension/LICENSE.txt' && n !== 'extension/media/icon.png'));
     assert.ok(!r.ok);
     assert.deepStrictEqual(r.missing.sort(), ['LICENSE', 'extension/dist/extension.js', 'extension/media/icon.png']);
+  });
+
+  it('requires the script and stylesheet of the visuals', () => {
+    const files = ['extension/dist/media/visuals.css', 'extension/dist/media/visuals.js'];
+    const r = cr.checkVsixEntries(GOOD.filter((n) => !files.includes(n)));
+    assert.ok(!r.ok);
+    assert.deepStrictEqual(r.missing.sort(), files);
   });
 
   it('requires the bundled fonts and their licences, and allows no other font file', () => {

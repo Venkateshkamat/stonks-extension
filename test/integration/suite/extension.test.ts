@@ -8,6 +8,7 @@ import { PortfolioController } from '../../../src/portfolio/controller';
 import { buildStatusBarModel } from '../../../src/statusBarModel';
 import { VsCodeSettings } from '../../../src/ui/vscodeSettings';
 import type { PortfolioSnapshot } from '../../../src/portfolio/controller';
+import { DEFAULT_VISUALS, VisualId, VISUALS } from '../../../src/panel/visuals';
 import type { StonksTestApi } from '../../../src/testApi';
 
 const EXTENSION_ID = 'venkateshkamat.stonks-watch';
@@ -309,6 +310,67 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
       assert.ok((api.panel.currentChart?.runs.length ?? 0) >= 1, 'the line is split into green/red runs');
       assert.strictEqual(d.chartRendered, true, 'the chart was not rendered (history fetch failed or chart code threw)');
       assert.deepStrictEqual(d.errors, [], 'the green/red split chart rendered without webview errors');
+    });
+
+    it('visuals: draws the default layout, then all, none and a reordered one; the layout survives reopening the panel; no CSP or script errors', async function () {
+      this.timeout(NETWORK_TIMEOUT + 60_000);
+      const diag = () => api.panel.diagnostics;
+      const drawn = (ids: readonly VisualId[]) => waitFor(`visuals drawn: ${ids.join() || '(none)'}`, () => diag().visuals?.join() === ids.join(), 20_000);
+      const healthy = () => {
+        assert.deepStrictEqual(unexpectedCspViolations(diag().cspViolations), [], `CSP violations: ${diag().cspViolations.join(' | ')}`);
+        assert.deepStrictEqual(diag().errors, [], `webview reported errors: ${diag().errors.join(' | ')}`);
+      };
+      const reopen = async () => {
+        await vscode.commands.executeCommand('workbench.action.closeAllEditors');
+        await waitFor('panel closed', () => !api.panel.isOpen);
+        await vscode.commands.executeCommand('stonks.openPortfolio');
+        await waitFor('webview ready after reopen', () => diag().ready, 20_000);
+      };
+      const setHidden = async (hidden: boolean) => {
+        const get = () => vscode.workspace.getConfiguration('stonks').get('hideAmounts');
+        if (get() !== hidden) await vscode.commands.executeCommand('stonks.toggleHideAmounts');
+        await waitFor(`hideAmounts=${hidden}`, () => get() === hidden && api.controller.snapshot.hideAmounts === hidden);
+      };
+      try {
+        assert.deepStrictEqual(api.panel.visuals, [...DEFAULT_VISUALS]);
+        await drawn(DEFAULT_VISUALS);
+        healthy();
+
+        const all = VISUALS.map((d) => d.id);
+        await api.panel.setVisuals(all);
+        await drawn(all);
+        // Time for the three-month history to arrive and every chart to be drawn from it.
+        await sleep(6_000);
+        assert.deepStrictEqual(diag().visuals, all);
+        assert.strictEqual(diag().chartRendered, true, 'the value chart is still there');
+        healthy();
+        await setHidden(true);
+        await sleep(3_000);
+        await drawn(all);
+        healthy();
+        await setHidden(false);
+
+        const reordered: VisualId[] = ['weekday', 'spark', 'map', 'donut'];
+        await api.panel.setVisuals(reordered);
+        await drawn(reordered);
+        await reopen();
+        assert.deepStrictEqual(api.panel.visuals, reordered);
+        await drawn(reordered);
+        healthy();
+
+        await api.panel.setVisuals([]);
+        await drawn([]);
+        await reopen();
+        await waitFor('the stocks view after reopening', () => diag().view === 'stocks' && diag().holdingRows === 2, 20_000);
+        assert.deepStrictEqual(api.panel.visuals, [], 'no visuals is a choice that is kept');
+        await drawn([]);
+        healthy();
+      } finally {
+        await setHidden(false);
+        await api.panel.setVisuals(DEFAULT_VISUALS); // restore the default so persisted state does not leak
+      }
+      await drawn(DEFAULT_VISUALS);
+      await waitFor('chart after reopening', () => diag().chartRendered === true, NETWORK_TIMEOUT);
     });
 
     it('pre/after-market: the header button fetches live extended-hours prices into a new column; the setting fetches them only while the panel is open on Stocks', async function () {

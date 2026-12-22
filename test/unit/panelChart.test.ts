@@ -41,6 +41,15 @@ describe('buildChartModel', () => {
     assert.ok(!json.includes('₹') && !json.includes('100000') && !json.includes('1,01'));
   });
 
+  it('gives the P/L of the last point for the dimension line, without the amount when amounts are hidden', () => {
+    assert.deepStrictEqual(buildChartModel(series(), 'k').pnl, { percent: '+10.00%', amount: '+₹9,000.00' });
+    assert.deepStrictEqual(buildChartModel(series({ hideAmounts: true }), 'k').pnl, { percent: '+10.00%' });
+    const loss = series({ baseCurrency: 'USD' });
+    loss.points = [{ date: '2026-10-14', value: 80, invested: 100, pnl: -20, pnlPercent: -20 }];
+    assert.deepStrictEqual(buildChartModel(loss, 'k').pnl, { percent: '-20.00%', amount: '-$20.00' });
+    assert.strictEqual(buildChartModel(series({ points: [] }), 'k').pnl, undefined);
+  });
+
   it('uses USD formatting for a USD base', () => {
     const m = buildChartModel(series({ baseCurrency: 'USD' }), 'k');
     assert.ok(m.tooltips[0][0].startsWith('Value: $'));

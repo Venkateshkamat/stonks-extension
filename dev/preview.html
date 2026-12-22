@@ -19,6 +19,7 @@
   look the same in both.
 
   Query params: ?variant=shown|hidden|usd|errors|loading|empty|extended|extendedHidden  &theme=dark|light  &range=1D|15D|30D  &view=stocks|crypto|heatmap  &source=SPX500|NASDAQ100|DJDJI|SENSEX|CRYPTO
+  &visuals=all|none|a list of ids such as donut,map (default: the default layout)  &drawer=open (starts with the "Add visual" drawer open)
   The Stocks | Crypto | Heatmap switcher (the heatmap loads the real TradingView widget, so it needs network), the currency toggle and the 1D | 15D | 30D selector in the page are live (the mock answers them).
   Mock data comes from dev/preview-data.js (npm run preview:data regenerates it from the real model builders).
 -->
@@ -35,6 +36,7 @@
   code { font-family: monospace; color: var(--vscode-textPreformat-foreground); background-color: var(--vscode-textPreformat-background); padding: 1px 3px; border-radius: 4px; }
 </style>
 <link rel="stylesheet" href="../dist/media/panel.css">
+<link rel="stylesheet" href="../dist/media/visuals.css">
 <style>
   #devbar {
     position: fixed; right: 12px; bottom: 12px; z-index: 10; display: flex; gap: 8px; align-items: center;
@@ -148,6 +150,14 @@
     }
   };
 
+  // The layout: the default one, or what ?visuals= asks for; then whatever the drawer posts.
+  var CATALOGUE = MOCK.shown.views.stocks.model.visuals.catalogue.map(function (d) { return d.id; });
+  var layout = MOCK.shown.views.stocks.model.visuals.layout.slice();
+  if (params.has('visuals')) {
+    var asked = params.get('visuals');
+    layout = asked === 'all' ? CATALOGUE.slice() : asked.split(',').filter(function (id, i, a) { return CATALOGUE.indexOf(id) >= 0 && a.indexOf(id) === i; });
+  }
+
   function applyTheme(name) {
     var vars = THEMES[name] || THEMES.dark;
     Object.keys(vars).forEach(function (k) { document.documentElement.style.setProperty(k, vars[k]); });
@@ -197,15 +207,21 @@
     return view === 'heatmap' ? MOCK[name].heatmap[heatmapSource] : MOCK[name].views[view].model;
   }
 
-  function sendModel(name, opts) {
-    var model = withPins(Object.assign({}, viewModel(name), { chartRange: range }));
-    if (opts && opts.loading) model.loading = true;
-    renderStatusBar();
-    deliver({ type: 'state', model: model });
+  /** The model with the chosen layout and its items, like the extension: none in the Heatmap view and in an empty view. */
+  function stateModel(name, over) {
+    var model = viewModel(name);
+    var items = view === 'heatmap' ? {} : MOCK[name].views[view].visuals;
+    var visuals = Object.assign({}, model.visuals, { layout: layout.slice(), items: layout.map(function (id) { return items[id]; }).filter(Boolean) });
+    return withPins(Object.assign({}, model, { chartRange: range, visuals: visuals }, over));
   }
 
-  function sendState(name, opts) {
-    sendModel(name, opts);
+  function sendModel(name) {
+    renderStatusBar();
+    deliver({ type: 'state', model: stateModel(name) });
+  }
+
+  function sendState(name) {
+    sendModel(name);
     sendChart(name);
   }
 
@@ -231,7 +247,17 @@
       postMessage: function (msg) {
         log(JSON.stringify(msg));
         console.log('[webview -> extension]', msg);
-        if (msg.type === 'ready') setTimeout(function () { sendState(current); }, 0);
+        if (msg.type === 'ready') setTimeout(function () {
+          sendState(current);
+          if (params.get('drawer') === 'open') {
+            var add = document.querySelector('.toolbar [aria-expanded="false"]');
+            if (add) add.click();
+          }
+        }, 0);
+        else if (msg.type === 'setVisuals') {
+          // The real extension answers a moment later; a new card shows its loading state until then.
+          setTimeout(function () { layout = msg.visuals; sendModel(current); }, 150);
+        }
         else if (msg.type === 'togglePin') {
           var i = pins().indexOf(msg.key);
           if (i >= 0) pinnedKeys.splice(i, 1);
@@ -251,13 +277,13 @@
         else if (msg.type === 'fetchExtendedHours') {
           // The real extension fetches the prices; the mock shows the spinner, then the "extended" variant's column.
           var cur = current;
-          deliver({ type: 'state', model: withPins(Object.assign({}, viewModel(cur), { chartRange: range, extended: Object.assign({}, viewModel(cur).extended, { fetching: true }) })) });
+          deliver({ type: 'state', model: stateModel(cur, { extended: Object.assign({}, viewModel(cur).extended, { fetching: true }) }) });
           setTimeout(function () { setVariant('extended'); }, 800);
         }
         else if (msg.type === 'action' && msg.action === 'refresh') {
           var name = current;
-          deliver({ type: 'state', model: withPins(Object.assign({}, viewModel(name), { chartRange: range, loading: true })) });
-          setTimeout(function () { if (current === name) deliver({ type: 'state', model: withPins(Object.assign({}, viewModel(name), { chartRange: range })) }); }, 800);
+          deliver({ type: 'state', model: stateModel(name, { loading: true }) });
+          setTimeout(function () { if (current === name) deliver({ type: 'state', model: stateModel(name) }); }, 800);
         }
       },
       getState: function () { return undefined; },
@@ -274,6 +300,7 @@
 })();
 </script>
 <script src="../dist/media/chart.umd.min.js"></script>
+<script src="../dist/media/visuals.js"></script>
 <script src="../dist/media/panel.js"></script>
 </body>
 </html>

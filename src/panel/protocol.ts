@@ -131,7 +131,9 @@ export interface HtmlOptions {
   cspSource: string;
   nonce: string;
   styleUri: string;
+  visualsStyleUri: string;
   chartUri: string;
+  visualsUri: string;
   scriptUri: string;
 }
 
@@ -157,10 +159,12 @@ export function buildHtml(o: HtmlOptions): string {
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stonks Portfolio</title>
 <link rel="stylesheet" href="${o.styleUri}">
+<link rel="stylesheet" href="${o.visualsStyleUri}">
 </head>
 <body>
 <div id="app"></div>
 <script nonce="${o.nonce}" src="${o.chartUri}"></script>
+<script nonce="${o.nonce}" src="${o.visualsUri}"></script>
 <script nonce="${o.nonce}" src="${o.scriptUri}"></script>
 </body>
 </html>`;

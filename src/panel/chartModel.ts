@@ -37,6 +37,8 @@ export interface ChartModel {
   /** The line split at every break-even crossing, so the webview can colour it green above the baseline and red below. */
   runs: ChartRun[];
   axis: { kind: 'money' | 'percent'; symbol?: string; locale?: string };
+  /** P/L at the last point, formatted, for the dimension line beside the plot. No amount when amounts are hidden. */
+  pnl?: { percent: string; amount?: string };
   /** Shown instead of the chart when there is nothing to plot. */
   message?: string;
   errors: string[];
@@ -115,6 +117,8 @@ export function buildChartModel(series: HistorySeries, key: string, opts: ChartM
   );
   base.baseline = pts.map((p) => (hide ? 0 : p.invested));
   base.runs = chartRuns(base.values, base.baseline);
+  const end = pts[pts.length - 1];
+  base.pnl = { percent: formatPercent(end.pnlPercent), ...(hide ? {} : { amount: formatSignedMoney(end.pnl, cur) }) };
   const first = base.values[0];
   const last = base.values[base.values.length - 1];
   const delta = Math.round((last - first) * 100) / 100;

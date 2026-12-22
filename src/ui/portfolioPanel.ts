@@ -185,7 +185,9 @@ export class PortfolioPanel implements vscode.Disposable {
       cspSource: webview.cspSource,
       nonce: makeNonce(),
       styleUri: uri('panel.css'),
+      visualsStyleUri: uri('visuals.css'),
       chartUri: uri('chart.umd.min.js'),
+      visualsUri: uri('visuals.js'),
       scriptUri: uri('panel.js'),
     });
 

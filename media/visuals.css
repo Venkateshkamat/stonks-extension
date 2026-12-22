@@ -1,0 +1,505 @@
+/*
+ * The visuals of the Stonks panel: cards on the board, sparklines and the "Add visual" drawer (drawn by visuals.js).
+ * Loaded after panel.css, which holds the theme (colours, fonts) and the board and sheet rules this builds on.
+ */
+
+/* ---- cards ---- */
+.viz-body {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  /* one height for loading, message and chart alike, so nothing jumps; same as BODY_HEIGHT in visuals.js */
+  min-height: 280px;
+}
+.viz-msg {
+  padding: 16px;
+  color: var(--sub);
+  text-align: center;
+}
+.viz-plot {
+  display: block;
+  flex: none;
+}
+.viz-chart > .viz-plot {
+  margin: 0 auto;
+}
+.viz-plot:focus {
+  outline: none;
+}
+.viz-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* text in the charts: t11..t13 is the size */
+.viz-plot text {
+  font-family: var(--font-mono);
+  font-weight: 400;
+}
+.viz-plot .t11 {
+  font-size: 11px;
+}
+.viz-plot .t12 {
+  font-size: 12px;
+}
+.viz-plot .t13 {
+  font-size: 13px;
+}
+.viz-plot .sub {
+  fill: var(--sub);
+}
+.viz-plot .ink,
+.viz-plot .strong {
+  fill: var(--ink);
+}
+.viz-plot .strong {
+  font-weight: 600;
+}
+.viz-plot .figure {
+  fill: var(--ink);
+  font-family: var(--font-head);
+  font-weight: 600;
+}
+.viz-plot .tile-text {
+  fill: var(--heat-text);
+}
+
+/* lines and marks */
+.viz-plot .rule {
+  stroke: var(--rule);
+}
+.viz-plot .grid {
+  stroke: var(--hair);
+}
+.viz-plot .cross {
+  stroke: var(--ink);
+  pointer-events: none;
+}
+.viz-plot .empty-day {
+  fill: none;
+  stroke: var(--hair);
+}
+.viz-plot .hit {
+  fill: transparent;
+}
+.viz-plot .slice,
+.viz-plot .layer {
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+.viz-plot .layer {
+  stroke-width: 1.5;
+}
+.viz-plot .bar.gain {
+  fill: var(--gain);
+}
+.viz-plot .bar.loss {
+  fill: var(--loss);
+}
+.viz-plot .bar.neutral {
+  fill: var(--sub);
+}
+.viz-plot .mark.on .bar,
+.viz-plot .mark.on .tile {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.viz-plot .mark.on .slice {
+  filter: brightness(1.18);
+}
+.viz-plot .spark-line {
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linejoin: round;
+}
+.viz-plot .spark-line.gain {
+  stroke: var(--gain);
+}
+.viz-plot .spark-line.loss {
+  stroke: var(--loss);
+}
+.viz-plot .s0 {
+  fill: var(--c0);
+}
+.viz-plot .s1 {
+  fill: var(--c1);
+}
+.viz-plot .s2 {
+  fill: var(--c2);
+}
+.viz-plot .s3 {
+  fill: var(--c3);
+}
+.viz-plot .s4 {
+  fill: var(--c4);
+}
+.viz-plot .s5 {
+  fill: var(--c5);
+}
+.viz-plot .other {
+  fill: var(--other);
+}
+
+/* colour keys in legends and tooltips */
+.key {
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.key.s0 {
+  background: var(--c0);
+}
+.key.s1 {
+  background: var(--c1);
+}
+.key.s2 {
+  background: var(--c2);
+}
+.key.s3 {
+  background: var(--c3);
+}
+.key.s4 {
+  background: var(--c4);
+}
+.key.s5 {
+  background: var(--c5);
+}
+.key.other {
+  background: var(--other);
+}
+
+/* ---- pies and legends ---- */
+.viz-pie {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.viz-pie.beside {
+  flex-direction: row;
+  justify-content: center;
+  gap: 24px;
+}
+.viz-legend {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.viz-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 20px;
+  line-height: 20px;
+}
+.viz-legend .name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viz-legend .market:not(:empty) {
+  margin-left: -4px;
+  font-weight: 600;
+}
+.viz-legend .market:empty {
+  display: none;
+}
+.viz-legend .share {
+  margin-left: auto;
+  color: var(--sub);
+}
+.viz-legend li.on {
+  background: var(--hair);
+}
+.viz-pie.beside .viz-legend {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+.viz-pie.beside .viz-legend li {
+  height: 26px;
+}
+.viz-legend.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+  width: 100%;
+}
+.viz-chart > .viz-legend {
+  margin-top: 10px;
+}
+.viz-notes {
+  margin-top: 12px;
+  color: var(--sub);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.viz-notes div:first-child {
+  color: var(--ink);
+}
+
+/* ---- key figures ---- */
+.viz-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 16px;
+  margin: 0;
+}
+.viz-stats.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  row-gap: 42px;
+}
+.viz-stats dt {
+  color: var(--sub);
+  font-size: 14px;
+}
+.viz-stats dd {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viz-stats .value {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.viz-stats .note {
+  color: var(--sub);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+/* ---- sparklines in the holdings table ---- */
+td.spark-col {
+  padding-block: 4px;
+}
+.viz-spark {
+  margin: 0;
+}
+
+/* ---- tooltip ---- */
+.viz-tip {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  width: max-content;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  background: var(--ground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.tip-head {
+  font-weight: 600;
+}
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tip-row .name {
+  flex: 1;
+  color: var(--sub);
+}
+
+/* ---- the drawer, beside the board or above it ---- */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.drawer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--ink);
+  background: var(--ground);
+}
+.drawer:focus {
+  outline: none;
+}
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.drawer-head h2 {
+  font-size: 22px;
+}
+.drawer-count {
+  margin: -8px 0 0;
+  color: var(--sub);
+  font-size: 15px;
+}
+.drawer-list {
+  /* above the board: a part of the list, so that the board is not pushed down by all of it */
+  max-height: max(260px, 45vh);
+  overflow-y: auto;
+  border-bottom: 1px solid var(--hair);
+  /* A lit edge where there is more to scroll to, also when the list happens to end on a whole row. Made like the one of
+     .table-wrap in panel.css: covers in the ground colour scroll with the list and hide the shades at its ends. */
+  background:
+    linear-gradient(var(--ground) 24px, transparent) top / 100% 30px no-repeat local,
+    linear-gradient(0deg, var(--ground) 24px, transparent) bottom / 100% 30px no-repeat local,
+    linear-gradient(var(--rule) 2px, var(--edge-cue) 2px, transparent) top / 100% 24px no-repeat scroll,
+    linear-gradient(0deg, var(--rule) 2px, var(--edge-cue) 2px, transparent) bottom / 100% 24px no-repeat scroll;
+}
+.drawer-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 7px 4px 7px 0;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  background: transparent;
+  text-align: left;
+}
+.drawer-item:hover {
+  background: var(--hover);
+}
+.drawer-item:focus-visible {
+  outline-offset: -2px;
+}
+.drawer-text {
+  flex: 1;
+  min-width: 0;
+}
+.drawer-name,
+.drawer-hint {
+  display: block;
+}
+.drawer-name {
+  font-size: 16px;
+  font-weight: 600;
+}
+.drawer-hint {
+  color: var(--sub);
+  font-size: 14px;
+}
+.drawer-state {
+  flex: none;
+  min-width: 66px;
+  padding: 5px 8px;
+  border: 1px solid var(--rule);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.3;
+  text-align: center;
+}
+.drawer-item[aria-pressed='true'] .drawer-state {
+  border-color: var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+}
+.drawer-reset {
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  font-size: 15px;
+  font-weight: 600;
+}
+.drawer-reset:hover {
+  background: var(--hair);
+}
+.viz-tools {
+  display: flex;
+  gap: 6px;
+}
+.viz-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--rule);
+  background: transparent;
+}
+.viz-tool:hover {
+  background: var(--hair);
+}
+.viz-tool[aria-disabled='true'] {
+  border-color: var(--hair);
+  color: var(--rule);
+  background: transparent;
+  cursor: default;
+}
+.board-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 60px 20px;
+  border: 1px dashed var(--rule);
+  background: var(--ground);
+  font-size: 18px;
+  text-align: center;
+}
+
+/* Beside the board there is room for one column of cards at first, then for two; the value chart takes a row of its own. */
+@container panel (min-width: 880px) {
+  .workspace.with-drawer {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+  .workspace.with-drawer .drawer {
+    position: sticky;
+    top: 12px;
+    order: 1;
+    max-height: calc(100vh - 24px);
+  }
+  .workspace.with-drawer .drawer-list {
+    flex: 0 1 auto;
+    max-height: none;
+  }
+  .workspace.with-drawer .board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace.with-drawer .board > .sheet:nth-child(n) {
+    grid-column: 1 / -1;
+  }
+}
+@container panel (min-width: 1040px) {
+  .workspace.with-drawer .board {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .workspace.with-drawer .board > .sheet:nth-child(n + 2):not(:nth-child(even):last-child) {
+    grid-column: auto;
+  }
+}
+@media (max-width: 640px) {
+  .workspace {
+    gap: 16px;
+  }
+  .drawer {
+    padding: 14px 12px;
+  }
+}
