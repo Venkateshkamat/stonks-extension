@@ -195,15 +195,17 @@
 
   // ---------- skeleton ----------
 
-  var elTop = h('div', { class: 'topbar' });
+  // Header: title, view tabs and the toolbar (empty in the Heatmap view).
   var elViews = h('div', { class: 'view-switch' });
+  var elTools = h('div', { class: 'toolbar' });
+  var elTop = h('header', { class: 'topbar' }, h('h1', { text: 'Stonks' }), elViews, elTools);
   var heatmapMounted = null; // { key, source } of the widget currently mounted
   var heatmapFrameLoaded = false;
   var elHeatmapControls = h('div', { class: 'heatmap-controls' });
   var elHeatmapBox = h('div', { class: 'heatmap-box' });
   var elHeatmap = h(
     'section',
-    { class: 'heatmap hidden' },
+    { class: 'heatmap sheet hidden' },
     elHeatmapControls,
     elHeatmapBox,
     h(
@@ -213,11 +215,14 @@
       ' · live data, may be delayed',
     ),
   );
-  var elStatus = h('div');
+  var elStatus = h('div', { class: 'totals' });
   var elWarnings = h('ul', { class: 'warnings' });
-  var elHoldings = h('section');
-  var elChartSection = h('section');
-  var elIndices = h('section');
+  var elHoldings = h('section', { class: 'sheet' });
+  var elChartSection = h('section', { class: 'sheet chart-sheet' });
+  // The value chart is the first card of the board; see the board rules in panel.css before adding cards to it.
+  var elBoard = h('div', { class: 'board' }, elChartSection);
+  var elIndices = h('section', { class: 'sheet' });
+  var elFooter = h('footer', { class: 'titleblock' });
 
   var RANGE_WORDS = { '1D': '1-day', '15D': '15-day', '30D': '30-day' };
   var chartTitle = h('h2', { text: '30-day chart' });
@@ -232,35 +237,51 @@
   elChartSection.appendChild(chartErrors);
 
   app.appendChild(elTop);
-  app.appendChild(elViews);
   app.appendChild(elStatus);
   app.appendChild(elWarnings);
+  app.appendChild(elBoard);
   app.appendChild(elHoldings);
-  app.appendChild(elChartSection);
   app.appendChild(elIndices);
   app.appendChild(elHeatmap);
+  app.appendChild(elFooter);
 
   // ---------- rendering ----------
 
-  function renderTop() {
-    var meta = h('div', { class: 'meta' });
-    var heat = model.view === 'heatmap';
-    var parts = heat ? ['Market heatmaps'] : ['Base currency ' + model.baseCurrency];
-    if (!heat) {
-      if (model.loading) parts.push('Refreshing...');
-      else if (model.updated) parts.push('Updated ' + model.updated);
-      if (model.dataSource) parts.push('Data: ' + model.dataSource);
-      if (model.fx) parts.push(model.fx);
+  /** The title block bottom right: where the figures come from and when they were last updated. */
+  function renderFooter() {
+    var parts = [];
+    if (model.view === 'heatmap') {
+      parts.push(['View', 'Market heatmaps']);
+    } else {
+      if (model.dataSource) parts.push(['Data', model.dataSource]);
+      if (model.loading) parts.push(['Status', 'Refreshing...']);
+      else if (model.updated) parts.push(['Updated', model.updated]);
+      if (model.fx) parts.push(['Rate', model.fx]);
+      parts.push(['Base', model.baseCurrency]);
     }
-    parts.forEach(function (p, i) {
-      if (i > 0) meta.appendChild(h('span', { class: 'sep', text: '·' }));
-      meta.appendChild(document.createTextNode(p));
-    });
+    elFooter.replaceChildren.apply(
+      elFooter,
+      parts.map(function (p) {
+        return h('div', { class: 'tb-cell' }, h('div', { class: 'tb-key', text: p[0] }), h('div', { class: 'tb-value', text: p[1] }));
+      }),
+    );
+  }
 
+  function renderTop() {
+    if (model.view === 'heatmap') {
+      elTools.replaceChildren();
+      return;
+    }
     var hideLabel = model.hideAmounts ? 'Show amounts' : 'Hide amounts';
-    var toolbar = h(
-      'div',
-      { class: 'toolbar' },
+    var refresh = h(
+      'button',
+      { class: 'icon-btn labelled' + (model.loading ? ' spin' : ''), type: 'button', title: 'Refresh', 'aria-label': 'Refresh', onclick: function () { act('refresh'); } },
+      icon('refresh'),
+      'Refresh',
+    );
+    var hide = iconButton(model.hideAmounts ? 'eye' : 'eye-off', hideLabel, function () { act('toggleHide'); }, model.hideAmounts ? 'on' : '');
+    hide.setAttribute('aria-pressed', model.hideAmounts ? 'true' : 'false');
+    var kids = [
       segmented(
         'Base currency',
         [{ value: 'INR', label: 'INR', title: 'Show totals in Indian rupees' }, { value: 'USD', label: 'USD', title: 'Show totals in US dollars' }],
@@ -268,14 +289,12 @@
         function (c) { vscode.postMessage({ type: 'setCurrency', currency: c }); },
         'currency-toggle',
       ),
-      iconButton(model.hideAmounts ? 'eye' : 'eye-off', hideLabel, function () { act('toggleHide'); }, model.hideAmounts ? 'on' : ''),
-      iconButton('refresh', 'Refresh', function () { act('refresh'); }, model.loading ? 'spin' : ''),
+      hide,
+      refresh,
       model.extended && model.extended.available ? extendedButton() : null,
       h('button', { class: 'btn', type: 'button', onclick: function () { act('add'); } }, icon('plus'), 'Add holding'),
-    );
-    toolbar.querySelector('.icon-btn').setAttribute('aria-pressed', model.hideAmounts ? 'true' : 'false');
-
-    elTop.replaceChildren.apply(elTop, [h('div', null, h('h1', { text: 'Stonks' }), meta)].concat(heat ? [] : [toolbar]));
+    ];
+    elTools.replaceChildren.apply(elTools, kids.filter(Boolean));
   }
 
   var VIEW_OPTIONS = [
@@ -290,12 +309,27 @@
     );
   }
 
+  /**
+   * Width of a header figure in ems of the heading font, rounded up a little per character: panel.css sizes the figures
+   * and picks the number of columns with it, so that none has to wrap.
+   */
+  function figureEms(text) {
+    var ems = 0;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      ems += ch === ',' || ch === '.' ? 0.28 : ch === '%' ? 0.9 : 0.56;
+    }
+    return ems;
+  }
+
   function renderStatus() {
     var kids = [];
     if (model.empty) {
       // no summary on the empty state
     } else if (model.cards.length > 0) {
       var cards = h('div', { class: 'cards' });
+      var ems = Math.max.apply(null, model.cards.map(function (c) { return figureEms(c.main.text); }));
+      cards.style.setProperty('--figure-ems', ems.toFixed(2));
       model.cards.forEach(function (c) {
         cards.appendChild(
           h(
@@ -445,6 +479,7 @@
     var heat = model.view === 'heatmap';
     renderTop();
     renderViews();
+    renderFooter();
     // The Heatmap view hides every portfolio section (and drops the chart, which is then not needed).
     [elStatus, elWarnings, elHoldings, elChartSection, elIndices].forEach(function (el) { el.classList.toggle('hidden', heat); });
     elHeatmap.classList.toggle('hidden', !heat);
@@ -466,11 +501,6 @@
     crypto: 'https://s3.tradingview.com/external-embedding/embed-widget-crypto-coins-heatmap.js',
   };
 
-  function themeName() {
-    var c = document.body.classList;
-    return c.contains('vscode-light') || c.contains('vscode-high-contrast-light') ? 'light' : 'dark';
-  }
-
   function unmountHeatmap() {
     if (!heatmapMounted && elHeatmapBox.childNodes.length === 0) return;
     elHeatmapBox.replaceChildren();
@@ -482,11 +512,10 @@
   /**
    * Creates the TradingView widget: a container div, the widget div, and the loader <script> whose text content is
    * the JSON config (that is how the loader reads it). Done only when the Heatmap view is shown and when the source
-   * or theme changes; periodic state updates leave the widget alone.
+   * changes; periodic state updates leave the widget alone. The panel's theme is fixed and dark, so the widget is too.
    */
   function mountHeatmap(hm) {
-    var theme = themeName();
-    var key = hm.widget + '|' + hm.source + '|' + theme;
+    var key = hm.widget + '|' + hm.source;
     if (heatmapMounted && heatmapMounted.key === key) return;
     elHeatmapBox.replaceChildren();
     heatmapFrameLoaded = false;
@@ -494,7 +523,7 @@
 
     var config = {};
     Object.keys(hm.config).forEach(function (k) { config[k] = hm.config[k]; });
-    config.colorTheme = theme;
+    config.colorTheme = 'dark';
 
     var container = h('div', { class: 'tradingview-widget-container' }, h('div', { class: 'tradingview-widget-container__widget' }));
     var script = document.createElement('script');
@@ -536,6 +565,7 @@
 
   // ---------- chart ----------
 
+  /** A theme colour or font from panel.css. */
   function cssVar(name, fallback) {
     var v = getComputedStyle(document.documentElement).getPropertyValue(name);
     v = v ? v.trim() : '';
@@ -556,6 +586,162 @@
     } catch (e) {
       return color;
     }
+  }
+
+  /** The dimension line needs this much chart, in CSS pixels; a narrower or shorter chart keeps the room for the plot. */
+  var DIMENSION_MIN_WIDTH = 440;
+  var DIMENSION_MIN_HEIGHT = 180;
+  /** Gap between break-even and the last value below which the arrowheads would run into each other. */
+  var ARROWS_MIN_GAP = 18;
+  /** The invested amount counts as unchanged while it varies by less than this share of itself. */
+  var STEADY_BASELINE = 0.005;
+
+  /** The P/L of the last plotted point, as the extension formatted it for that point's tooltip. */
+  function lastPnl(m) {
+    var lines = m.tooltips[m.tooltips.length - 1] || [];
+    for (var i = 0; i < lines.length; i++) {
+      var found = /^P\/L: (\S+)(?: \((\S+)\))?$/.exec(lines[i]);
+      if (found) return found[2] ? { percent: found[2], amount: found[1] } : { percent: found[1], amount: '' };
+    }
+    return null;
+  }
+
+  function strokePath(ctx, color, points) {
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    points.forEach(function (p, i) {
+      if (i === 0) ctx.moveTo(p[0], p[1]);
+      else ctx.lineTo(p[0], p[1]);
+    });
+    ctx.stroke();
+  }
+
+  /**
+   * Chart.js plugin drawing the blueprint annotations: a name for the break-even line, and a dimension line right of the
+   * plot measuring from break-even to the last value, labelled with the P/L.
+   */
+  function annotationPlugin(m, baseline, style) {
+    var pnl = lastPnl(m);
+    var percentFont = '600 12px ' + style.font;
+    var amountFont = '400 11px ' + style.font;
+    var room = false;
+
+    function breakEvenName() {
+      if (m.axis.kind === 'percent') return 'Break-even';
+      // The amount invested moves for two reasons. On 1D a portfolio with both rupee and dollar holdings drifts a little
+      // with the exchange rate: the latest amount still names the line. When something was bought inside the range the
+      // line has a step, no single figure is right, and it is named without one.
+      var latest = baseline[baseline.length - 1];
+      var spread = Math.max.apply(null, baseline) - Math.min.apply(null, baseline);
+      var steady = spread === 0 || spread < Math.abs(latest) * STEADY_BASELINE;
+      return steady ? 'Invested ' + style.money(latest) : 'Invested';
+    }
+
+    var name = breakEvenName();
+
+    /** Labels the break-even line at its left end, on the side the plotted line leaves free. */
+    function drawBreakEvenName(c) {
+      var ctx = c.ctx;
+      var area = c.chartArea;
+      var x = c.scales.x;
+      var y = c.scales.y;
+      ctx.font = amountFont;
+      var width = ctx.measureText(name).width;
+      if (width + 12 > area.right - area.left) return;
+      var yBase = y.getPixelForValue(baseline[0]);
+      var free = { above: true, below: true };
+      // Walk the line under the label a few pixels at a time: it can cross the label between two data points.
+      var n = m.values.length;
+      var step = n > 1 ? (x.getPixelForValue(n - 1) - x.getPixelForValue(0)) / (n - 1) : 0;
+      for (var at = 0; step > 0 && at <= width + 12 && at / step <= n - 1; at += 4) {
+        var i = Math.min(n - 2, Math.floor(at / step));
+        var from = y.getPixelForValue(m.values[i]);
+        var py = from + (y.getPixelForValue(m.values[i + 1]) - from) * (at / step - i);
+        if (py > yBase - 20 && py < yBase - 2) free.above = false;
+        if (py < yBase + 22 && py > yBase + 2) free.below = false;
+      }
+      var below = yBase + 16;
+      var above = yBase - 7;
+      var baselineY = free.below && below <= area.bottom - 2 ? below : free.above && above >= area.top + 10 ? above : null;
+      if (baselineY === null) return;
+      ctx.fillStyle = style.sub;
+      ctx.textAlign = 'left';
+      ctx.fillText(name, area.left + 6, baselineY);
+    }
+
+    function drawDimension(c) {
+      var ctx = c.ctx;
+      var area = c.chartArea;
+      var y = c.scales.y;
+      var last = m.values.length - 1;
+      var yValue = y.getPixelForValue(m.values[last]);
+      var yBase = y.getPixelForValue(baseline[last]);
+      var at = area.right + 18;
+      ctx.lineWidth = 1;
+      strokePath(ctx, style.sub, [[area.right + 7, yValue], [area.right + 24, yValue]]);
+      strokePath(ctx, style.sub, [[area.right, yBase], [area.right + 24, yBase]]);
+      strokePath(ctx, style.ink, [[at, yValue], [at, yBase]]);
+      if (Math.abs(yBase - yValue) >= ARROWS_MIN_GAP) {
+        var into = yValue < yBase ? 8 : -8;
+        strokePath(ctx, style.ink, [[at - 4, yValue + into], [at, yValue], [at + 4, yValue + into]]);
+        strokePath(ctx, style.ink, [[at - 4, yBase - into], [at, yBase], [at + 4, yBase - into]]);
+      }
+      var middle = Math.min(area.bottom - 16, Math.max(area.top + 14, (yValue + yBase) / 2));
+      ctx.textAlign = 'left';
+      ctx.fillStyle = style.ink;
+      ctx.font = percentFont;
+      ctx.fillText(pnl.percent, area.right + 28, pnl.amount ? middle - 2 : middle + 4);
+      if (pnl.amount) {
+        ctx.fillStyle = style.sub;
+        ctx.font = amountFont;
+        ctx.fillText(pnl.amount, area.right + 28, middle + 14);
+      }
+    }
+
+    return {
+      id: 'stonksAnnotations',
+      // Runs on every layout (also after a resize): reserve the space right of the plot only while there is enough.
+      beforeLayout: function (c) {
+        room = !!pnl && m.values.length > 1 && c.width >= DIMENSION_MIN_WIDTH && c.height >= DIMENSION_MIN_HEIGHT;
+        var right = 6;
+        if (room) {
+          c.ctx.save();
+          c.ctx.font = percentFont;
+          var width = c.ctx.measureText(pnl.percent).width;
+          c.ctx.font = amountFont;
+          if (pnl.amount) width = Math.max(width, c.ctx.measureText(pnl.amount).width);
+          c.ctx.restore();
+          right = Math.ceil(width) + 32;
+        }
+        c.options.layout.padding.right = right;
+      },
+      afterDatasetsDraw: function (c) {
+        c.ctx.save();
+        c.ctx.textBaseline = 'alphabetic';
+        drawBreakEvenName(c);
+        if (room) drawDimension(c);
+        c.ctx.restore();
+      },
+    };
+  }
+
+  var chartFontsRequested = false;
+
+  /**
+   * The canvas does not repaint when a web font arrives, and Chart.js keeps the label widths it measured with the
+   * fallback font, so build the chart anew when the chart's fonts are ready. Asked for once per page: a chart built
+   * later is either replaced by that same rebuild or already has the fonts.
+   */
+  function rebuildWhenFontsLoad(font) {
+    if (chartFontsRequested || !document.fonts || !document.fonts.load) return;
+    chartFontsRequested = true;
+    // The sample text decides which subset files load: the rupee sign is in latin-ext.
+    var needed = [['400 11px ' + font, '\u20b90'], ['600 12px ' + font, '0']];
+    if (needed.every(function (f) { return document.fonts.check(f[0], f[1]); })) return;
+    Promise.all(needed.map(function (f) { return document.fonts.load(f[0], f[1]); })).then(
+      function () { if (chart) renderChart(); },
+      function () { /* the fallback font stays */ },
+    );
   }
 
   function destroyChart() {
@@ -615,30 +801,39 @@
 
     // The line and its fill are green where the plot is at or above its break-even line (0% in percent mode, the amount
     // invested in value mode) and red below it, so a chart that ends lower than it began is still green where it was in profit.
-    var gainColor = cssVar('--gain', '#3fb950');
-    var lossColor = cssVar('--loss', '#f85149');
-    var textColor = cssVar('--vscode-descriptionForeground', cssVar('--vscode-foreground', '#999'));
-    var gridColor = withAlpha(cssVar('--vscode-foreground', '#888'), 0.12);
-    var tipBg = cssVar('--vscode-editorHoverWidget-background', '#252526');
-    var tipFg = cssVar('--vscode-editorHoverWidget-foreground', cssVar('--vscode-foreground', '#ccc'));
-    var tipBorder = cssVar('--vscode-editorHoverWidget-border', cssVar('--vscode-panel-border', '#454545'));
+    var gainColor = cssVar('--gain', '#5bd6a0');
+    var lossColor = cssVar('--loss', '#ff8f7d');
+    var inkColor = cssVar('--ink', '#eaf2ff');
+    var textColor = cssVar('--sub', '#a3bbdc');
+    var gridColor = cssVar('--hair', '#1d3d66');
+    var ruleColor = cssVar('--rule', '#4a6c9b');
+    var groundColor = cssVar('--ground', '#0b2648');
+    var font = cssVar('--font-mono', 'monospace');
 
     var fmtCompact;
+    var locale = m.axis.locale || 'en-US';
     if (m.axis.kind === 'money') {
       try {
-        fmtCompact = new Intl.NumberFormat(m.axis.locale || 'en-US', { notation: 'compact', maximumFractionDigits: 2 });
+        fmtCompact = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 });
       } catch (e) {
-        fmtCompact = new Intl.NumberFormat('en-US');
+        locale = 'en-US';
+        fmtCompact = new Intl.NumberFormat(locale);
       }
     }
     function tick(v) {
       if (m.axis.kind === 'percent') return (v > 0 ? '+' : '') + Number(v.toFixed(2)) + '%';
       return (m.axis.symbol || '') + fmtCompact.format(v);
     }
+    /** An amount short enough for a label: no decimals from 1,000 up, two below, three significant digits under 1. */
+    function money(v) {
+      var size = Math.abs(v);
+      var digits = size >= 999.995 ? 0 : size >= 1 || size === 0 ? 2 : Math.min(10, 2 - Math.floor(Math.log10(size)));
+      var fmt = new Intl.NumberFormat(locale, { minimumFractionDigits: Math.min(2, digits), maximumFractionDigits: digits });
+      return (m.axis.symbol || '') + fmt.format(v);
+    }
 
     var baseline = m.baseline && m.baseline.length === m.values.length ? m.baseline : m.values.map(function () { return 0; });
     var runs = m.runs && m.runs.length > 0 ? m.runs : [{ from: 0, to: Math.max(0, m.values.length - 1), gain: true }];
-    var baselineColor = withAlpha(cssVar('--vscode-foreground', '#888'), 0.45);
 
     /**
      * A horizontal gradient with a hard stop at every crossing of the baseline. Scriptable, so it is rebuilt on each
@@ -664,9 +859,15 @@
       var i = context.dataIndex;
       return m.values[i] >= baseline[i] ? gainColor : lossColor;
     }
+    /** A dot marks the last value (and both points of a chart too short to read as a line). */
+    function pointRadius(context) {
+      if (m.values.length <= 2) return 3.5;
+      return context.dataIndex === m.values.length - 1 ? 4.5 : 0;
+    }
 
     chart = new Chart(chartCanvas, {
       type: 'line',
+      plugins: [annotationPlugin(m, baseline, { font: font, ink: inkColor, sub: textColor, money: money })],
       data: {
         labels: m.labels,
         datasets: [
@@ -678,17 +879,20 @@
             fill: { target: 1, above: withAlpha(gainColor, 0.22), below: withAlpha(lossColor, 0.22) },
             borderWidth: 2,
             tension: 0.25,
-            pointRadius: m.values.length <= 2 ? 3 : 0,
-            pointHoverRadius: 4,
+            pointRadius: pointRadius,
+            pointHoverRadius: 5,
             pointBackgroundColor: pointColor,
-            pointBorderColor: pointColor,
+            pointBorderColor: groundColor,
+            pointBorderWidth: 2,
+            pointHoverBorderColor: inkColor,
+            pointHoverBackgroundColor: pointColor,
           },
           {
-            // Break-even: 0% in percent mode, the invested amount in value mode. Drawn faint and dashed, left out of tooltips.
+            // Break-even: 0% in percent mode, the invested amount in value mode. Drawn dashed, left out of tooltips.
             data: baseline,
-            borderColor: baselineColor,
-            borderWidth: 1,
-            borderDash: [4, 4],
+            borderColor: textColor,
+            borderWidth: 1.5,
+            borderDash: [6, 4],
             fill: false,
             tension: 0,
             pointRadius: 0,
@@ -701,14 +905,18 @@
         maintainAspectRatio: false,
         animation: false,
         interaction: { mode: 'index', intersect: false },
+        layout: { padding: { top: 6, right: 6 } },
         plugins: {
           legend: { display: false },
           tooltip: {
-            backgroundColor: tipBg,
-            titleColor: tipFg,
-            bodyColor: tipFg,
-            borderColor: tipBorder,
+            backgroundColor: groundColor,
+            titleColor: inkColor,
+            bodyColor: inkColor,
+            borderColor: ruleColor,
             borderWidth: 1,
+            cornerRadius: 0,
+            titleFont: { family: font, size: 12, weight: '600' },
+            bodyFont: { family: font, size: 12 },
             displayColors: false,
             // The break-even dataset is only a reference line; the index-mode tooltip would otherwise list it too.
             filter: function (item) { return item.datasetIndex === 0; },
@@ -719,11 +927,12 @@
           },
         },
         scales: {
-          x: { grid: { display: false }, ticks: { color: textColor, maxTicksLimit: 8, maxRotation: 0 }, border: { color: gridColor } },
-          y: { grid: { color: gridColor }, border: { display: false }, ticks: { color: textColor, callback: tick, maxTicksLimit: 6 } },
+          x: { grid: { display: false }, ticks: { color: textColor, font: { family: font, size: 11 }, maxTicksLimit: 8, maxRotation: 0, autoSkipPadding: 13 }, border: { display: false } },
+          y: { grid: { color: gridColor }, border: { display: false }, ticks: { color: textColor, font: { family: font, size: 11 }, callback: tick, maxTicksLimit: 6 } },
         },
       },
     });
+    rebuildWhenFontsLoad(font);
   }
 
   // ---------- wiring ----------
@@ -741,12 +950,6 @@
       reportDiag();
     }
   });
-
-  // Re-apply theme colours to the chart when VS Code switches themes (it swaps classes on <body>).
-  new MutationObserver(function () {
-    if (chart && chartModel) renderChart();
-    if (model && model.view === 'heatmap' && model.heatmap) mountHeatmap(model.heatmap); // re-theme the widget
-  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   vscode.postMessage({ type: 'ready' });
   reportDiag();

@@ -14,10 +14,26 @@
   The strip at the bottom mocks the status bar: the main item (stocks | crypto) and the pinned tickers; the pin
   buttons in the panel add / remove them.
 
+  The panel's theme is fixed. The theme picker switches everything VS Code would (the --vscode-* variables, the body class
+  and, through the #vscode-defaults stylesheet below, the default styles it injects into every webview): the panel must
+  look the same in both.
+
   Query params: ?variant=shown|hidden|usd|errors|loading|empty|extended|extendedHidden  &theme=dark|light  &range=1D|15D|30D  &view=stocks|crypto|heatmap  &source=SPX500|NASDAQ100|DJDJI|SENSEX|CRYPTO
   The Stocks | Crypto | Heatmap switcher (the heatmap loads the real TradingView widget, so it needs network), the currency toggle and the 1D | 15D | 30D selector in the page are live (the mock answers them).
   Mock data comes from dev/preview-data.js (npm run preview:data regenerates it from the real model builders).
 -->
+<!-- What VS Code injects ahead of a webview's own styles (abridged). -->
+<style id="vscode-defaults">
+  html { scrollbar-color: var(--vscode-scrollbarSlider-background) var(--vscode-editor-background); }
+  body {
+    background-color: transparent; color: var(--vscode-editor-foreground); font-family: var(--vscode-font-family);
+    font-weight: var(--vscode-font-weight); font-size: var(--vscode-font-size); margin: 0; padding: 0 20px;
+  }
+  a, a code { color: var(--vscode-textLink-foreground); }
+  a:hover, a:hover > code { color: var(--vscode-textLink-activeForeground); }
+  a:focus, input:focus, select:focus, textarea:focus { outline: 1px solid -webkit-focus-ring-color; outline-offset: -1px; }
+  code { font-family: monospace; color: var(--vscode-textPreformat-foreground); background-color: var(--vscode-textPreformat-background); padding: 1px 3px; border-radius: 4px; }
+</style>
 <link rel="stylesheet" href="../dist/media/panel.css">
 <style>
   #devbar {
@@ -91,7 +107,12 @@
       '--vscode-textLink-foreground': '#3794ff',
       '--vscode-editorHoverWidget-background': '#252526',
       '--vscode-editorHoverWidget-foreground': '#cccccc',
-      '--vscode-editorHoverWidget-border': '#454545'
+      '--vscode-editorHoverWidget-border': '#454545',
+      '--vscode-editor-foreground': '#cccccc',
+      '--vscode-textLink-activeForeground': '#3794ff',
+      '--vscode-textPreformat-foreground': '#d7ba7d',
+      '--vscode-textPreformat-background': '#3c3c3c',
+      '--vscode-scrollbarSlider-background': 'rgba(121, 121, 121, 0.4)'
     },
     light: {
       '--vscode-font-family': '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
@@ -118,14 +139,19 @@
       '--vscode-textLink-foreground': '#006ab1',
       '--vscode-editorHoverWidget-background': '#f3f3f3',
       '--vscode-editorHoverWidget-foreground': '#3b3b3b',
-      '--vscode-editorHoverWidget-border': '#c8c8c8'
+      '--vscode-editorHoverWidget-border': '#c8c8c8',
+      '--vscode-editor-foreground': '#3b3b3b',
+      '--vscode-textLink-activeForeground': '#005fb8',
+      '--vscode-textPreformat-foreground': '#a31515',
+      '--vscode-textPreformat-background': '#e8e8e8',
+      '--vscode-scrollbarSlider-background': 'rgba(100, 100, 100, 0.4)'
     }
   };
 
   function applyTheme(name) {
     var vars = THEMES[name] || THEMES.dark;
     Object.keys(vars).forEach(function (k) { document.documentElement.style.setProperty(k, vars[k]); });
-    document.body.className = name === 'light' ? 'vscode-light' : 'vscode-dark'; // like VS Code: the webview re-themes its chart
+    document.body.className = name === 'light' ? 'vscode-light' : 'vscode-dark'; // like VS Code; the panel ignores it
     document.getElementById('theme').value = name;
   }
 

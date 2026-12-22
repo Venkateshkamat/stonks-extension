@@ -39,12 +39,30 @@ const ALLOWED_VSIX_ENTRIES = [
   /^extension\/licen[sc]e(\.txt|\.md)?$/i,
   /^extension\/media\/icon\.png$/,
   /^extension\/dist\/extension\.js$/,
-  /^extension\/dist\/media\/(chart\.umd\.min\.js|panel\.css|panel\.js)$/
+  /^extension\/dist\/media\/(chart\.umd\.min\.js|panel\.css|panel\.js)$/,
+  /^extension\/dist\/media\/fonts\/ibm-plex-mono-(latin|latin-ext)-(400|600)-normal\.woff2$/,
+  /^extension\/dist\/media\/fonts\/ibm-plex-sans-condensed-((latin|latin-ext)-(500|600)|latin-700)-normal\.woff2$/,
+  /^extension\/dist\/media\/fonts\/LICENSE-IBM-Plex-(Mono|Sans-Condensed)\.txt$/
 ];
 
 /** Names that are rejected even if a pattern above were ever widened: sources, tests, tooling, secrets, source maps. */
 const FORBIDDEN_NAMES =
   /(^|\/)(src|test|dev|scripts|out|node_modules|\.vscode|\.vscode-test|\.claude|\.github)\/|(^|\/)(CLAUDE\.md|\.env[^/]*|\.gitignore|tsconfig\.json|esbuild\.js)$|\.(pem|key|map|ts)$/i;
+
+/** The bundled webview fonts and their licences (copied by esbuild.js). */
+const FONT_ENTRIES = [
+  'ibm-plex-mono-latin-400-normal.woff2',
+  'ibm-plex-mono-latin-ext-400-normal.woff2',
+  'ibm-plex-mono-latin-600-normal.woff2',
+  'ibm-plex-mono-latin-ext-600-normal.woff2',
+  'ibm-plex-sans-condensed-latin-500-normal.woff2',
+  'ibm-plex-sans-condensed-latin-ext-500-normal.woff2',
+  'ibm-plex-sans-condensed-latin-600-normal.woff2',
+  'ibm-plex-sans-condensed-latin-ext-600-normal.woff2',
+  'ibm-plex-sans-condensed-latin-700-normal.woff2',
+  'LICENSE-IBM-Plex-Mono.txt',
+  'LICENSE-IBM-Plex-Sans-Condensed.txt'
+].map((f) => `extension/dist/media/fonts/${f}`);
 
 /** Files the extension cannot work without, and the docs the stores show. */
 const REQUIRED_VSIX_ENTRIES = [
@@ -53,6 +71,7 @@ const REQUIRED_VSIX_ENTRIES = [
   'extension/dist/media/chart.umd.min.js',
   'extension/dist/media/panel.css',
   'extension/dist/media/panel.js',
+  ...FONT_ENTRIES,
   'extension/media/icon.png'
 ];
 const REQUIRED_DOCS = [

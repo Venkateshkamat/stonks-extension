@@ -25,6 +25,17 @@ const GOOD = [
   'extension/dist/media/chart.umd.min.js',
   'extension/dist/media/panel.css',
   'extension/dist/media/panel.js',
+  'extension/dist/media/fonts/ibm-plex-mono-latin-400-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-mono-latin-ext-400-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-mono-latin-600-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-mono-latin-ext-600-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-sans-condensed-latin-500-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-sans-condensed-latin-ext-500-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-sans-condensed-latin-600-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-sans-condensed-latin-ext-600-normal.woff2',
+  'extension/dist/media/fonts/ibm-plex-sans-condensed-latin-700-normal.woff2',
+  'extension/dist/media/fonts/LICENSE-IBM-Plex-Mono.txt',
+  'extension/dist/media/fonts/LICENSE-IBM-Plex-Sans-Condensed.txt',
 ];
 
 describe('release checks (scripts/check-release.js)', () => {
@@ -65,6 +76,17 @@ describe('release checks (scripts/check-release.js)', () => {
     const r = cr.checkVsixEntries(GOOD.filter((n) => n !== 'extension/dist/extension.js' && n !== 'extension/LICENSE.txt' && n !== 'extension/media/icon.png'));
     assert.ok(!r.ok);
     assert.deepStrictEqual(r.missing.sort(), ['LICENSE', 'extension/dist/extension.js', 'extension/media/icon.png']);
+  });
+
+  it('requires the bundled fonts and their licences, and allows no other font file', () => {
+    const font = 'extension/dist/media/fonts/ibm-plex-mono-latin-ext-400-normal.woff2';
+    const licence = 'extension/dist/media/fonts/LICENSE-IBM-Plex-Sans-Condensed.txt';
+    const without = cr.checkVsixEntries(GOOD.filter((n) => n !== font && n !== licence));
+    assert.ok(!without.ok);
+    assert.deepStrictEqual(without.missing.sort(), [licence, font]);
+    for (const bad of ['extension/dist/media/fonts/ibm-plex-mono-cyrillic-400-normal.woff2', 'extension/dist/media/fonts/ibm-plex-mono-latin-400-normal.woff']) {
+      assert.deepStrictEqual(cr.checkVsixEntries([...GOOD, bad]).unexpected, [bad]);
+    }
   });
 
   it('reads the file names of a zip', () => {

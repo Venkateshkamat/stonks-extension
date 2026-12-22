@@ -1,30 +1,222 @@
+/*
+ * Stonks panel: the "Blueprint" theme.
+ *
+ * The theme is fixed. The panel looks the same in light, dark and high-contrast editor themes, so nothing here reads a
+ * --vscode-* colour or font, and the default styles VS Code injects into every webview (body colours and padding, links,
+ * code, scrollbars, focus outlines) are overridden.
+ *
+ * Building blocks for panel content:
+ *   .board    the grid under the totals. Its direct children are .sheet elements: the value chart (.chart-sheet) first,
+ *             then one per card. Wide: the chart takes 3/5 with the first card beside it, further cards sit two across.
+ *             Narrow: one column. The chart spans the full width when no card follows it. Remove a card you do not want
+ *             rather than hiding it, so the remaining cards close up.
+ *   .sheet    a bordered card with corner marks, laid out as a column (16px-ish gaps): an h2, then the content.
+ *   .section-head  a title row inside a sheet with a control on the right.
+ *   .toolbar .icon-btn.labelled  an outlined header button;  .toolbar .btn  the accent (primary) button.
+ * Colours and fonts for anything drawn from script are the custom properties below.
+ */
+
+/* ---- fonts (bundled: esbuild.js copies these files to dist/media/fonts; the licences are beside them) ---- */
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  /* latin-ext holds the rupee sign (U+20B9) */
+  font-family: 'IBM Plex Mono';
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/ibm-plex-mono-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Condensed';
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-condensed-latin-500-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Condensed';
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-condensed-latin-ext-500-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-condensed-latin-600-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Condensed';
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-condensed-latin-ext-600-normal.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  /* the "Stonks" wordmark only, so latin is enough */
+  font-family: 'IBM Plex Sans Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('fonts/ibm-plex-sans-condensed-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---- the theme ---- */
 :root {
-  --gain: var(--vscode-charts-green, var(--vscode-testing-iconPassed, #3fb950));
-  --loss: var(--vscode-charts-red, var(--vscode-testing-iconFailed, #f85149));
-  --accent: var(--vscode-charts-blue, var(--vscode-textLink-foreground, #3794ff));
-  --warn: var(--vscode-editorWarning-foreground, var(--vscode-charts-yellow, #cca700));
-  --muted: var(--vscode-descriptionForeground, #8b949e);
-  --border: var(--vscode-panel-border, var(--vscode-editorWidget-border, rgba(128, 128, 128, 0.35)));
-  --card-bg: var(--vscode-editorWidget-background, var(--vscode-sideBar-background, transparent));
+  color-scheme: dark !important;
+
+  /* paper */
+  --ground: #0b2648;
+  --grid-minor: #0f2c51;
+  --grid-major: #15365f;
+  /* ink */
+  --ink: #eaf2ff;
+  --sub: #a3bbdc;
+  --hair: #1d3d66;
+  --rule: #4a6c9b;
+  /* over the ground this is #12335c; see-through, so the edge cue of a scrolling table shows on a hovered row too */
+  --hover: rgba(75, 156, 255, 0.11);
+  --gain: #5bd6a0;
+  --loss: #ff8f7d;
+  --edge-cue: #2c4b76;
+  --accent: #ffd36b;
+  --accent-hover: #ffe099;
+  --on-accent: #0b2648;
+  --warn: #ffd36b;
+  /* series colours, and the merged "Other" */
+  --c0: #338ced;
+  --c1: #e76624;
+  --c2: #00a888;
+  --c3: #d28e05;
+  --c4: #e24d8b;
+  --c5: #9887ef;
+  --other: #6f86a8;
+  /* heat scale (holdings map, calendar) */
+  --heat-mid: #35506f;
+  --heat-up: #177a4e;
+  --heat-down: #b4432f;
+  --heat-text: #ffffff;
+  /* type */
+  --font-head: 'IBM Plex Sans Condensed', 'Arial Narrow', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
 }
 
 * {
   box-sizing: border-box;
 }
 
-body {
+html {
+  background-color: var(--ground);
+  scrollbar-color: var(--rule) var(--ground);
+}
+html body {
   margin: 0;
-  padding: 16px 24px 32px;
-  color: var(--vscode-foreground);
-  background: var(--vscode-editor-background);
-  font-family: var(--vscode-font-family, system-ui, sans-serif);
-  font-size: var(--vscode-font-size, 13px);
+  padding: 28px;
+  min-height: 100vh;
+  color: var(--ink);
+  background-color: var(--ground);
+  background-image: linear-gradient(var(--grid-major) 1px, transparent 1px), linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px), linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   line-height: 1.4;
 }
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: var(--ground);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--rule);
+}
+::selection {
+  color: #ffffff;
+  background: var(--rule);
+}
+#app a {
+  color: var(--ink);
+  text-decoration: underline;
+}
+#app a:hover {
+  color: var(--accent);
+}
+#app code,
+#app kbd {
+  font-family: var(--font-mono);
+  color: var(--ink);
+  background: var(--hair);
+  border-radius: 0;
+}
 
+/* the drawing sheet: a thin ink frame around everything */
 #app {
-  max-width: 1100px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 1200px;
   margin: 0 auto;
+  padding: 26px;
+  border: 1px solid var(--ink);
+  container: panel / inline-size;
+}
+#app > * {
+  min-width: 0;
+}
+#app > div:empty,
+.warnings:empty,
+.toolbar:empty,
+.chart-errors:empty {
+  display: none;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--font-head);
+}
+h1 {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+h2 {
+  font-size: 19px;
+  font-weight: 600;
+}
+h3 {
+  margin-bottom: 4px;
+  color: var(--sub);
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .gain {
@@ -34,131 +226,151 @@ body {
   color: var(--loss);
 }
 .muted {
-  color: var(--muted);
+  color: var(--sub);
+}
+.hidden {
+  display: none !important;
 }
 
-/* ---- top bar ---- */
+/* ---- header: title, view tabs, toolbar ---- */
 .topbar {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-h1 {
-  margin: 0;
-  font-size: 1.6em;
-  font-weight: 600;
-}
-.meta {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 0.92em;
-}
-.meta .sep {
-  margin: 0 6px;
-  opacity: 0.6;
+  align-items: center;
+  gap: 16px 24px;
 }
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
 }
 
-/* ---- view switcher (Stocks | Crypto) ---- */
-.view-switch {
-  margin: -4px 0 8px;
-}
-.view-toggle .seg-btn {
-  min-width: 84px;
-  padding: 5px 16px;
-  font-size: 1em;
-}
-
-/* ---- segmented control ---- */
-.seg {
-  display: inline-flex;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  overflow: hidden;
-}
-.seg-btn {
-  min-width: 40px;
-  padding: 3px 10px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.92em;
-}
-.seg-btn + .seg-btn {
-  border-left: 1px solid var(--border);
-}
-.seg-btn:hover {
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
-}
-.seg-btn.on {
-  color: var(--vscode-button-foreground, #fff);
-  background: var(--vscode-button-background, #0e639c);
-}
-.currency-toggle {
-  margin-right: 4px;
-}
-
+/* ---- buttons and segmented controls ---- */
 button {
   font: inherit;
   color: inherit;
   cursor: pointer;
+  border-radius: 0;
 }
-button:focus-visible {
-  outline: 1px solid var(--vscode-focusBorder, var(--accent));
-  outline-offset: 1px;
+button:focus-visible,
+#app a:focus,
+#app a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
+  /* neighbours share one border: every segment is pulled 1px up and left, and this makes up for it at the edges, so
+     wrapped rows line up */
+  padding: 1px 0 0 1px;
+}
+.seg-btn {
+  min-width: 40px;
+  margin: -1px 0 0 -1px;
+  padding: 6px 10px;
+  border: 1px solid var(--rule);
+  background: var(--ground);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+.seg-btn:hover {
+  background: var(--hair);
+}
+.seg-btn.on {
+  position: relative;
+  color: var(--ground);
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.seg-btn:focus-visible {
+  /* the whole focus ring above the neighbours, the selected one included */
+  position: relative;
+  z-index: 1;
+}
+.view-toggle .seg-btn,
+.currency-toggle .seg-btn {
+  height: 36px;
+  padding: 0 14px;
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 600;
+}
+.view-toggle .seg-btn {
+  min-width: 72px;
+}
+.view-toggle .seg-btn.on {
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid transparent;
-  border-radius: 2px;
-  color: var(--vscode-button-foreground, #fff);
-  background: var(--vscode-button-background, #0e639c);
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  color: var(--on-accent);
+  background: var(--accent);
+  font-family: var(--font-head);
+  font-weight: 600;
 }
 .btn:hover {
-  background: var(--vscode-button-hoverBackground, #1177bb);
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 .btn.large {
-  padding: 6px 16px;
+  height: auto;
+  min-height: 42px;
+  padding: 8px 18px;
 }
 .icon-btn {
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 28px;
   height: 28px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 4px;
   background: transparent;
-  color: var(--vscode-icon-foreground, var(--vscode-foreground));
 }
 .icon-btn:hover {
-  background: var(--vscode-toolbar-hoverBackground, rgba(128, 128, 128, 0.2));
+  background: var(--hair);
 }
-.icon-btn.on {
-  background: var(--vscode-toolbar-activeBackground, rgba(128, 128, 128, 0.3));
+.toolbar .icon-btn {
+  width: 36px;
+  height: 36px;
+  border-color: var(--rule);
+  background: var(--ground);
 }
-.icon-btn.labelled {
+.toolbar .icon-btn:hover {
+  background: var(--hair);
+}
+.toolbar .icon-btn.on {
+  color: var(--ground);
+  border-color: var(--ink);
+  background: var(--ink);
+}
+.toolbar .icon-btn.labelled {
   width: auto;
   gap: 6px;
-  padding: 0 8px;
-  font-size: 0.92em;
+  padding: 0 14px;
+  font-family: var(--font-head);
+  font-weight: 600;
 }
 .icon-btn.danger:hover {
   color: var(--loss);
 }
 svg.icon {
+  flex: none;
   width: 16px;
   height: 16px;
   fill: none;
@@ -176,82 +388,161 @@ svg.icon {
   }
 }
 
-/* ---- summary cards ---- */
+/* ---- totals: one joined strip ---- */
+/*
+ * A figure never wraps or overflows. --figure-ems is the width of the longest one (set by panel.js), so every card can
+ * size its figure to the cell and all of them come out the same. When that would make them smaller than the floor, the
+ * strip takes fewer columns: four (wide panels only), two, one. Never three, so no card is left beside an empty cell.
+ * The clamp() below is that switch: the difference times 9999 is far below its minimum while the figures fit, and far
+ * above its maximum once they do not. The 1px in the shares is the grid gap.
+ */
 .cards {
+  --card-pad: 20px;
+  --figure-max: 28px;
+  --cell-min: calc(var(--figure-ems, 8) * 17px + 2 * var(--card-pad));
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 12px;
-  margin-bottom: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(50% - 1px, (var(--cell-min) - 50% + 1px) * 9999, 100%), 1fr));
+  gap: 1px;
+  border: 1px solid var(--rule);
+  background: var(--ground);
 }
 .card {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--card-bg);
+  container-type: inline-size;
+  min-width: 0;
+  padding: 14px var(--card-pad);
+  /* overlapping outlines draw the dividers, however the cells wrap */
+  box-shadow: 0 0 0 1px var(--rule);
+  overflow-wrap: anywhere;
 }
 .card .label {
-  color: var(--muted);
-  font-size: 0.85em;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--sub);
+  font-size: 15px;
 }
 .card .main {
-  margin-top: 4px;
-  font-size: 1.5em;
+  font-size: min(var(--figure-max), 100cqi / var(--figure-ems, 8));
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  white-space: nowrap;
 }
 .card .sub {
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+@container panel (min-width: 880px) {
+  .cards {
+    --cell-min: calc(var(--figure-ems, 8) * 20px + 2 * var(--card-pad));
+    grid-template-columns: repeat(auto-fit, minmax(clamp(25% - 1px, (var(--cell-min) - 25% + 1px) * 9999, 50% - 1px), 1fr));
+  }
+}
+.totals > .status-msg {
+  padding: 14px 20px;
+  border: 1px solid var(--rule);
+  background: var(--ground);
 }
 .status-msg {
-  padding: 12px 0;
-  color: var(--muted);
+  color: var(--sub);
 }
 
 .warnings {
-  margin: 8px 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--warn);
+  background: var(--ground);
   list-style: none;
   color: var(--warn);
-  font-size: 0.92em;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .warnings li::before {
   content: '\26A0\00A0';
 }
 
-/* ---- sections ---- */
-section {
-  margin-top: 28px;
+/* ---- board and sheets ---- */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
 }
-h2 {
-  margin: 0 0 10px;
-  font-size: 1.05em;
-  font-weight: 600;
+.board:not(:has(> :not(.hidden))) {
+  display: none;
 }
-h3 {
-  margin: 0 0 6px;
-  font-size: 0.9em;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+@container panel (min-width: 880px) {
+  .board {
+    grid-template-columns: repeat(10, minmax(0, 1fr));
+  }
+  .board > * {
+    grid-column: span 5;
+  }
+  .board > .chart-sheet {
+    grid-column: span 6;
+  }
+  .board > .chart-sheet + .sheet {
+    grid-column: span 4;
+  }
+  .board > .chart-sheet:not(:has(~ .sheet:not(.hidden))) {
+    grid-column: 1 / -1;
+  }
+  /* a card left alone on the last row takes all of it */
+  .board > .sheet:nth-child(n + 3):nth-child(odd):last-child {
+    grid-column: 1 / -1;
+  }
+}
+.sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 20px 20px;
+  border: 1px solid var(--rule);
+  background: var(--ground);
+}
+/* corner marks: an 11px angle of ink on each corner, over the border */
+.sheet::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  background-image: linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)),
+    linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
+  background-repeat: no-repeat;
+  background-size: 11px 2px, 2px 11px, 11px 2px, 2px 11px, 11px 2px, 2px 11px, 11px 2px, 2px 11px;
+  background-position: left top, left top, right top, right top, left bottom, left bottom, right bottom, right bottom;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.section-head h2 {
+  min-width: 0;
 }
 
 /* ---- tables ---- */
 .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  /* A lit edge on the side that has more to scroll to. The two shades stay at the edges of the box; the two covers above
+     them, in the ground colour, scroll with the table and hide a shade once its end of the table is reached. The shades
+     stop short of the bottom, where rounding could let a line of them show below the covers. */
+  background:
+    linear-gradient(90deg, var(--ground) 20px, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(270deg, var(--ground) 20px, transparent) right / 24px 100% no-repeat local,
+    linear-gradient(90deg, var(--rule) 2px, var(--edge-cue) 2px, transparent) left top / 20px calc(100% - 2px) no-repeat scroll,
+    linear-gradient(270deg, var(--rule) 2px, var(--edge-cue) 2px, transparent) right top / 20px calc(100% - 2px) no-repeat scroll;
 }
 table {
   width: 100%;
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  font-size: 13px;
 }
 th,
 td {
-  padding: 7px 12px;
+  padding: 8px 9px;
   white-space: nowrap;
   text-align: left;
 }
@@ -260,13 +551,12 @@ td.right {
   text-align: right;
 }
 th {
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 0.85em;
-  border-bottom: 1px solid var(--border);
+  color: var(--sub);
+  font-weight: 400;
+  border-bottom: 1px solid var(--rule);
 }
 tbody tr + tr td {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--hair);
 }
 tbody tr.has-error td {
   border-bottom: none;
@@ -275,11 +565,13 @@ tbody tr.error-row td {
   border-top: none;
   padding-top: 0;
   color: var(--warn);
-  font-size: 0.9em;
+  font-size: 12px;
   white-space: normal;
+  /* a long message wraps in the table's width instead of asking for a wider table */
+  max-width: 0;
 }
 tbody tr:hover td {
-  background: var(--vscode-list-hoverBackground, rgba(128, 128, 128, 0.1));
+  background: var(--hover);
 }
 td.symbol {
   font-weight: 600;
@@ -290,30 +582,27 @@ td.symbol {
   gap: 6px;
 }
 .cell-multi .tag {
-  color: var(--muted);
-  font-size: 0.78em;
-  font-weight: 600;
+  color: var(--sub);
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.03em;
 }
 .cell-multi .cell-detail {
-  font-size: 0.92em;
+  font-size: 12px;
 }
 .table-note {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 0.88em;
+  color: var(--sub);
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
 td.actions {
   width: 1%;
-  padding: 3px 8px;
+  padding: 3px 4px;
   text-align: right;
 }
 td.actions .icon-btn {
-  opacity: 0.55;
+  color: var(--sub);
 }
 td.actions .icon-btn.on {
-  opacity: 1;
   color: var(--accent);
 }
 .icon-btn.pin-btn.on svg.icon {
@@ -321,31 +610,30 @@ td.actions .icon-btn.on {
 }
 tr:hover td.actions .icon-btn,
 td.actions .icon-btn:focus-visible {
-  opacity: 1;
+  color: var(--ink);
+}
+tr:hover td.actions .icon-btn.on,
+td.actions .icon-btn.on:focus-visible {
+  color: var(--accent);
+}
+tr:hover td.actions .icon-btn.danger:hover {
+  color: var(--loss);
+}
+td.actions .icon-btn:focus-visible {
+  outline-offset: -2px;
 }
 
-/* ---- chart ---- */
-.section-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-.section-head h2 {
-  min-width: 0;
-}
-.range-toggle {
-  margin-bottom: 8px;
-}
+/* ---- value chart ---- */
 .chart-box {
   position: relative;
-  height: 280px;
-  padding: 10px 12px 6px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--card-bg);
+  flex: 1 0 280px;
+  min-width: 0;
 }
 .chart-box canvas {
+  /* out of flow, so the box (not the canvas Chart.js sizes from it) decides the height */
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
 }
 .chart-msg {
@@ -356,25 +644,31 @@ td.actions .icon-btn:focus-visible {
   justify-content: center;
   padding: 16px;
   text-align: center;
-  color: var(--muted);
+  color: var(--sub);
 }
 .chart-errors {
-  margin-top: 6px;
   color: var(--warn);
-  font-size: 0.9em;
-}
-.hidden {
-  display: none !important;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
 /* ---- indices ---- */
 .index-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
 }
-.index-groups .table-wrap {
-  margin-top: 0;
+/* Side by side, in equal shares where possible, as soon as every table fits at its own width; stacked before that. */
+@container panel (min-width: 720px) {
+  .index-groups {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .index-groups > div {
+    flex: 1 1 0;
+    min-width: max-content;
+  }
 }
 
 /* ---- empty state ---- */
@@ -383,38 +677,42 @@ td.actions .icon-btn:focus-visible {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 48px 16px;
-  border: 1px dashed var(--border);
-  border-radius: 6px;
+  padding: 32px 0;
   text-align: center;
 }
 .empty .title {
-  font-size: 1.2em;
+  font-size: 19px;
   font-weight: 600;
 }
 .empty .hint {
   margin-bottom: 8px;
-  color: var(--muted);
+  color: var(--sub);
 }
 
 /* ---- heatmap view (TradingView widget) ---- */
-.heatmap {
-  margin-top: 0;
+/* This view fills the window: the map takes the height the rest leaves, with a floor for short panels. */
+body:has(> #app > .heatmap:not(.hidden)) {
+  display: flex;
+  flex-direction: column;
 }
-.heatmap-controls {
-  margin-bottom: 10px;
+#app:has(> .heatmap:not(.hidden)) {
+  flex: 1 0 auto;
+  width: 100%;
+}
+.heatmap {
+  flex: 1 0 auto;
 }
 .heatmap-box {
   position: relative;
-  /* fill the rest of the viewport below the header, with a floor for short panels */
-  height: calc(100vh - 220px);
-  min-height: 480px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  flex: 1 0 480px;
+  border: 1px solid var(--rule);
   overflow: hidden;
-  background: var(--card-bg);
 }
-.heatmap-box .tradingview-widget-container,
+.heatmap-box .tradingview-widget-container {
+  /* out of flow: a percentage height needs a parent with a set height, and the box has only its share of the window */
+  position: absolute;
+  inset: 0;
+}
 .heatmap-box .tradingview-widget-container__widget {
   height: 100%;
 }
@@ -424,13 +722,65 @@ td.actions .icon-btn:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
   text-align: center;
 }
 .heatmap-note {
-  margin-top: 8px;
-  color: var(--muted);
-  font-size: 0.9em;
+  color: var(--sub);
+  font-family: var(--font-mono);
+  font-size: 12px;
 }
-.heatmap-note a {
-  color: var(--vscode-textLink-foreground, var(--accent));
+
+/* ---- title block (bottom right): data source, last update, FX rate, base currency ---- */
+.titleblock {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: flex-end;
+  gap: 1px;
+  max-width: 100%;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.tb-cell {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 14px;
+  background: var(--ground);
+  overflow-wrap: anywhere;
+}
+.tb-key {
+  color: var(--sub);
+}
+
+/* ---- narrow editor columns ---- */
+@media (max-width: 640px) {
+  html body {
+    padding: 10px;
+  }
+  #app {
+    gap: 16px;
+    padding: 12px;
+  }
+  .topbar {
+    gap: 12px;
+  }
+  .toolbar {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+  .sheet {
+    padding: 14px 12px 16px;
+  }
+  .board {
+    gap: 16px;
+  }
+  .cards {
+    --card-pad: 12px;
+    --figure-max: clamp(17px, 5.6vw, 22px);
+  }
+  .card {
+    padding-block: 10px;
+  }
 }

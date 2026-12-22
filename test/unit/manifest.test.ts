@@ -37,6 +37,23 @@ describe('package manifest', () => {
     assert.ok(!fs.existsSync(path.join(root, '.vscodeignore')), 'the files allowlist replaces .vscodeignore');
   });
 
+  it('packages exactly the fonts the panel stylesheet loads, with their licences', () => {
+    const root = path.join(__dirname, '..', '..', '..');
+    const css = fs.readFileSync(path.join(root, 'media', 'panel.css'), 'utf8');
+    const loaded = [...css.matchAll(/url\('fonts\/([^']+)'\)/g)].map((m) => `dist/media/fonts/${m[1]}`).sort();
+    const listed: string[] = pkg.files.filter((f: string) => f.startsWith('dist/media/fonts/'));
+    assert.ok(loaded.length > 0);
+    assert.deepStrictEqual(listed.filter((f) => f.endsWith('.woff2')).sort(), loaded);
+    assert.deepStrictEqual(listed.filter((f) => !f.endsWith('.woff2')).sort(), [
+      'dist/media/fonts/LICENSE-IBM-Plex-Mono.txt',
+      'dist/media/fonts/LICENSE-IBM-Plex-Sans-Condensed.txt',
+    ]);
+    // The rupee sign (U+20B9) is in the latin-ext subset, so every text weight that shows money needs it.
+    for (const face of ['mono-latin-ext-400', 'mono-latin-ext-600', 'sans-condensed-latin-ext-500', 'sans-condensed-latin-ext-600']) {
+      assert.ok(loaded.includes(`dist/media/fonts/ibm-plex-${face}-normal.woff2`), face);
+    }
+  });
+
   it('contributes all stonks commands under the Stonks category', () => {
     const ids = pkg.contributes.commands.map((c: { command: string }) => c.command).sort();
     assert.deepStrictEqual(ids, [
