@@ -2,6 +2,21 @@
 
 All notable changes to Stonks Watch are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Visuals.** The panel's new **Add visual** button lets you add, remove and reorder 11 visuals: allocation donut, market pie, profit and loss bars, profit pie, holdings map, key figures, daily profit columns, mix over time, a day-by-day calendar, weekday pattern, and sparklines in the holdings table. The donut, profit and loss bars, key figures and sparklines are on to begin with. Your choice is saved and shared by the Stocks and Crypto views. With **Hide amounts** on, they show percentages only.
+- **Profit and loss marker** on the value chart, measuring from break-even to the latest value.
+
+### Changed
+
+- **New look.** The panel has a blueprint design that is the same in every editor theme, with its own bundled fonts (IBM Plex). The heatmaps are always dark to match.
+
+### Performance
+
+- **Only the visuals you add are fetched and computed,** and only while the panel is visible. Pies, bars and the holdings map use the quotes already loaded; the others share the price history, normally one request per holding, reused for an hour. The three months for the calendar and the weekday pattern are requested apart from the month the 15D and 30D chart and status bar use. With no visuals added, the panel makes the same requests as before.
+
 ## [1.2.0] - 2026-12-02
 
 ### Added

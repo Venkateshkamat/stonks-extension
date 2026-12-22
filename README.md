@@ -7,13 +7,14 @@
 
 > Your Indian, US and crypto portfolio in the status bar, one click from a full panel.
 
-![The portfolio panel: totals, holdings with profit and loss, a 30-day chart, index levels and pinned tickers in the status bar](media/screenshot-stocks.png)
+![The portfolio panel: totals, a 30-day chart, an allocation donut, profit and loss bars, key figures, holdings with sparklines and index levels](media/screenshot-stocks.png)
 
 ## What it does
 
 - Shows your profit/loss in the status bar: `Stocks +4.21% | Crypto -1.30%`. Choose today's, 15-day, 30-day or total change.
 - Pin any holding, index or coin next to it: `AAPL $231.40 +0.67%`.
 - Click it for the panel: **Stocks**, **Crypto** and **Heatmap** views, 1D / 15D / 30D charts, INR / USD totals.
+- Add the visuals you want to the panel: pies, profit and loss bars, a holdings map, key figures and more (see [Visuals](#visuals)).
 - Supports NSE, BSE, US stocks and crypto. Type the bare symbol (`RELIANCE`, `AAPL`, `BTC`).
 - US pre-market and after-hours prices in the panel, on demand or automatically (see `stonks.extendedHours`).
 - **Hide amounts** shows percentages only, handy for screen sharing.
@@ -28,6 +29,34 @@ Run **Stonks: Add Holding** from the command palette, pick a market, and enter t
 
 All commands are under **Stonks** in the command palette: add, edit or remove holdings, pin or unpin tickers, set base currency, set refresh interval, set the status bar P/L duration, toggle hide amounts, refresh, and set or clear the Finnhub key.
 
+## Visuals
+
+Press **Add visual** in the panel to add, remove or reorder them. Your choice is saved on your computer and used in both the Stocks and Crypto views.
+
+![The Add visuals list open beside the panel](media/screenshot-visuals.png)
+
+| Visual | Shows | Price history it needs |
+| --- | --- | --- |
+| Allocation donut (on by default) | Share of your money in each holding | None |
+| Market pie | Split across NSE, BSE and US, or your coins | None |
+| Profit and loss bars (on by default) | Which holdings made or lost you money | None |
+| Profit pie | Which holdings your gains came from | None |
+| Holdings map | Size is value, colour is the change today | None |
+| Key figures (on by default) | Best and worst day, days up, deepest dip, largest holding, holdings in profit | One month |
+| Daily profit columns | What you gained or lost each day | One month |
+| Mix over time | What your total was made of each day | One month |
+| Day by day | Good and bad days over three months | Three months |
+| Weekday pattern | Your average change on each day of the week | Three months |
+| Row sparklines (on by default) | A 30-day line in every holdings row | One month |
+
+Only the visuals you have added are fetched and computed, and only while the panel is visible. Those that need price history normally make one Yahoo request per holding, reused for an hour. A month of prices is shared with the 15D and 30D chart and status bar figures; the three months for the day by day calendar and the weekday pattern are a request of their own. A request that fails is tried again while the panel is visible, after 5 minutes at first and later once an hour, or at once when you press Refresh. With no visuals added there are no extra requests.
+
+How the daily figures are worked out:
+
+- A holding without a buy date counts as owned for the whole period. Add the buy date to leave out the days before it.
+- On the buy date, the change is that day's close against your buy price. If the price is an average over several purchases, that day can look unusually good or bad.
+- All days are converted at the current USDINR rate, so currency gains and losses are not included.
+
 ## Settings
 
 | Setting | Default | Meaning |
@@ -41,7 +70,7 @@ All commands are under **Stonks** in the command palette: add, edit or remove ho
 ## Data and privacy
 
 - Quotes, charts and indices come from Yahoo Finance; US and crypto quotes use Finnhub when you add a key. Heatmaps are TradingView widgets (S&P 500, Nasdaq 100, Dow 30, SENSEX, crypto) and load only while that view is open.
-- Holdings stay in your editor's local extension state; the Finnhub key is kept in the editor's secret storage. No telemetry.
+- Holdings and your choice of visuals stay in your editor's local extension state; the Finnhub key is kept in the editor's secret storage. No telemetry.
 
 ## Known limitations
 
