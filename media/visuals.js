@@ -9,7 +9,7 @@
   'use strict';
 
   /** What "Reset to default" restores. Must equal DEFAULT_VISUALS in src/panel/visuals.ts (visualsWebview.test.ts checks it). */
-  var DEFAULT_LAYOUT = ['donut', 'pl', 'stats', 'spark'];
+  var DEFAULT_LAYOUT = ['stats', 'donut', 'daily'];
 
   /** Every card body has this height in every state, so nothing jumps when data arrives. Same as .viz-body in visuals.css. */
   var BODY_HEIGHT = 280;

@@ -3,7 +3,7 @@ import * as assert from 'assert';
 import { panelHarness } from '../panelHarness';
 import { fakeYahoo, hold, settle, START_RULES, StartRule, utc } from '../visualsHelpers';
 import { QUOTE_BUILDERS } from '../../src/panel/visualModels';
-import { VisualId } from '../../src/panel/visuals';
+import { DEFAULT_VISUALS, VisualId } from '../../src/panel/visuals';
 import { buildStatusBarModel } from '../../src/statusBarModel';
 import { Holding } from '../../src/types';
 
@@ -450,12 +450,42 @@ describe('visuals: panel wiring', () => {
     }
   });
 
+  for (const range of ['1D', '30D'] as const) {
+    it(`a first start shows key figures, donut and daily profit, in that order, in Stocks and Crypto, from 1mo requests alone (chart on ${range})`, async () => {
+      const h = panelHarness({ holdings: BOTH, range });
+      const shown = () => h.model.visuals.items.map((i) => [i.id, i.status]);
+      const three = [['stats', 'ready'], ['donut', 'ready'], ['daily', 'ready']];
+      await run(h, async () => {
+        await h.open();
+        assert.strictEqual(h.model.view, 'stocks');
+        assert.deepStrictEqual(shown(), three);
+        assert.deepStrictEqual(history(h), [STOCKS.length, 0]);
+        await h.send({ type: 'setView', view: 'crypto' });
+        assert.strictEqual(h.model.view, 'crypto');
+        assert.deepStrictEqual(shown(), three);
+        assert.deepStrictEqual(history(h), [BOTH.length, 0], 'one per symbol, shared with a daily chart');
+        assert.strictEqual(h.state.data.has('stonks.visuals'), false, 'nothing is saved until the user changes something');
+      });
+    });
+  }
+
+  it('a layout saved under the old defaults is kept', async () => {
+    const old: VisualId[] = ['donut', 'pl', 'stats', 'spark'];
+    const h = panelHarness({ holdings: BOTH, visuals: old });
+    await run(h, async () => {
+      await h.open();
+      assert.deepStrictEqual(h.statuses(), { donut: 'ready', pl: 'ready', stats: 'ready', spark: 'ready' });
+      assert.deepStrictEqual(h.model.visuals.layout, old);
+      assert.deepStrictEqual(h.state.data.get('stonks.visuals'), old);
+    });
+  });
+
   it('starts with the default layout, persists a change and keeps an empty one empty', async () => {
     const h = panelHarness({ holdings: BOTH });
     await run(h, async () => {
-      assert.deepStrictEqual(h.panel.visuals, ['donut', 'pl', 'stats', 'spark']);
+      assert.deepStrictEqual(h.panel.visuals, DEFAULT_VISUALS);
       await h.open();
-      assert.deepStrictEqual(h.model.visuals.items.map((i) => i.id), ['donut', 'pl', 'stats', 'spark']);
+      assert.deepStrictEqual(h.model.visuals.items.map((i) => i.id), DEFAULT_VISUALS);
       await h.send({ type: 'setVisuals', visuals: ['map', 'nope', 'map', 'donut'] });
       assert.deepStrictEqual(h.panel.visuals, ['map', 'donut']);
       assert.deepStrictEqual(h.state.data.get('stonks.visuals'), ['map', 'donut']);

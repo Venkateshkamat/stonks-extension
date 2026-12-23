@@ -6,7 +6,7 @@ import { HISTORY_BUILDERS, HistoryVisualId, QUOTE_BUILDERS, QuoteVisualId } from
 import { HistoryLoader, historyWarnings, VisualsData, VisualsInput, VISUALS_REFRESH_MS, VISUALS_RETRY_MS } from '../../src/panel/visualsData';
 import { ChartModel } from '../../src/panel/chartModel';
 import { PanelView } from '../../src/panel/views';
-import { VisualId, VisualItem, VISUALS } from '../../src/panel/visuals';
+import { DEFAULT_VISUALS, VisualId, VisualItem, VISUALS } from '../../src/panel/visuals';
 import { DailyHistory } from '../../src/portfolio/controller';
 import { Settings } from '../../src/settings';
 import { PortfolioGroup, symbolKey } from '../../src/symbols';
@@ -594,7 +594,7 @@ describe('VisualsData computing', () => {
   const ALL = VISUALS.map((v) => v.id);
 
   it('never runs the builder of a visual that is not in the layout', async () => {
-    for (const layout of [[], ['donut'], ['stats'], ['map', 'weekday'], ['donut', 'pl', 'stats', 'spark']] as VisualId[][]) {
+    for (const layout of [[], ['donut'], ['stats'], ['map', 'weekday'], ['donut', 'pl', 'stats', 'spark'], [...DEFAULT_VISUALS]] as VisualId[][]) {
       const counts = await countBuilds(async () => {
         const r = rig();
         r.show({ layout });

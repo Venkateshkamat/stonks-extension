@@ -7,7 +7,7 @@
 
 > Your Indian, US and crypto portfolio in the status bar, one click from a full panel.
 
-![The portfolio panel: totals, a 30-day chart, an allocation donut, profit and loss bars, key figures, holdings with sparklines and index levels](media/screenshot-stocks.png)
+![The portfolio panel in its blueprint design: totals, the 30-day portfolio value, key figures, an allocation donut, daily profit columns, holdings and index levels](media/screenshot-stocks.png)
 
 ## What it does
 
@@ -15,6 +15,7 @@
 - Pin any holding, index or coin next to it: `AAPL $231.40 +0.67%`.
 - Click it for the panel: **Stocks**, **Crypto** and **Heatmap** views, 1D / 15D / 30D charts, INR / USD totals.
 - Add the visuals you want to the panel: pies, profit and loss bars, a holdings map, key figures and more (see [Visuals](#visuals)).
+- A blueprint design that looks the same in every light, dark and high-contrast editor theme.
 - Supports NSE, BSE, US stocks and crypto. Type the bare symbol (`RELIANCE`, `AAPL`, `BTC`).
 - US pre-market and after-hours prices in the panel, on demand or automatically (see `stonks.extendedHours`).
 - **Hide amounts** shows percentages only, handy for screen sharing.
@@ -31,23 +32,23 @@ All commands are under **Stonks** in the command palette: add, edit or remove ho
 
 ## Visuals
 
-Press **Add visual** in the panel to add, remove or reorder them. Your choice is saved on your computer and used in both the Stocks and Crypto views.
+The panel starts with the 30-day portfolio value, key figures, the allocation donut and daily profit columns. Press **Add visual** to add, remove or reorder visuals; the portfolio value chart always stays first. Your choice is saved on your computer and used in both the Stocks and Crypto views.
 
 ![The Add visuals list open beside the panel](media/screenshot-visuals.png)
 
-| Visual | Shows | Price history it needs |
-| --- | --- | --- |
-| Allocation donut (on by default) | Share of your money in each holding | None |
-| Market pie | Split across NSE, BSE and US, or your coins | None |
-| Profit and loss bars (on by default) | Which holdings made or lost you money | None |
-| Profit pie | Which holdings your gains came from | None |
-| Holdings map | Size is value, colour is the change today | None |
-| Key figures (on by default) | Best and worst day, days up, deepest dip, largest holding, holdings in profit | One month |
-| Daily profit columns | What you gained or lost each day | One month |
-| Mix over time | What your total was made of each day | One month |
-| Day by day | Good and bad days over three months | Three months |
-| Weekday pattern | Your average change on each day of the week | Three months |
-| Row sparklines (on by default) | A 30-day line in every holdings row | One month |
+| Visual | On by default | Shows | Price history it needs |
+| --- | --- | --- | --- |
+| Key figures | Yes | Best and worst day, days up, deepest dip, largest holding, holdings in profit | One month |
+| Allocation donut | Yes | Share of your money in each holding | None |
+| Daily profit columns | Yes | What you gained or lost each day | One month |
+| Market pie | No | Split across NSE, BSE and US, or your coins | None |
+| Profit and loss bars | No | Which holdings made or lost you money | None |
+| Profit pie | No | Which holdings your gains came from | None |
+| Holdings map | No | Size is value, colour is the change today | None |
+| Mix over time | No | What your total was made of each day | One month |
+| Day by day | No | Good and bad days over three months | Three months |
+| Weekday pattern | No | Your average change on each day of the week | Three months |
+| Row sparklines | No | A 30-day line in every holdings row | One month |
 
 Only the visuals you have added are fetched and computed, and only while the panel is visible. Those that need price history normally make one Yahoo request per holding, reused for an hour. A month of prices is shared with the 15D and 30D chart and status bar figures; the three months for the day by day calendar and the weekday pattern are a request of their own. A request that fails is tried again while the panel is visible, after 5 minutes at first and later once an hour, or at once when you press Refresh. With no visuals added there are no extra requests.
 

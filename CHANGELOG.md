@@ -6,7 +6,7 @@ All notable changes to Stonks Watch are listed here. The format follows [Keep a 
 
 ### Added
 
-- **Visuals.** The panel's new **Add visual** button lets you add, remove and reorder 11 visuals: allocation donut, market pie, profit and loss bars, profit pie, holdings map, key figures, daily profit columns, mix over time, a day-by-day calendar, weekday pattern, and sparklines in the holdings table. The donut, profit and loss bars, key figures and sparklines are on to begin with. Your choice is saved and shared by the Stocks and Crypto views. With **Hide amounts** on, they show percentages only.
+- **Visuals.** The panel's new **Add visual** button lets you add, remove and reorder 11 visuals: allocation donut, market pie, profit and loss bars, profit pie, holdings map, key figures, daily profit columns, mix over time, a day-by-day calendar, weekday pattern, and sparklines in the holdings table. Key figures, the allocation donut and daily profit columns are on to begin with. Your choice is saved and shared by the Stocks and Crypto views. With **Hide amounts** on, they show percentages only.
 - **Profit and loss marker** on the value chart, measuring from break-even to the latest value.
 
 ### Changed

@@ -36,7 +36,7 @@ export const VISUALS: readonly VisualDef[] = [
 ];
 
 /** The layout until the user changes it. */
-export const DEFAULT_VISUALS: readonly VisualId[] = ['donut', 'pl', 'stats', 'spark'];
+export const DEFAULT_VISUALS: readonly VisualId[] = ['stats', 'donut', 'daily'];
 
 export function isVisualId(v: unknown): v is VisualId {
   return VISUALS.some((d) => d.id === v);

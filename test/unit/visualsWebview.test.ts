@@ -2,7 +2,9 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
-import { DEFAULT_VISUALS } from '../../src/panel/visuals';
+import { hold } from '../visualsHelpers';
+import { panelHarness } from '../panelHarness';
+import { CATALOGUE, DEFAULT_VISUALS, VisualId, VISUALS } from '../../src/panel/visuals';
 
 interface Rect {
   x: number;
@@ -18,7 +20,12 @@ interface Wanted {
 interface Mark {
   row?: number;
 }
+interface Workspace {
+  addButton: FakeElement;
+  render(model: unknown): void;
+}
 interface StonksVisuals {
+  create(host: unknown): Workspace;
   DEFAULT_LAYOUT: string[];
   moved(layout: string[], id: string, by: number, onBoard: (id: string) => boolean): string[];
   changed(wanted: Wanted | null, from: string[], to: string[], now: number): Wanted;
@@ -37,17 +44,132 @@ const media = path.join(__dirname, '..', '..', '..', 'media');
 const source = fs.readFileSync(path.join(media, 'visuals.js'), 'utf8');
 
 /** media/visuals.js touches nothing but `window` when it is loaded, so its pure helpers run without a page. */
-const visuals = ((): StonksVisuals => {
-  const window: { StonksVisuals?: StonksVisuals } = {};
-  vm.runInNewContext(source, { window });
+const load = (globals: { window?: object; document?: object } = {}): StonksVisuals => {
+  const window: { StonksVisuals?: StonksVisuals } = { ...globals.window };
+  vm.runInNewContext(source, { ...globals, window });
   return window.StonksVisuals!;
-})();
+};
+const visuals = load();
 /** Values made inside the vm have other prototypes, which deepStrictEqual minds. */
 const plain = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/** Just enough of an element for the "Add visuals" drawer; the cards, which are SVG, need a real page. */
+class FakeElement {
+  id = '';
+  text = '';
+  children: FakeElement[] = [];
+  parent?: FakeElement;
+  attributes = new Map<string, string>();
+  classList = { toggle: () => undefined };
+  click: () => void = () => undefined;
+  get isConnected() {
+    return !!this.parent;
+  }
+  get textContent(): string {
+    return this.text + this.children.map((c) => c.textContent).join('');
+  }
+  set textContent(text: string) {
+    this.text = text;
+    this.children = [];
+  }
+  getAttribute(name: string) {
+    return this.attributes.get(name) ?? null;
+  }
+  setAttribute(name: string, value: string) {
+    this.attributes.set(name, value);
+  }
+  removeAttribute(name: string) {
+    this.attributes.delete(name);
+  }
+  addEventListener() {}
+  focus() {}
+  getBoundingClientRect() {
+    return { top: 0 };
+  }
+  contains(el: unknown): boolean {
+    return el === this || this.children.some((c) => c.contains(el));
+  }
+  remove() {
+    if (this.parent) this.parent.children = this.parent.children.filter((c) => c !== this);
+    this.parent = undefined;
+  }
+  appendChild(el: FakeElement) {
+    this.insertBefore(el, null);
+  }
+  insertBefore(el: FakeElement, before: FakeElement | null) {
+    el.remove();
+    el.parent = this;
+    this.children.splice(before ? this.children.indexOf(before) : this.children.length, 0, el);
+  }
+  button(text: string): FakeElement | undefined {
+    if (this.attributes.get('type') === 'button' && this.textContent.startsWith(text)) return this;
+    for (const c of this.children) {
+      const found = c.button(text);
+      if (found) return found;
+    }
+    return undefined;
+  }
+}
+
+/** The webview's drawer, opened on `layout` in a view without holdings; `posted` collects what it sends to the extension. */
+function openDrawer(layout: readonly VisualId[]) {
+  const h = (_tag: string, props: Record<string, unknown> | null, ...kids: Array<FakeElement | string>) => {
+    const el = new FakeElement();
+    for (const [k, v] of Object.entries(props ?? {})) {
+      if (k === 'onclick') el.click = v as () => void;
+      else if (k === 'text') el.text = v as string;
+      else if (k === 'id') el.id = v as string;
+      else el.setAttribute(k, v as string);
+    }
+    for (const kid of kids) {
+      const child = typeof kid === 'string' ? new FakeElement() : kid;
+      if (typeof kid === 'string') child.text = kid;
+      el.appendChild(child);
+    }
+    return el;
+  };
+  const posted: unknown[] = [];
+  const page = { addEventListener: () => undefined, body: { appendChild: () => undefined }, documentElement: { addEventListener: () => undefined } };
+  const board = h('div', null, h('section', null));
+  const workspace = load({ document: page, window: { addEventListener: () => undefined, innerHeight: 800 } }).create({
+    h,
+    icon: () => new FakeElement(),
+    board,
+    post: (m: unknown) => posted.push(plain(m)),
+    changed: () => undefined,
+  });
+  workspace.render({ view: 'stocks', empty: true, visuals: { catalogue: CATALOGUE, layout: [...layout], items: [] } });
+  workspace.addButton.click();
+  return { drawer: board.parent!, posted };
+}
 
 describe('media/visuals.js', () => {
   it('resets to the same default layout as the extension', () => {
     assert.deepStrictEqual(plain(visuals.DEFAULT_LAYOUT), [...DEFAULT_VISUALS]);
+  });
+
+  it('"Reset to default" restores key figures, donut and daily profit, in that order, for Stocks and Crypto', async () => {
+    const before = VISUALS.map((v) => v.id).reverse();
+    const { drawer, posted } = openDrawer(before);
+    const pressed = () => CATALOGUE.filter((c) => drawer.button(c.name)!.getAttribute('aria-pressed') === 'true').map((c) => c.id);
+    assert.strictEqual(pressed().length, 11);
+    drawer.button('Reset to default')!.click();
+    assert.deepStrictEqual(posted, [{ type: 'setVisuals', visuals: ['stats', 'donut', 'daily'] }]);
+    assert.deepStrictEqual(pressed().sort(), ['daily', 'donut', 'stats']);
+
+    const h = panelHarness({ holdings: [hold('TCS', 'NSE'), hold('BTC', 'CRYPTO')], visuals: before });
+    try {
+      await h.open();
+      assert.strictEqual(h.model.visuals.items.length, 11);
+      await h.send(posted[0]);
+      for (const view of ['stocks', 'crypto']) {
+        await h.send({ type: 'setView', view });
+        assert.strictEqual(h.model.view, view);
+        assert.deepStrictEqual(h.model.visuals.items.map((i) => i.id), ['stats', 'donut', 'daily']);
+      }
+    } finally {
+      h.dispose();
+    }
   });
 
   it('builds no HTML from strings, sets no style attribute and runs nothing on a timer', () => {

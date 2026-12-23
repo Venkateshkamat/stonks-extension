@@ -22,7 +22,7 @@ describe('visuals registry', () => {
         ['spark', 'month', 'table'],
       ],
     );
-    assert.deepStrictEqual(DEFAULT_VISUALS, ['donut', 'pl', 'stats', 'spark']);
+    assert.deepStrictEqual(DEFAULT_VISUALS, ['stats', 'donut', 'daily']);
   });
 
   it('has a builder for every visual, on the side its needs say', () => {
@@ -61,6 +61,7 @@ describe('historySpanFor', () => {
       [['mix'], '1mo'],
       [['spark'], '1mo'],
       [['donut', 'pl', 'stats', 'spark'], '1mo'],
+      [[...DEFAULT_VISUALS], '1mo'],
       [['calendar'], '3mo'],
       [['weekday'], '3mo'],
       [['stats', 'calendar'], '3mo'],
@@ -73,9 +74,9 @@ describe('historySpanFor', () => {
 describe('PanelPrefs visuals', () => {
   it('has the default layout until something is saved, and never hands out the shared default array', () => {
     const prefs = new PanelPrefs(new MemStore());
-    assert.deepStrictEqual(prefs.visuals, ['donut', 'pl', 'stats', 'spark']);
+    assert.deepStrictEqual(prefs.visuals, DEFAULT_VISUALS);
     prefs.visuals.push('map');
-    assert.deepStrictEqual(prefs.visuals, ['donut', 'pl', 'stats', 'spark']);
+    assert.deepStrictEqual(prefs.visuals, DEFAULT_VISUALS);
   });
 
   it('persists a change; an empty layout is a choice and survives a restart', async () => {
@@ -94,7 +95,7 @@ describe('PanelPrefs visuals', () => {
     const mem = new MemStore();
     for (const bad of ['donut', 7, null, {}, true]) {
       mem.data.set(VISUALS_KEY, bad);
-      assert.deepStrictEqual(new PanelPrefs(mem).visuals, ['donut', 'pl', 'stats', 'spark']);
+      assert.deepStrictEqual(new PanelPrefs(mem).visuals, DEFAULT_VISUALS);
     }
     mem.data.set(VISUALS_KEY, ['retired', 'pl', 5, 'pl', 'map']);
     assert.deepStrictEqual(new PanelPrefs(mem).visuals, ['pl', 'map']);
