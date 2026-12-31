@@ -398,6 +398,19 @@ describe('ImportSession: the review and the import', () => {
     assert.strictEqual(h.dialogs.questions.length, 0, 'nothing is asked');
   });
 
+  it('saves the buy dates of the file: from the tax lots of a known broker, and from a matched column', async () => {
+    const saved = (h: SessionHarness) => h.store.list().map((x) => [x.symbol, x.buyDate]);
+    const known = await reviewing([], picked(SAMPLES.m1Lots.fileName, SAMPLES.m1Lots.bytes));
+    await known.clickImport();
+    assert.deepStrictEqual(saved(known), [['VOO', '2023-06-01'], ['SCHD', '2024-02-02']]);
+
+    const matched = await matching();
+    await matched.act({ action: 'column', field: 'date', column: 3 });
+    await matched.act({ action: 'continue' });
+    await matched.clickImport();
+    assert.deepStrictEqual(saved(matched), [['AAPL', '2024-03-05'], ['MSFT', undefined]]);
+  });
+
   it('keeps everything with "add"', async () => {
     const h = await reviewing(HELD());
     await h.act({ action: 'mode', mode: 'add' });

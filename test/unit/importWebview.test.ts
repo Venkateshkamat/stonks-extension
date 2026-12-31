@@ -147,6 +147,13 @@ const select = (p: Page, key: string, value: string) => {
   p.fire(element, 'change');
 };
 
+describe('media/import.js: the start screen', () => {
+  it('says what a file of another broker needs', () => {
+    const [intro] = connected().p.all((e) => e.textContent.startsWith('Files of other brokers'));
+    assert.strictEqual(intro.textContent, 'Files of other brokers work too if they have a symbol or ISIN, a quantity, and a purchase price or total cost. You will be asked which column is which.');
+  });
+});
+
 describe('media/panel.js: where the import starts', () => {
   const labels = (p: Page) => p.byClass('toolbar')[0].children.map((b) => b.textContent);
 

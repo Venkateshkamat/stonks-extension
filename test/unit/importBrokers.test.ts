@@ -69,6 +69,10 @@ describe('recognising broker files', () => {
     assert.match((r as { message: string }).message, /transactions/);
   });
 
+  it('says of Interactive Brokers that coins in US dollars are imported too', () => {
+    assert.match(SUPPORTED_BROKERS.find((b) => b.name === 'Interactive Brokers')!.caveat!, /Only US and Indian stocks and coins in US dollars are imported\.$/);
+  });
+
   it('lists every supported broker once, with where to find the export', () => {
     const names = SUPPORTED_BROKERS.map((b) => b.name);
     assert.strictEqual(new Set(names).size, names.length);

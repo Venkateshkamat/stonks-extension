@@ -152,7 +152,7 @@
           { class: 'sheet', 'aria-labelledby': 'import-brokers' },
           h('h2', { id: 'import-brokers', text: 'Where to find the file' }),
           box('ul', { class: 'import-brokers' }, brokers),
-          h('p', { class: 'import-intro', text: 'Files of other brokers work too if they have a symbol, a quantity and a purchase price. You will be asked which column is which.' }),
+          h('p', { class: 'import-intro', text: 'Files of other brokers work too if they have a symbol or ISIN, a quantity, and a purchase price or total cost. You will be asked which column is which.' }),
         ),
       ];
     }

@@ -17,7 +17,7 @@ export const ibkr: BrokerFormat = {
   guide: {
     fileType: 'CSV',
     where: 'In the Client Portal, open Performance & Reports, then Statements, and download an Activity statement as CSV.',
-    caveat: 'Choose English as the language. Only US and Indian stocks are imported.',
+    caveat: 'Choose English as the language. Only US and Indian stocks and coins in US dollars are imported.',
   },
   read(sheets) {
     return readActivity(sheets) ?? readFlex(sheets);
