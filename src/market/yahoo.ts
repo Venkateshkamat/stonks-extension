@@ -287,9 +287,9 @@ const SEARCH_TYPES = new Set(['EQUITY', 'ETF', 'MUTUALFUND']);
 
 /**
  * The listing an ISIN search found, or undefined when there is none this extension can price. An Indian ISIN gives its
- * NSE listing, else the BSE one. A US ISIN gives the US listing, which is the one without an exchange suffix (Yahoo
- * writes foreign ones as AAPL.MX). ISINs of other countries give nothing: such a company's US shares usually have an
- * ISIN of their own, so a match would be a different security.
+ * NSE listing, else the BSE one, but never a mutual fund: those are not supported. A US ISIN gives the US listing, which
+ * is the one without an exchange suffix (Yahoo writes foreign ones as AAPL.MX). ISINs of other countries give nothing:
+ * such a company's US shares usually have an ISIN of their own, so a match would be a different security.
  */
 export function parseYahooIsinSearch(json: unknown, isin: string): SymbolRef | undefined {
   const quotes = (json as { quotes?: unknown } | null)?.quotes;
@@ -297,7 +297,9 @@ export function parseYahooIsinSearch(json: unknown, isin: string): SymbolRef | u
   const symbols = (quotes as Array<{ symbol?: unknown; quoteType?: unknown } | null>)
     .filter((q) => typeof q?.quoteType === 'string' && SEARCH_TYPES.has(q.quoteType))
     .map((q) => q?.symbol)
-    .filter((s): s is string => typeof s === 'string');
+    .filter((s): s is string => typeof s === 'string')
+    // Yahoo's codes for Indian funds start with 0P. The type does not tell: exchange-traded funds have a fund's ISIN too.
+    .filter((s) => !(isin.startsWith('IN') && s.startsWith('0P')));
   const pick = (market: Market, pattern: RegExp, toOwn: (s: string) => string): SymbolRef | undefined => {
     const found = symbols.filter((s) => pattern.test(s)).map(toOwn).find((s) => !validateSymbol(s, market));
     return found === undefined ? undefined : { symbol: found, market };

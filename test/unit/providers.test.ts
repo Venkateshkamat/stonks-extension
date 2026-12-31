@@ -140,6 +140,13 @@ describe('Yahoo ISIN search', () => {
     assert.strictEqual(parseYahooIsinSearch(fixture('yahoo/search.none.json'), 'INE002A01018'), undefined);
   });
 
+  it("refuses Yahoo's fund codes for an Indian ISIN, whatever type it gives them", () => {
+    const search = (...quotes: Array<[symbol: string, quoteType: string]>) => parseYahooIsinSearch({ quotes: quotes.map(([symbol, quoteType]) => ({ symbol, quoteType })) }, 'INF879O01027');
+    for (const type of ['MUTUALFUND', 'EQUITY', 'ETF']) assert.strictEqual(search(['0P0000YWL1.BO', type], ['0P0000YWL1.NS', type]), undefined, type);
+    // Exchange-traded funds have a fund's ISIN too, and Yahoo does not always call them ETF.
+    for (const type of ['MUTUALFUND', 'EQUITY', 'ETF']) assert.deepStrictEqual(search(['0P0000YWL1.BO', type], ['NIFTYBEES.BO', type]), { symbol: 'NIFTYBEES', market: 'BSE' }, type);
+  });
+
   it('does not send a malformed ISIN', async () => {
     const f = mockFetch([]);
     assert.strictEqual(await new YahooProvider(f).findIsin('INE002A01019'), undefined);

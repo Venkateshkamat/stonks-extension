@@ -274,6 +274,28 @@ describe('Import: ISIN first', () => {
   });
 });
 
+describe('Import: mutual funds', () => {
+  const FUND = holding('', 'NSE', { isin: 'INF879O01027', name: 'Invented Flexi Cap Fund' });
+  const REASON = 'No price found for this ISIN. Mutual funds cannot be tracked, and an ETF needs its symbol.';
+
+  it('leaves out a row whose ISIN search only finds a fund code', async () => {
+    const fetch = mockFetch([['/v1/finance/search', { body: { quotes: [{ symbol: '0P0000YWL1.BO', quoteType: 'MUTUALFUND' }] } }]]);
+    const market = new MarketDataService({ fetch, getFinnhubKey: () => undefined });
+    const [r] = await resolveHoldings([FUND], { quote: (ref) => market.checkQuote(ref), findIsin: (isin) => market.findIsin(isin) });
+    assert.deepStrictEqual([brief(r), r.problem, r.retry, fetch.calls.length], ['missing NSE:', REASON, undefined, 1]);
+  });
+
+  it('still finds an exchange-traded fund by its symbol when the search does not know its ISIN', async () => {
+    const { result, asked } = await resolveOne(holding('GOLDBEES', 'NSE', { isin: 'INF204KB17I5' }), { listed: ['NSE:GOLDBEES'] });
+    assert.deepStrictEqual([result, asked], ['found NSE:GOLDBEES', ['INF204KB17I5', 'NSE:GOLDBEES']]);
+  });
+
+  it('speaks of funds for a fund ISIN only', async () => {
+    assert.strictEqual((await resolveOne(FUND, {})).problem, REASON);
+    assert.strictEqual((await resolveOne(holding('', 'NSE', { isin: 'INE002A01018' }), {})).problem, 'No price found for this ISIN.');
+  });
+});
+
 describe('Import: names', () => {
   const world: World = { listed: ['BSE:ZEAL', 'US:FB', 'NSE:NIFTYBEES'], names: { 'BSE:ZEAL': 'Zeal Aqua Limited', 'US:FB': 'ProShares S&P 500 Dynamic Buffer ETF', 'NSE:NIFTYBEES': 'Nippon India ETF Nifty 50 BeES' } };
   const named = async (h: ParsedHolding) => (await resolveHoldings([h], fakeDeps(world)))[0];

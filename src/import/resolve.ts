@@ -63,6 +63,7 @@ const PROBLEMS = {
   lookupFailed: 'The lookup failed. Try again in a few minutes.',
   noPrice: 'No price found for this symbol.',
   noIsin: 'No price found for this ISIN.',
+  noFund: 'No price found for this ISIN. Mutual funds cannot be tracked, and an ETF needs its symbol.',
   bseCode: 'No price found for this BSE number.',
   goldBond: 'No prices are available for sovereign gold bonds.',
   currency: 'Its price is in a currency that does not fit this market.',
@@ -242,7 +243,9 @@ async function check(symbol: SymbolRef, isin: string, lookups: Lookups): Promise
   }
   const refs = candidates(symbol);
   if (refs.length > 0) return firstPriced(refs, PROBLEMS.noPrice, lookups);
-  return { check: 'missing', problem: indian && BSE_CODE.test(symbol.symbol) ? PROBLEMS.bseCode : isin ? PROBLEMS.noIsin : PROBLEMS.unreadable };
+  if (indian && BSE_CODE.test(symbol.symbol)) return { check: 'missing', problem: PROBLEMS.bseCode };
+  // INF is the ISIN of an Indian fund, traded or not, and Yahoo's search does not know all of the traded ones.
+  return { check: 'missing', problem: !isin ? PROBLEMS.unreadable : isin.startsWith('INF') ? PROBLEMS.noFund : PROBLEMS.noIsin };
 }
 
 /**
