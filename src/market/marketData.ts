@@ -4,11 +4,17 @@ import { normalizeSymbol } from '../symbols';
 import { FetchFn, HttpError } from './http';
 import { FinnhubProvider } from './finnhub';
 import { withRateLimitBackoff } from './rateLimit';
+import { istOffset, localOf, MS_DAY } from './hours';
 import { monthSpanStart, YahooProvider } from './yahoo';
 
 /** A daily series shorter than this (per requested span) is treated as broken; see fetchHistory. */
 const SPARSE_HISTORY_DAYS: Record<HistorySpan, number> = { '1mo': 5, '3mo': 15 };
 const SPARSE_INTRADAY_POINTS = 10;
+/** NSE and BSE prices of one share differ by far less than this at the same time, and than the second when days lie in between. */
+const SAME_TIME_TOLERANCE = 0.05;
+const OTHER_DAY_TOLERANCE = 0.25;
+/** Two trades of one share within half an hour count as "the same time". */
+const SAME_TIME_MS = 30 * 60 * 1000;
 
 /** How long intraday series stay cached (and the minimum gap between 1D chart reloads). */
 export const INTRADAY_TTL_MS = 5 * 60 * 1000;
@@ -42,6 +48,12 @@ export interface IndexResult {
 }
 
 export type FinnhubIssue = 'rejected' | 'rate-limited' | 'error';
+
+/** A price at a time (epoch ms); for a daily close, the start of its date. */
+interface PriceAt {
+  at: number;
+  price: number;
+}
 
 interface CacheEntry<T> {
   at: number;
@@ -238,7 +250,7 @@ export class MarketDataService {
   private async fetchHistory(ref: SymbolRef, span: HistorySpan): Promise<DailyClose[]> {
     const h = await this.yahoo.getHistory(ref.symbol, ref.market, span);
     // Yahoo's BSE (.BO) listings are sometimes nearly empty (a single bar). The same company's
-    // NSE series is a close proxy for the chart, so use it when BSE history is too sparse.
+    // NSE series is a close proxy for the chart, so use it when BSE history is too sparse, unless it is clearly another company.
     if (ref.market !== 'BSE') return h;
     // The last month of a three-month series is chosen by the one-month rule, so that whatever is computed from that
     // month does not depend on which of the two series was loaded.
@@ -250,6 +262,11 @@ export class MarketDataService {
     if (!sparse && !sparseMonth) return h;
     try {
       const nse = await this.yahoo.getHistory(ref.symbol, 'NSE', span);
+      // Judged by the last month only, which both spans hold: they have to come to the same answer.
+      const start = monthSpanStart(ref.market, this.now());
+      const prices = (closes: DailyClose[]): PriceAt[] => closes.filter((c) => c.date >= start).map((c) => ({ at: Date.parse(c.date), price: c.close }));
+      const today = (t: number) => localOf(t, istOffset).day * MS_DAY;
+      if (await this.isAnotherShare(ref, prices(h), prices(nse), 0, today)) return h;
       const fuller = (own: DailyClose[], other: DailyClose[]) => (other.length > own.length ? other : own);
       return [
         ...(sparse ? fuller(older, nse.filter((c) => c.date < month)) : older),
@@ -266,12 +283,36 @@ export class MarketDataService {
     if (ref.market === 'BSE' && h.length < SPARSE_INTRADAY_POINTS) {
       try {
         const nse = await this.yahoo.getIntraday(ref.symbol, 'NSE');
-        if (nse.length > h.length) return nse;
+        const prices = (points: IntradayPoint[]): PriceAt[] => points.map((p) => ({ at: p.t, price: p.close }));
+        if (nse.length > h.length && !(await this.isAnotherShare(ref, prices(h), prices(nse), SAME_TIME_MS, (t) => t))) return nse;
       } catch {
         // keep the sparse BSE series
       }
     }
     return h;
+  }
+
+  /**
+   * Whether the NSE listing with the letters of a BSE one is clearly another company, judged by price: ZEAL is Zeal Aqua
+   * on BSE and Zeal Global Services on NSE. The last trade both have at the same time (at most `sameMs` apart) decides;
+   * without one, the BSE quote does. When there is nothing to compare the answer is no, because for nearly all shares
+   * the NSE series is the right one and the BSE one next to useless. A price of 0 or below is nothing to compare.
+   */
+  private async isAnotherShare(bse: SymbolRef, own: PriceAt[], nse: PriceAt[], sameMs: number, timeOf: (t: number) => number): Promise<boolean> {
+    const compare = ({ at, price }: PriceAt): { sameTime: boolean; differs: boolean } | undefined => {
+      const other = nse.filter((p) => p.at <= at && p.price > 0).at(-1);
+      if (!other || price <= 0) return undefined;
+      const sameTime = at - other.at <= sameMs;
+      return { sameTime, differs: Math.abs(other.price / price - 1) > (sameTime ? SAME_TIME_TOLERANCE : OTHER_DAY_TOLERANCE) };
+    };
+    const shared = own.map(compare).filter((c) => c?.sameTime).at(-1);
+    if (shared) return shared.differs;
+    try {
+      const { price, time } = await this.getQuote(bse);
+      return compare({ at: timeOf(time), price })?.differs ?? false;
+    } catch {
+      return false;
+    }
   }
 
   private cachedQuote(key: string, fresh: boolean, load: () => Promise<Quote>): Promise<Quote> {

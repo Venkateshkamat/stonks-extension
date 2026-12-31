@@ -128,10 +128,105 @@ describe('MarketDataService', () => {
     const { f, s } = svc([
       ['/RELIANCE.BO?', { body: sparse }],
       ['/RELIANCE.NS?', { body: fixture('yahoo/RELIANCE.NS.1mo.json') }],
-    ]);
+    ], undefined, { now: () => 1_792_751_372_000 });
     const h = await s.getHistory({ symbol: 'RELIANCE', market: 'BSE' });
     assert.strictEqual(h.length, 21);
     assert.strictEqual(f.calls.length, 2);
+  });
+});
+
+describe('MarketDataService: a sparse BSE series and the NSE listing with the same letters', () => {
+  const REF = { symbol: 'ZEAL', market: 'BSE' } as const;
+  const HOUR = 3_600_000;
+  const NOW = Date.UTC(2026, 9, 23, 8); // Friday 23 October 2026, 13:30 in India
+  type Bars = Array<[hoursAgo: number, close: number]>;
+  const series = (bars: Bars) => ({
+    chart: { result: [{ meta: { gmtoffset: 19800 }, timestamp: bars.map(([h]) => (NOW - h * HOUR) / 1000), indicators: { quote: [{ close: bars.map(([, c]) => c) }] } }], error: null },
+  });
+  const quoteAt = (price: number, hoursAgo = 0) => ({ body: { chart: { result: [{ meta: { currency: 'INR', regularMarketPrice: price, regularMarketTime: (NOW - hoursAgo * HOUR) / 1000 } }], error: null } } });
+  /** 21 NSE bars, `step` hours apart, all at one price, the last one `ago` hours old. */
+  const nseAt = (price: number, step: number, ago = 0): Bars => Array.from({ length: 21 }, (_, i) => [ago + (20 - i) * step, price]);
+
+  type Load = (s: MarketDataService) => Promise<Array<{ close: number }>>;
+  const CHARTS: Array<[name: string, step: number, load: Load]> = [
+    ['1M', 24, (s) => s.getHistory(REF, '1mo')],
+    ['3M', 24, (s) => s.getHistory(REF, '3mo')],
+    ['1D', 0.25, (s) => s.getIntraday(REF)],
+  ];
+  function setup(bse: Bars, nse: Bars, quote: Parameters<typeof mockFetch>[0][number][1]) {
+    const t = { now: NOW };
+    return { t, ...svc([['/ZEAL.BO?range=1d', quote], ['/ZEAL.BO?', { body: series(bse) }], ['/ZEAL.NS?', { body: series(nse) }]], undefined, { now: () => t.now }) };
+  }
+  const NO_QUOTE = { status: 500 };
+
+  for (const [name, step, load] of CHARTS) {
+    const closes = async (bse: Bars, nse: Bars, quote: Parameters<typeof setup>[2]) => [...new Set((await load(setup(bse, nse, quote).s)).map((c) => c.close))];
+
+    it(`${name}: a trade both have at the same time decides, without asking for a quote`, async () => {
+      for (const same of [95.1, 104.9]) assert.deepStrictEqual(await closes([[0, 100]], nseAt(same, step), NO_QUOTE), [same]);
+      for (const other of [94, 105.5, 9.8, 170]) {
+        const { f, s } = setup([[0, 100]], nseAt(other, step), quoteAt(other));
+        assert.deepStrictEqual((await load(s)).map((c) => c.close), [100], String(other));
+        assert.strictEqual(f.calls.length, 2);
+      }
+    });
+
+    it(`${name}: otherwise the quote does, which may be a day apart`, async () => {
+      const nse = (price: number) => nseAt(price, step, 24);
+      for (const same of [85, 120]) assert.deepStrictEqual(await closes([], nse(same), quoteAt(100)), [same]);
+      for (const other of [9.8, 60, 170]) assert.deepStrictEqual(await closes([], nse(other), quoteAt(100)), [], String(other));
+      assert.deepStrictEqual(await closes([], nseAt(110, step), quoteAt(100)), [], 'at the same time they have to be closer');
+    });
+
+    it(`${name}: a price of 0 or below proves nothing, on either side`, async () => {
+      for (const bad of [0, -1]) {
+        assert.deepStrictEqual(await closes([[0, bad]], nseAt(101, step), NO_QUOTE), [101], `BSE ${bad}`);
+        assert.deepStrictEqual(await closes([[0, 100]], [...nseAt(101, step, step), [0, bad]], NO_QUOTE), [101, bad], `NSE ${bad}`);
+        assert.deepStrictEqual(await closes([], nseAt(101, step), quoteAt(bad)), [101], `quote ${bad}`);
+      }
+    });
+
+    it(`${name}: a day or more apart, up to 25 % is the same share`, async () => {
+      for (const same of [75.1, 124.9]) assert.deepStrictEqual(await closes([], nseAt(same, step, 24), quoteAt(100)), [same]);
+      for (const other of [74.9, 125.1]) assert.deepStrictEqual(await closes([], nseAt(other, step, 24), quoteAt(100)), [], String(other));
+    });
+
+    it(`${name}: the last trade both have at the same time decides, not the first`, async () => {
+      const bse: Bars = [[step, 100], [0, 100]];
+      const nse = (first: number, last: number): Bars => [...nseAt(100, step, 2 * step), [step, first], [0, last]];
+      assert.deepStrictEqual(await closes(bse, nse(100, 170), NO_QUOTE), [100], 'the last differs: BSE is kept');
+      assert.strictEqual((await load(setup(bse, nse(170, 100), NO_QUOTE).s)).length, 23, 'the last agrees: NSE is used');
+    });
+
+    it(`${name}: a quote from before the series proves nothing`, async () => {
+      assert.deepStrictEqual(await closes([], nseAt(170, step), quoteAt(100, 24 * 400)), [170]);
+    });
+
+    for (const status of [500, 429]) {
+      it(`${name}: uses the NSE series when the quote fails with ${status}, also after the cache time`, async () => {
+        const { t, s } = setup([], nseAt(101, step), { status });
+        assert.strictEqual((await load(s)).length, 21);
+        assert.strictEqual((await load(s)).length, 21);
+        t.now += 61 * 60_000;
+        assert.strictEqual((await load(s)).length, 21);
+      });
+    }
+  }
+
+  it('1D: trades up to half an hour apart count as the same time', async () => {
+    // 10 % apart: another company at the same time, the same one a day apart. The quote cannot be had.
+    const points = (minutes: number) => setup([[0, 100]], nseAt(110, 0.25, minutes / 60), NO_QUOTE).s.getIntraday(REF);
+    assert.strictEqual((await points(20)).length, 1, '20 minutes: BSE is kept');
+    assert.strictEqual((await points(40)).length, 21, '40 minutes: NSE is used');
+  });
+
+  it('1M and 3M agree when the only day both have is older than a month', async () => {
+    const old: Bars = [[40 * 24, 100]];
+    const nse: Bars = [[40 * 24, 170], ...nseAt(101, 24)];
+    const { s } = setup(old, nse, quoteAt(100));
+    assert.strictEqual((await s.getHistory(REF, '3mo')).at(-1)!.close, 101);
+    const month = setup([], nseAt(101, 24), quoteAt(100)).s;
+    assert.strictEqual((await month.getHistory(REF, '1mo')).at(-1)!.close, 101);
   });
 });
 

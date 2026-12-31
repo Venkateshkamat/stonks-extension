@@ -80,17 +80,21 @@ describe('MarketDataService history spans', () => {
       return { body: { chart: { result: [result], error: null } } };
     };
     const every = (step: number, from: number, to: number) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
-    const nse = listing(every(1, 0, 91), 2000);
+    const nse = listing(every(1, 0, 91), 10_100);
+
+    /** The BSE price, close enough to the NSE one to be the same share. */
+    const quote: Route = { body: { chart: { result: [{ meta: { currency: 'INR', regularMarketPrice: 10_000 } }], error: null } } };
 
     async function load(bse: number[], span: HistorySpan) {
-      const own = listing(bse, 1000);
-      const fetch = mockFetch(
-        (['1mo', '3mo'] as const).flatMap((s): Array<[string, Route]> => [[`.BO?range=${s}`, own(s === '1mo')], [`.NS?range=${s}`, nse(s === '1mo')]]),
-      );
+      const own = listing(bse, 10_000);
+      const fetch = mockFetch([
+        ['.BO?range=1d', quote],
+        ...(['1mo', '3mo'] as const).flatMap((s): Array<[string, Route]> => [[`.BO?range=${s}`, own(s === '1mo')], [`.NS?range=${s}`, nse(s === '1mo')]]),
+      ]);
       const market = new MarketDataService({ fetch, getFinnhubKey: () => undefined, now: () => now });
       return { closes: await market.getHistory({ symbol: 'TCS', market: 'BSE' }, span), calls: fetch.calls.length };
     }
-    const from = (closes: DailyClose[]) => [...new Set(closes.map((c) => (c.close >= 2000 ? 'NSE' : 'BSE')))].join('+');
+    const from = (closes: DailyClose[]) => [...new Set(closes.map((c) => (c.close >= 10_100 ? 'NSE' : 'BSE')))].join('+');
 
     it('1mo: fewer than 5 days', async () => {
       for (const [days, source, length, calls] of [[4, 'NSE', 31, 2], [5, 'BSE', 5, 1]] as const) {
@@ -103,7 +107,7 @@ describe('MarketDataService history spans', () => {
       ['fewer than 15 days, and fewer than 5 in the last month: all of it', every(7, 3, 90), 'NSE', 92, 2],
       ['15 days, 5 of them in the last month: none of it', every(6, 5, 89), 'BSE', 15, 1],
       ['fewer than 15 days, all in the last month: only the part before', every(1, 0, 13), 'NSE+BSE', 62 + 14, 2],
-      ['nothing in the last month: only that month', every(1, 40, 91), 'BSE+NSE', 52 + 30, 2],
+      ['nothing in the last month: only that month', every(1, 40, 91), 'BSE+NSE', 52 + 30, 3],
     ] as Array<[string, number[], string, number, number]>) {
       it(`3mo: ${name}`, async () => {
         const quarter = await load(days, '3mo');

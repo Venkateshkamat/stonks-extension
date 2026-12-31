@@ -213,7 +213,7 @@ describe('MarketDataService intraday', () => {
     const { f, s } = svc([['/RELIANCE.BO?', { body: sparse }], ['/RELIANCE.NS?', { body: fixture('yahoo/RELIANCE.NS.5d15m.json') }]], t);
     const h = await s.getIntraday({ symbol: 'RELIANCE', market: 'BSE' });
     assert.strictEqual(h.length, 125);
-    assert.strictEqual(f.calls.length, 2);
+    assert.strictEqual(f.calls.length, 3, 'no trade at the same time: the BSE quote is asked for, and has no price here');
   });
 });
 
