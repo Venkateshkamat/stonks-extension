@@ -7,7 +7,7 @@
 
 > Your Indian, US and crypto portfolio in the status bar of VS Code and Cursor, one click from a full panel.
 
-![The portfolio panel in its blueprint design: totals, the 30-day portfolio value, key figures, an allocation donut, daily profit columns, holdings and index levels](media/screenshot-stocks.png)
+![The portfolio panel in its blueprint design: the Import button in the top bar, totals, the 30-day portfolio value, key figures, an allocation donut, daily profit columns, holdings with their broker and account, and index levels](media/screenshot-stocks.png)
 
 ## Features
 
