@@ -136,6 +136,14 @@ describe('Import: personal numbers', () => {
     }
   });
 
+  it('nor for a client ID in the crypto column, where Yahoo would be asked for it with -USD', async () => {
+    for (const cell of ['AB1234', 'zb1234', 'AB-1234', 'AB 1234', 'AB1234-USD', 'AB1234/USD', 'AB1234USD', 'AB1234 USD']) {
+      const { result, asked } = await resolveOne(holding(cell, 'CRYPTO'), {});
+      assert.deepStrictEqual(asked, [], cell);
+      assert.match(result, /^missing /, cell);
+    }
+  });
+
   it('still asks for real symbols that look a little like them', async () => {
     // EBBETF0430-EQ without its separator has five letters, four digits and a letter in it.
     for (const symbol of ['EBBETF0430', 'EBBETF0431', 'EBBETF0430-EQ', 'EBBETF0431.NS', 'SETF10GILT', 'M&M', 'BAJAJ-AUTO', '21STCENMGM', '3IINFOLTD']) {

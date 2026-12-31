@@ -119,7 +119,9 @@ const withoutSeries = (ref: SymbolRef): SymbolRef => (isIndian(ref.market) ? { .
  */
 function isPersonal({ symbol, market }: SymbolRef): boolean {
   const bare = symbol.replace(/\.(NS|BO)$/, '').replace(SERIES_SUFFIX, '').replace(/[^A-Z0-9]/g, '');
-  return PAN.test(bare) || (isIndian(market) && CLIENT_ID.test(bare));
+  // In the crypto column AB1234 and AB1234USD would both be asked for as a pair with USD.
+  const id = market === 'CRYPTO' ? bare.replace(/USD$/, '') : bare;
+  return PAN.test(bare) || (market !== 'US' && CLIENT_ID.test(id));
 }
 
 /** The listings a tidied symbol may stand for, in the order to try them; none when it cannot be a ticker. */
