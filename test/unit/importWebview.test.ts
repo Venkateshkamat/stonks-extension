@@ -664,3 +664,14 @@ describe('media/import.js: "Discard this import?"', () => {
     assert.deepStrictEqual(c.p.actions(), [{ action: 'discard' }]);
   });
 });
+
+describe('media/import.css: focus', () => {
+  it("hides VS Code's own outline on a clicked control, and keeps the keyboard ring", () => {
+    // VS Code gives every webview `input:focus, select:focus { outline: ... }`, which a mouse click would show.
+    const css = read('import.css');
+    const hidden = css.indexOf('#app .import input:focus,\n#app .import select:focus {\n  outline: none;\n}');
+    const ring = css.indexOf('#app .import input:focus-visible,\n#app .import select:focus-visible,');
+    // Both rules weigh the same, so the later one wins: the ring has to come second.
+    assert.ok(hidden >= 0 && ring > hidden);
+  });
+});

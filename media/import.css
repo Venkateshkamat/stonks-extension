@@ -156,6 +156,11 @@
   font-size: 14px;
   text-align: left;
 }
+/* VS Code outlines a focused input or select itself, also after a click; the ring below is for the keyboard */
+#app .import input:focus,
+#app .import select:focus {
+  outline: none;
+}
 #app .import input:focus-visible,
 #app .import select:focus-visible,
 #app .import summary:focus-visible,
