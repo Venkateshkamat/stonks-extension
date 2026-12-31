@@ -1,11 +1,12 @@
 import { mapSettled, errorMessage } from '../util/async';
 import { FX_SYMBOL, COINS, DailyClose, ExtendedQuote, HistorySpan, IndexDef, INDICES, IntradayPoint, ProviderId, Quote, SymbolRef } from '../types';
 import { normalizeSymbol } from '../symbols';
-import { FetchFn, HttpError } from './http';
+import { FetchFn, HttpError, NotFoundError } from './http';
 import { FinnhubProvider } from './finnhub';
+import { NamedQuote } from './provider';
 import { withRateLimitBackoff } from './rateLimit';
 import { istOffset, localOf, MS_DAY } from './hours';
-import { monthSpanStart, YahooProvider } from './yahoo';
+import { monthSpanStart, saysMissing, YahooProvider } from './yahoo';
 
 /** A daily series shorter than this (per requested span) is treated as broken; see fetchHistory. */
 const SPARSE_HISTORY_DAYS: Record<HistorySpan, number> = { '1mo': 5, '3mo': 15 };
@@ -79,6 +80,7 @@ export class MarketDataService {
   private extended = new Map<string, CacheEntry<ExtendedQuote | undefined>>();
   private history = new Map<string, SeriesEntry<DailyClose[]>>();
   private intraday = new Map<string, SeriesEntry<IntradayPoint[]>>();
+  private isins = new Map<string, SeriesEntry<SymbolRef | undefined>>();
   private lastFx?: number;
   private finnhubIssue?: FinnhubIssue;
 
@@ -110,6 +112,7 @@ export class MarketDataService {
     this.extended.clear();
     this.history.clear();
     this.intraday.clear();
+    this.isins.clear();
     this.finnhubIssue = undefined;
   }
 
@@ -126,11 +129,39 @@ export class MarketDataService {
         this.finnhubIssue = undefined;
         return q;
       } catch (e) {
-        this.finnhubIssue = classifyFinnhubError(e);
+        // Not covering a symbol (a mutual fund) is an answer, not a problem with the key or the service.
+        this.finnhubIssue = e instanceof NotFoundError ? undefined : classifyFinnhubError(e);
         // fall through to Yahoo
       }
     }
     return this.yahoo.getQuote(ref.symbol, ref.market);
+  }
+
+  /**
+   * Quote for checking a symbol from a file, with the listing's name. Yahoo first, unlike getQuote: Finnhub has no names,
+   * and without one a reused symbol goes unnoticed. Finnhub is asked when Yahoo has no answer, because a holding can be
+   * priced by either. Only when both say they do not know the symbol does it count as missing. Not cached.
+   */
+  async checkQuote(ref: SymbolRef): Promise<NamedQuote> {
+    try {
+      return await this.yahoo.getNamedQuote(ref.symbol, ref.market);
+    } catch (e) {
+      if (!this.finnhub.supports(ref.market)) throw e;
+      return this.finnhub.getQuote(ref.symbol, ref.market).catch((f) => {
+        // A rejected key never gives an answer, so then Yahoo's stands, as it does for the prices of holdings.
+        const mayKnowIt = !(f instanceof NotFoundError) && classifyFinnhubError(f) !== 'rejected';
+        throw saysMissing(e) && mayKnowIt ? f : e;
+      });
+    }
+  }
+
+  /**
+   * The listing with this ISIN (Yahoo), or undefined when there is none. Listings found are kept for an hour. It goes
+   * through the same back-off as quotes; like for quotes, whoever asks for many bounds how many run at once.
+   */
+  findIsin(isin: string): Promise<SymbolRef | undefined> {
+    const id = isin.trim().toUpperCase();
+    return this.cachedSeries(this.isins, id, this.historyTtl, () => this.yahoo.findIsin(id));
   }
 
   /**

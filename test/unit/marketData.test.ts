@@ -1,7 +1,8 @@
 import * as assert from 'assert';
 import { fixture, mockFetch } from '../helpers';
 import { MarketDataService } from '../../src/market/marketData';
-import { NotFoundError } from '../../src/market/http';
+import { HttpError, NotFoundError } from '../../src/market/http';
+import { saysMissing } from '../../src/market/yahoo';
 
 const YAHOO_AAPL = ['/chart/AAPL?', { body: fixture('yahoo/AAPL.1d.json') }] as const;
 const FINNHUB_OK = ['finnhub.io', { body: fixture('finnhub/quote.AAPL.json') }] as const;
@@ -56,6 +57,12 @@ describe('MarketDataService', () => {
     const r = svc([['finnhub.io', { status: 429 }], YAHOO_AAPL], 'k');
     await r.s.getQuote({ symbol: 'AAPL', market: 'US' });
     assert.strictEqual(r.s.getFinnhubIssue(), 'rate-limited');
+  });
+
+  it('does not report a symbol Finnhub does not cover as a Finnhub problem', async () => {
+    const { s } = svc([['finnhub.io', { body: fixture('finnhub/quote.unknown.json') }], YAHOO_AAPL], 'k');
+    await s.getQuote({ symbol: 'AAPL', market: 'US' });
+    assert.strictEqual(s.getFinnhubIssue(), undefined);
   });
 
   it('fails only when both providers fail; NotFound propagates', async () => {
@@ -227,6 +234,67 @@ describe('MarketDataService: a sparse BSE series and the NSE listing with the sa
     assert.strictEqual((await s.getHistory(REF, '3mo')).at(-1)!.close, 101);
     const month = setup([], nseAt(101, 24), quoteAt(100)).s;
     assert.strictEqual((await month.getHistory(REF, '1mo')).at(-1)!.close, 101);
+  });
+});
+
+describe('MarketDataService: checking a symbol with both providers', () => {
+  const REF = { symbol: 'ABC', market: 'US' } as const;
+  const UNKNOWN = { status: 404 };
+  const check = (yahoo: { status: number }, finnhub: Parameters<typeof mockFetch>[0][number][1]) => svc([['finnhub.io', finnhub], ['/chart/', yahoo]], 'k').s.checkQuote(REF);
+
+  it('is missing only when both say so', async () => {
+    await assert.rejects(check(UNKNOWN, { body: fixture('finnhub/quote.unknown.json') }), saysMissing);
+    await assert.rejects(check(UNKNOWN, { status: 429 }), (e: unknown) => e instanceof HttpError && e.status === 429);
+    await assert.rejects(check(UNKNOWN, { throws: new Error('ECONNRESET') }), /ECONNRESET/);
+    await assert.rejects(check({ status: 500 }, { body: fixture('finnhub/quote.unknown.json') }), (e: unknown) => e instanceof HttpError && e.status === 500);
+  });
+
+  it('is not missing when Yahoo is rate limited and Finnhub does not know the symbol', async () => {
+    await assert.rejects(check({ status: 429 }, { body: fixture('finnhub/quote.unknown.json') }), (e: unknown) => e instanceof HttpError && e.status === 429 && !saysMissing(e));
+  });
+
+  it('goes by Yahoo alone when the Finnhub key is rejected', async () => {
+    for (const status of [401, 403]) await assert.rejects(check(UNKNOWN, { status }), saysMissing);
+  });
+});
+
+describe('MarketDataService ISIN search', () => {
+  const FOUND = ['/v1/finance/search', { body: fixture('yahoo/search.INE002A01018.json') }] as const;
+
+  it('asks Yahoo once for the same ISIN, also with a Finnhub key', async () => {
+    const { f, s } = svc([FOUND], 'k');
+    const [a, b] = await Promise.all([s.findIsin('INE002A01018'), s.findIsin('ine002a01018 ')]);
+    assert.deepStrictEqual(a, { symbol: 'RELIANCE', market: 'NSE' });
+    assert.deepStrictEqual(b, a);
+    await s.findIsin('INE002A01018');
+    assert.strictEqual(f.calls.length, 1);
+  });
+
+  it('keeps a listing for an hour, or until everything is cleared', async () => {
+    let t = 0;
+    const { f, s } = svc([FOUND], undefined, { now: () => t });
+    await s.findIsin('INE002A01018');
+    t = 59 * 60_000;
+    await s.findIsin('INE002A01018');
+    assert.strictEqual(f.calls.length, 1);
+    s.clearAll();
+    await s.findIsin('INE002A01018');
+    assert.strictEqual(f.calls.length, 2);
+  });
+
+  it('asks again after a failure', async () => {
+    let n = 0;
+    const { s } = svc([['/v1/finance/search', () => (n++ === 0 ? { status: 500 } : FOUND[1])]]);
+    await assert.rejects(s.findIsin('INE002A01018'));
+    assert.deepStrictEqual(await s.findIsin('INE002A01018'), { symbol: 'RELIANCE', market: 'NSE' });
+  });
+
+  it('shares the back-off after an HTTP 429 with the quotes', async () => {
+    const { f, s } = svc([['/v1/finance/search', { status: 429 }], YAHOO_AAPL], undefined, { now: () => 0 });
+    await assert.rejects(s.findIsin('INE002A01018'), /429/);
+    await assert.rejects(s.findIsin('US0378331005'), /429/);
+    await assert.rejects(s.getQuote({ symbol: 'AAPL', market: 'US' }), /429/);
+    assert.strictEqual(f.calls.length, 1);
   });
 });
 

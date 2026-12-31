@@ -1,7 +1,7 @@
 import * as assert from 'assert';
 import { fixture, mockFetch } from '../helpers';
 import { parseFinnhubQuote, FinnhubProvider } from '../../src/market/finnhub';
-import { parseYahooHistory, parseYahooQuote, YahooProvider, YAHOO_USER_AGENT } from '../../src/market/yahoo';
+import { isValidIsin, parseYahooHistory, parseYahooIsinSearch, parseYahooQuote, UnusableQuoteError, YahooProvider, YAHOO_USER_AGENT } from '../../src/market/yahoo';
 import { HttpError, NotFoundError, getJson } from '../../src/market/http';
 
 describe('Yahoo parsing', () => {
@@ -47,6 +47,13 @@ describe('Yahoo parsing', () => {
     assert.throws(() => parseYahooQuote({ chart: { result: [{ meta: {} }] } }, 'X', false), /no price/);
   });
 
+  it('rejects a price in a currency it would otherwise label as USD', () => {
+    const inCurrency = (currency?: string) => ({ chart: { result: [{ meta: { regularMarketPrice: 100, chartPreviousClose: 99, currency } }] } });
+    assert.throws(() => parseYahooQuote(inCurrency('EUR'), 'BTC-EUR', false), (e: unknown) => e instanceof UnusableQuoteError && /priced in EUR/.test(e.message));
+    assert.strictEqual(parseYahooQuote(inCurrency('USD'), 'X', false).currency, 'USD');
+    assert.strictEqual(parseYahooQuote(inCurrency(undefined), 'X', false).currency, 'USD');
+  });
+
   it('parses history in exchange-local dates, skipping null closes', () => {
     const btc = parseYahooHistory(fixture('yahoo/BTC-USD.1mo.json'), 'BTC-USD');
     const dates = btc.map((d) => d.date);
@@ -75,6 +82,16 @@ describe('Yahoo provider requests', () => {
     assert.ok(f.calls[1].includes('%5ENSEI?range=1d'));
   });
 
+  it('gives the name that comes with a quote, and a plain quote without one', async () => {
+    const answer = (meta: object) => mockFetch([['/chart/', { body: { chart: { result: [{ meta: { regularMarketPrice: 2, chartPreviousClose: 1, currency: 'USD', ...meta } }] } } }]]);
+    const nameOf = async (meta: object, market: 'US' | 'CRYPTO' = 'US') => (await new YahooProvider(answer(meta)).getNamedQuote('ABC', market)).name;
+    assert.strictEqual(await nameOf({ longName: 'Abc Corporation', shortName: 'ABC CORP' }), 'Abc Corporation');
+    assert.strictEqual(await nameOf({ longName: ' ', shortName: 'ABC CORP' }), 'ABC CORP');
+    assert.strictEqual(await nameOf({ longName: 5 }), undefined);
+    assert.strictEqual(await nameOf({ longName: 'Bitcoin USD' }, 'CRYPTO'), 'Bitcoin');
+    assert.ok(!('name' in (await new YahooProvider(answer({ longName: 'Abc' })).getQuote('ABC', 'US'))), 'quotes that are cached and stored have no name');
+  });
+
   it('requests range=1mo for history', async () => {
     const f = mockFetch([['/v8/finance/chart/', { body: fixture('yahoo/AAPL.1mo.json') }]]);
     const h = await new YahooProvider(f).getHistory('AAPL', 'US');
@@ -82,9 +99,71 @@ describe('Yahoo provider requests', () => {
     assert.strictEqual(h.length, 22);
   });
 
+  it('asks for the same Yahoo coin in quotes, history and the 1D chart', async () => {
+    const f = mockFetch([['/chart/', { body: fixture('yahoo/BTC-USD.1d.json') }]]);
+    const yahoo = new YahooProvider(f);
+    await Promise.all([yahoo.getQuote('ARB', 'CRYPTO'), yahoo.getNamedQuote('ARB', 'CRYPTO'), yahoo.getHistory('ARB', 'CRYPTO'), yahoo.getIntraday('ARB', 'CRYPTO')]);
+    assert.strictEqual(f.calls.length, 4);
+    for (const c of f.calls) assert.ok(c.includes('/chart/ARB11841-USD?'), c);
+  });
+
   it('surfaces HTTP 429 as HttpError', async () => {
     const f = mockFetch([['/v8/', { status: 429 }]]);
     await assert.rejects(new YahooProvider(f).getQuote('AAPL', 'US'), (e: unknown) => e instanceof HttpError && e.status === 429);
+  });
+});
+
+describe('Yahoo ISIN search', () => {
+  const found = (...quotes: Array<{ symbol?: unknown; quoteType?: unknown }>) => ({ quotes });
+  const equity = (symbol: string) => ({ symbol, quoteType: 'EQUITY' });
+
+  it('checks the shape and the check digit', () => {
+    for (const ok of ['INE002A01018', 'INF204KB14I2', 'US0378331005', 'US0846707026']) assert.ok(isValidIsin(ok), ok);
+    for (const bad of ['', 'INE002A01019', 'US0378331006', 'INE002A0101', 'INE002A010180', '1NE002A01018', 'ine002a01018', 'US03783310O5']) {
+      assert.ok(!isValidIsin(bad), bad);
+    }
+  });
+
+  it('maps the answer to a symbol and market', async () => {
+    for (const [isin, expected] of [
+      ['INE002A01018', { symbol: 'RELIANCE', market: 'NSE' }],
+      ['INE155A01022', { symbol: 'TMPV', market: 'BSE' }],
+      ['US0846707026', { symbol: 'BRK.B', market: 'US' }],
+    ] as const) {
+      const f = mockFetch([[`/v1/finance/search?q=${isin}&quotesCount=5&newsCount=0`, { body: fixture(`yahoo/search.${isin}.json`) }]]);
+      assert.deepStrictEqual(await new YahooProvider(f).findIsin(` ${isin.toLowerCase()} `), expected);
+      assert.strictEqual(f.headers[0]['User-Agent'], YAHOO_USER_AGENT);
+    }
+  });
+
+  it('gives nothing when Yahoo knows no listing', () => {
+    assert.strictEqual(parseYahooIsinSearch(fixture('yahoo/search.none.json'), 'INE002A01018'), undefined);
+  });
+
+  it('does not send a malformed ISIN', async () => {
+    const f = mockFetch([]);
+    assert.strictEqual(await new YahooProvider(f).findIsin('INE002A01019'), undefined);
+    assert.strictEqual(await new YahooProvider(f).findIsin('Jane Doe'), undefined);
+    assert.strictEqual(f.calls.length, 0);
+  });
+
+  it('prefers NSE over BSE and ignores other exchanges and kinds', () => {
+    const india = 'INE002A01018';
+    assert.deepStrictEqual(parseYahooIsinSearch(found(equity('RIGD.IL'), equity('ABC.BO'), equity('ABC.NS')), india), { symbol: 'ABC', market: 'NSE' });
+    assert.strictEqual(parseYahooIsinSearch(found(equity('RIGD.IL'), equity('ABC')), india), undefined);
+    assert.strictEqual(parseYahooIsinSearch(found(equity('NOT A SYMBOL.NS')), india), undefined);
+    const us = 'US0378331005';
+    assert.deepStrictEqual(parseYahooIsinSearch(found(equity('AAPL.MX'), equity('APC.DE'), equity('AAPL')), us), { symbol: 'AAPL', market: 'US' });
+    assert.strictEqual(parseYahooIsinSearch(found(equity('AAPL.MX'), equity('AAPL.NS')), us), undefined);
+    assert.strictEqual(parseYahooIsinSearch(found({ symbol: 'BTC-USD', quoteType: 'CRYPTOCURRENCY' }, { symbol: 5, quoteType: 'EQUITY' }, { quoteType: 'EQUITY' }), us), undefined);
+    assert.strictEqual(parseYahooIsinSearch(found(equity('ASML')), 'NL0010273215'), undefined, 'the US shares have another ISIN');
+  });
+
+  it('fails, rather than finding nothing, on an unreadable answer or an HTTP error', async () => {
+    assert.throws(() => parseYahooIsinSearch({}, 'INE002A01018'), /unreadable/);
+    assert.throws(() => parseYahooIsinSearch(null, 'INE002A01018'), /unreadable/);
+    const f = mockFetch([['/search', { status: 429 }]]);
+    await assert.rejects(new YahooProvider(f).findIsin('INE002A01018'), (e: unknown) => e instanceof HttpError && e.status === 429);
   });
 });
 
@@ -99,8 +178,9 @@ describe('Finnhub provider', () => {
     assert.strictEqual(q.time, 1582641000 * 1000);
   });
 
-  it('treats c === 0 as failure', () => {
-    assert.throws(() => parseFinnhubQuote(fixture('finnhub/quote.unknown.json'), 'ZZZ'), /no data/);
+  it('treats c === 0 as an unknown symbol, and an unreadable answer as a failure', () => {
+    assert.throws(() => parseFinnhubQuote(fixture('finnhub/quote.unknown.json'), 'ZZZ'), NotFoundError);
+    for (const bad of [null, {}, { c: 'x' }]) assert.throws(() => parseFinnhubQuote(bad, 'ZZZ'), (e: unknown) => !(e instanceof NotFoundError) && /no data/.test((e as Error).message));
   });
 
   it('only supports US/crypto and only with a key', () => {

@@ -1,14 +1,31 @@
-import { Currency, DailyClose, ExtendedQuote, HistorySpan, IntradayPoint, Market, Quote } from '../types';
-import { yahooSymbol } from '../symbols';
-import { FetchFn, getJson, NotFoundError } from './http';
+import { Currency, DailyClose, ExtendedQuote, HistorySpan, IntradayPoint, Market, Quote, SymbolRef } from '../types';
+import { validateSymbol, yahooSymbol } from '../symbols';
+import { FetchFn, getJson, HttpError, NotFoundError } from './http';
 import { dateOfDay, extendedTimingAt, SessionWindows, standardWindows, Window } from './extended';
 import { easternOffsetMs, istOffset, localOf, MS_DAY, prevWeekday } from './hours';
-import { QuoteProvider } from './provider';
+import { NamedQuote, QuoteProvider } from './provider';
 
 // Yahoo rejects curl-like and (inconsistently) full Chrome user agents with 429;
 // a short Mozilla UA is accepted reliably.
 export const YAHOO_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)';
 const BASE_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/';
+const SEARCH_URL = 'https://query1.finance.yahoo.com/v1/finance/search';
+
+/** Yahoo knows the symbol but its answer cannot be used: no price, or a price in a currency this extension does not handle. */
+export class UnusableQuoteError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnusableQuoteError';
+  }
+}
+
+/**
+ * The provider answered that it has no price for the symbol, as opposed to not answering. Yahoo sends its "Not Found"
+ * answer with status 404, which arrives as an HttpError.
+ */
+export function saysMissing(e: unknown): boolean {
+  return e instanceof NotFoundError || e instanceof UnusableQuoteError || (e instanceof HttpError && e.status === 404);
+}
 
 /**
  * The first date (in the market's own calendar) that a `range=1mo` answer requested at `at` is sure to reach back to.
@@ -31,6 +48,8 @@ export function monthSpanStart(market: Market, at: number): string {
 
 interface YahooMeta {
   currency?: string;
+  longName?: string;
+  shortName?: string;
   regularMarketPrice?: number;
   regularMarketChangePercent?: number;
   regularMarketTime?: number;
@@ -89,7 +108,12 @@ export function parseYahooQuote(json: unknown, rawSymbol: string, isCrypto: bool
   const meta = extractResult(json, rawSymbol).meta;
   const price = meta?.regularMarketPrice;
   if (typeof price !== 'number' || !Number.isFinite(price) || price <= 0) {
-    throw new Error(`Yahoo returned no price for ${rawSymbol}`);
+    throw new UnusableQuoteError(`Yahoo returned no price for ${rawSymbol}`);
+  }
+  // Anything that is not INR is labelled USD below, so another currency (BTC-EUR typed as a US symbol) must stop here.
+  const reported = meta?.currency;
+  if (reported && reported !== 'INR' && reported !== 'USD') {
+    throw new UnusableQuoteError(`${rawSymbol} is priced in ${reported}, which is not supported`);
   }
   const pct = meta?.regularMarketChangePercent;
   const impliedPrev =
@@ -99,7 +123,7 @@ export function parseYahooQuote(json: unknown, rawSymbol: string, isCrypto: bool
   if (isCrypto) prev = impliedPrev ?? reference ?? price;
   else prev = reference ?? impliedPrev ?? price;
   const change = price - prev;
-  const currency: Currency = meta?.currency === 'INR' ? 'INR' : 'USD';
+  const currency: Currency = reported === 'INR' ? 'INR' : 'USD';
   return {
     symbol: rawSymbol,
     price,
@@ -247,6 +271,42 @@ export function parseYahooIntraday(json: unknown, rawSymbol: string): IntradayPo
   return [...byTime.entries()].sort(([a], [b]) => a - b).map(([t, close]) => ({ t, close }));
 }
 
+/** True for a well-formed ISIN: two letters, nine letters or digits, and the right check digit (Luhn, with A = 10 ... Z = 35). */
+export function isValidIsin(isin: string): boolean {
+  if (!/^[A-Z]{2}[A-Z0-9]{9}[0-9]$/.test(isin)) return false;
+  const digits = [...isin].map((c) => parseInt(c, 36)).join('');
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    const d = Number(digits[digits.length - 1 - i]) * (i % 2 === 1 ? 2 : 1);
+    sum += d > 9 ? d - 9 : d;
+  }
+  return sum % 10 === 0;
+}
+
+const SEARCH_TYPES = new Set(['EQUITY', 'ETF', 'MUTUALFUND']);
+
+/**
+ * The listing an ISIN search found, or undefined when there is none this extension can price. An Indian ISIN gives its
+ * NSE listing, else the BSE one. A US ISIN gives the US listing, which is the one without an exchange suffix (Yahoo
+ * writes foreign ones as AAPL.MX). ISINs of other countries give nothing: such a company's US shares usually have an
+ * ISIN of their own, so a match would be a different security.
+ */
+export function parseYahooIsinSearch(json: unknown, isin: string): SymbolRef | undefined {
+  const quotes = (json as { quotes?: unknown } | null)?.quotes;
+  if (!Array.isArray(quotes)) throw new Error('Yahoo returned an unreadable search result');
+  const symbols = (quotes as Array<{ symbol?: unknown; quoteType?: unknown } | null>)
+    .filter((q) => typeof q?.quoteType === 'string' && SEARCH_TYPES.has(q.quoteType))
+    .map((q) => q?.symbol)
+    .filter((s): s is string => typeof s === 'string');
+  const pick = (market: Market, pattern: RegExp, toOwn: (s: string) => string): SymbolRef | undefined => {
+    const found = symbols.filter((s) => pattern.test(s)).map(toOwn).find((s) => !validateSymbol(s, market));
+    return found === undefined ? undefined : { symbol: found, market };
+  };
+  if (isin.startsWith('IN')) return pick('NSE', /\.NS$/, (s) => s.slice(0, -3)) ?? pick('BSE', /\.BO$/, (s) => s.slice(0, -3));
+  if (isin.startsWith('US')) return pick('US', /^[A-Z0-9]+(-[A-Z0-9]+)?$/, (s) => s.replace('-', '.'));
+  return undefined;
+}
+
 export class YahooProvider implements QuoteProvider {
   readonly id = 'yahoo' as const;
 
@@ -260,10 +320,31 @@ export class YahooProvider implements QuoteProvider {
     return this.getQuoteRaw(yahooSymbol(symbol, market), market === 'CRYPTO');
   }
 
+  /** Quote with Yahoo's name for the listing, which is part of the same answer. */
+  async getNamedQuote(symbol: string, market: Market): Promise<NamedQuote> {
+    const raw = yahooSymbol(symbol, market);
+    const isCrypto = market === 'CRYPTO';
+    const json = await this.fetchChart(raw, '1d');
+    const quote: NamedQuote = parseYahooQuote(json, raw, isCrypto);
+    const { longName, shortName } = extractResult(json, raw).meta ?? {};
+    const name = [longName, shortName].find((n) => typeof n === 'string' && n.trim() !== '')?.trim();
+    if (name) quote.name = isCrypto ? name.replace(/ USD$/, '') : name;
+    return quote;
+  }
+
   /** Quote for an arbitrary Yahoo symbol (indices, FX). */
   async getQuoteRaw(rawSymbol: string, isCrypto = false): Promise<Quote> {
     const json = await this.fetchChart(rawSymbol, '1d');
     return parseYahooQuote(json, rawSymbol, isCrypto);
+  }
+
+  /** The listing with this ISIN (see parseYahooIsinSearch). A malformed ISIN is not sent. */
+  async findIsin(isin: string): Promise<SymbolRef | undefined> {
+    const id = isin.trim().toUpperCase();
+    if (!isValidIsin(id)) return undefined;
+    const url = `${SEARCH_URL}?q=${id}&quotesCount=5&newsCount=0`;
+    const json = await getJson(url, this.fetchFn, { 'User-Agent': YAHOO_USER_AGENT, Accept: 'application/json' });
+    return parseYahooIsinSearch(json, id);
   }
 
   /** Daily closes over `span` (about one month or three). */

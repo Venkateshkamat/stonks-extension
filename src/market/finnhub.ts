@@ -1,6 +1,6 @@
 import { finnhubSupports, finnhubSymbol } from '../symbols';
 import { Market, Quote } from '../types';
-import { FetchFn, getJson } from './http';
+import { FetchFn, getJson, NotFoundError } from './http';
 import { QuoteProvider } from './provider';
 
 const BASE_URL = 'https://finnhub.io/api/v1/quote';
@@ -13,10 +13,11 @@ interface FinnhubQuote {
   t?: number;
 }
 
-/** Finnhub returns all zeros (c === 0) for unknown symbols; treat that as failure. */
+/** Finnhub returns all zeros (c === 0) for symbols it does not know or does not cover, such as mutual funds. */
 export function parseFinnhubQuote(json: unknown, symbol: string): Quote {
   const q = json as FinnhubQuote;
-  if (!q || typeof q.c !== 'number' || !Number.isFinite(q.c) || q.c === 0) {
+  if (q?.c === 0) throw new NotFoundError(`Finnhub returned no data for ${symbol}`);
+  if (!q || typeof q.c !== 'number' || !Number.isFinite(q.c)) {
     throw new Error(`Finnhub returned no data for ${symbol}`);
   }
   const prev = typeof q.pc === 'number' && q.pc > 0 ? q.pc : q.c - (q.d ?? 0);
