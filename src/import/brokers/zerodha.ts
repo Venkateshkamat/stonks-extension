@@ -3,7 +3,7 @@ import { normalizeHeader, parseAmount } from '../values';
 import { FileBuilder } from './builder';
 import { BrokerFormat } from './format';
 import { addIndianRow } from './india';
-import { cellAt, Columns, dataRows, findTable, Table } from './table';
+import { cellAt, clientNumber, Columns, dataRows, findTable, Table } from './table';
 
 const isConsole = (c: Columns): boolean => c.has('symbol', 'isin', 'quantity available', 'average price');
 
@@ -34,6 +34,8 @@ function addConsole(file: FileBuilder, sheets: Sheet[]): boolean {
   const funds = findTable(named('mutual funds'), isConsole);
   const equity = findTable(named('equity'), isConsole);
   const holdings = equity ?? findTable(named('combined'), isConsole) ?? findTable(sheets.filter((s) => normalizeHeader(s.name) !== 'mutual funds'), isConsole);
+  const first = holdings ?? funds;
+  if (first) file.account = { number: clientNumber(first) };
   if (holdings) addConsoleTable(file, holdings, false);
   if (funds && (equity || !holdings)) addConsoleTable(file, funds, true);
   return holdings !== undefined || funds !== undefined;

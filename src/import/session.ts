@@ -106,9 +106,12 @@ export interface Held {
   byHand: number;
   /** From earlier imports of this broker. */
   broker: number;
-  /** Those of `broker` that are in accounts the file does not seem to have. */
-  elsewhere: Array<{ account?: string; count: number }>;
-  /** The other holdings of `broker`, each with the label the file has for its account. */
+  /** Those of `broker` that are in accounts the file does not seem to have. Empty when the file names no account. */
+  elsewhere: Array<{ account: string; count: number }>;
+  /**
+   * The other holdings of `broker`, which the rows can be held against. Each has the label the file has for its account,
+   * or its own when the file names none.
+   */
   matched: Listed[];
   /** Those typed by hand. */
   hand: Listed[];
@@ -168,19 +171,38 @@ export function importPlan(r: ReviewState): ImportPlan {
 
 const stockKey = ({ symbol, market, account }: Listed): string => JSON.stringify([normalizeSymbol(symbol, market), market, storedAccount(account) ?? '']);
 
-/** The old holdings that no new one stands for: same symbol, market and account, and each new one for one at most. */
+/**
+ * The old holdings that no new one stands for, each new one for one at most. It stands for one with the same symbol,
+ * market and account. An account that is missing on either side cannot be compared, so the stock alone then decides,
+ * for what is left over.
+ */
 export function notAmong(old: readonly Listed[], items: readonly NewHolding[]): Listed[] {
-  const left = new Map<string, number>();
-  for (const item of items) {
-    const key = stockKey({ ...item, account: item.source?.account });
-    left.set(key, (left.get(key) ?? 0) + 1);
+  // By stock, the accounts of the rows that no holding has taken yet, in the order of the file.
+  const free = new Map<string, Array<{ account?: string; stored?: string }>>();
+  for (const { symbol, market, source } of items) {
+    const stock = stockKey({ symbol, market });
+    let rows = free.get(stock);
+    if (!rows) free.set(stock, (rows = []));
+    rows.push({ account: source?.account, stored: storedAccount(source?.account) });
   }
-  return old.filter((holding) => {
-    const key = stockKey(holding);
-    const n = left.get(key) ?? 0;
-    left.set(key, n - 1);
-    return n <= 0;
-  });
+  const holdings = old.map((holding) => ({ holding, stock: stockKey({ ...holding, account: undefined }), stored: storedAccount(holding.account) }));
+  const stoodFor = new Set<Listed>();
+  const take = (some: typeof holdings, fits: (row: { account?: string; stored?: string }, stored?: string) => boolean) => {
+    for (const { holding, stock, stored } of some) {
+      if (stoodFor.has(holding)) continue;
+      const rows = free.get(stock);
+      const i = rows ? rows.findIndex((row) => fits(row, stored)) : -1;
+      if (i < 0) continue;
+      rows!.splice(i, 1);
+      stoodFor.add(holding);
+    }
+  };
+  const named = holdings.filter(({ holding }) => holding.account !== undefined);
+  take(named, (row, stored) => row.stored === stored);
+  take(named, (row) => row.account === undefined);
+  // Last, because a holding without an account can have any row.
+  take(holdings.filter(({ holding }) => holding.account === undefined), () => true);
+  return old.filter((holding) => !stoodFor.has(holding));
 }
 
 /** The symbols of the new holdings that were also typed by hand, each once. */
@@ -587,11 +609,13 @@ function heldNow(holdings: readonly Holding[], broker: string, rows: readonly Re
   const inFile = [...new Set([...rows.map((row) => row.parsed.account), ...skipped.map((row) => row.account)].map((account) => storedAccount(account)))];
   const ofBroker = holdings.filter((h) => isFrom(h, broker));
   const standsFor = matchAccounts([...new Set(ofBroker.map((h) => h.source?.account))], inFile);
+  const namesNone = inFile.every((account) => account === undefined);
   const matched: Listed[] = [];
-  const elsewhere = new Map<string | undefined, number>();
+  const elsewhere = new Map<string, number>();
   for (const { symbol, market, source } of ofBroker) {
     const account = source?.account;
-    if (standsFor.has(account)) matched.push({ symbol, market, account: standsFor.get(account) });
+    if (account === undefined || namesNone) matched.push({ symbol, market, account });
+    else if (standsFor.has(account)) matched.push({ symbol, market, account: standsFor.get(account) });
     else elsewhere.set(account, (elsewhere.get(account) ?? 0) + 1);
   }
   const hand = holdings.filter((h) => !h.source).map(({ symbol, market }) => ({ symbol, market }));
@@ -599,7 +623,7 @@ function heldNow(holdings: readonly Holding[], broker: string, rows: readonly Re
     all: holdings.length,
     byHand: hand.length,
     broker: ofBroker.length,
-    elsewhere: [...elsewhere].map(([account, count]) => (account ? { account, count } : { count })),
+    elsewhere: [...elsewhere].map(([account, count]) => ({ account, count })),
     matched,
     hand,
   };

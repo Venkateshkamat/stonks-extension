@@ -1,5 +1,6 @@
 import * as assert from 'assert';
 import { FORMATS } from '../../src/import/brokers';
+import { clientNumber, Columns } from '../../src/import/brokers/table';
 import { guessColumns } from '../../src/import/columns';
 import { applyColumns, interpretSheets, SUPPORTED_BROKERS } from '../../src/import/interpret';
 import { readImportFile } from '../../src/import/readFile';
@@ -134,7 +135,7 @@ describe('positions of US brokers', () => {
 
   it('Interactive Brokers statement: counts summaries once and leaves other markets out', () => {
     const file = parsed(interpret(SAMPLES.ibkrActivity));
-    assert.deepStrictEqual(held(file), [['ADBE', 1000, 350.5], ['BRK.B', 4, 400], ['INFY', 15, 1400]]);
+    assert.deepStrictEqual(held(file), [['ADBE', 1000, 350.5, '…8761'], ['BRK.B', 4, 400, '…8761'], ['INFY', 15, 1400, '…8761']]);
     assert.deepStrictEqual(file.holdings.map((h) => h.market), ['US', 'US', 'NSE']);
     assert.deepStrictEqual(left(file), ['VUAA: other-market', '700: other-market', 'TSLA: short', 'ADBE 18JUN26 400 C: option']);
   });
@@ -177,19 +178,19 @@ describe('positions of Indian brokers', () => {
   it('Zerodha Console: counts pledged shares, reads each holding once, and keeps traded funds', () => {
     const file = parsed(interpret(SAMPLES.zerodhaConsole));
     // 60 available + 30 + 10 pledged. The 50 long-term ones are among the available.
-    assert.deepStrictEqual(held(file), [['TATASTEEL', 100, 120.5], ['NIFTYBEES', 10, 220]]);
+    assert.deepStrictEqual(held(file), [['TATASTEEL', 100, 120.5, '…8761'], ['NIFTYBEES', 10, 220, '…8761']]);
     assert.deepStrictEqual(left(file), ['NEWGIFT: no-price', 'INVENTED FLEXI CAP FUND - DIRECT PLAN: fund']);
   });
 
   it('Zerodha Console: uses the combined sheet when it is the only one', () => {
     const file = parsed(interpretSheets(sheetsOf(SAMPLES.zerodhaConsole).filter((s) => s.name === 'Combined'), 'x.xlsx'));
-    assert.deepStrictEqual(held(file), [['TATASTEEL', 100, 120.5], ['NIFTYBEES', 10, 220]]);
+    assert.deepStrictEqual(held(file), [['TATASTEEL', 100, 120.5, '…8761'], ['NIFTYBEES', 10, 220, '…8761']]);
     assert.deepStrictEqual(left(file), ['NEWGIFT: no-price', 'INVENTED FLEXI CAP FUND - DIRECT PLAN: fund']);
   });
 
   it('Groww: by ISIN, without the filler row', () => {
     const file = parsed(interpret(SAMPLES.groww));
-    assert.deepStrictEqual(held(file), [['INE009A01021', 30, 1400], ['INF000Z01CD7', 60, 50]]);
+    assert.deepStrictEqual(held(file), [['INE009A01021', 30, 1400, '…8761'], ['INF000Z01CD7', 60, 50, '…8761']]);
     assert.deepStrictEqual(left(file), ['INVENTED 9% NCD 2030: bond']);
     assert.ok(file.holdings.every((h) => h.symbol === '' && h.market === 'NSE'));
   });
@@ -202,7 +203,7 @@ describe('positions of Indian brokers', () => {
 
   it('Angel One: counts pledged shares through the total and drops the total row', () => {
     const file = parsed(interpret(SAMPLES.angelOne));
-    assert.deepStrictEqual(held(file), [['INE009A01021', 12, 1450.5], ['INE081A01020', 100, 110]]);
+    assert.deepStrictEqual(held(file), [['INE009A01021', 12, 1450.5, '…8761'], ['INE081A01020', 100, 110, '…8761']]);
     assert.deepStrictEqual(file.skipped, []);
   });
 
@@ -216,7 +217,7 @@ describe('positions of Indian brokers', () => {
 
   it('Fyers: takes the exchange from the name', () => {
     const file = parsed(interpret(SAMPLES.fyers));
-    assert.deepStrictEqual(file.holdings.map((h) => [h.symbol, h.market, h.isin, h.quantity, h.buyPrice]), [['INFY-EQ', 'NSE', 'INE009A01021', 8, 1500], ['INVENTED-A', 'BSE', 'INE000Z01029', 100, 80]]);
+    assert.deepStrictEqual(file.holdings.map((h) => [h.symbol, h.market, h.isin, h.quantity, h.buyPrice, h.account]), [['INFY-EQ', 'NSE', 'INE009A01021', 8, 1500, '…8761'], ['INVENTED-A', 'BSE', 'INE000Z01029', 100, 80, '…8761']]);
     const variant = parsed(lines('Name,Qty,Buy price,Invested,Current,Unrealised P&L,Previous close,ISIN', 'NSE:INFY-EQ,8,1500,12000,12800,800,1600,INE009A01021'));
     assert.deepStrictEqual(held(variant), [['INFY-EQ', 8, 1500]]);
   });
@@ -331,6 +332,149 @@ describe('hostile and odd files', () => {
       if (i === 0) assert.match(parsed(r).notes.join(), /99,495 more rows/);
     });
   }).timeout(30_000);
+});
+
+describe('the account a file is of', () => {
+  /** The accounts of the sample when `from` in it reads `to`. */
+  const accounts = (sample: Sample, from: string, to: string): Array<string | undefined> => {
+    const sheets = sheetsOf(sample).map((s) => ({ ...s, rows: s.rows.map((row) => row.map((cell) => cell.replace(from, to))) }));
+    const file = parsed(interpretSheets(sheets, sample.fileName));
+    return [...new Set([...file.holdings, ...file.skipped].map((item) => item.account))];
+  };
+
+  /** Without it, importing a second account with "Replace" takes the first one away without a word. */
+  const cases: Array<[Sample, string, string]> = [
+    [SAMPLES.ibkrActivity, 'U0098761', 'U0091111'],
+    [SAMPLES.zerodhaConsole, 'ZZ98761', 'ZZ91111'],
+    [SAMPLES.groww, '9900098761', '9900091111'],
+    [SAMPLES.angelOne, 'Z98761', 'Z91111'],
+    [SAMPLES.fyers, 'ZF98761', 'ZF91111'],
+    [SAMPLES.coinbase, '000000098761', '000000091111'],
+  ];
+  for (const [sample, from, to] of cases) {
+    it(`${sample.broker}: comes from the lines above the table`, () => {
+      assert.deepStrictEqual([accounts(sample, from, from), accounts(sample, from, to)], [['…8761'], ['…1111']]);
+    });
+
+    it(`${sample.broker}: there is none when those lines have no number`, () => {
+      assert.deepStrictEqual(accounts(sample, from, 'Invented Person'), [undefined]);
+    });
+  }
+
+  /** The sample of Angel One with `above` in place of the lines over its table, and `more` under it. */
+  const under = (above: string[][], more: string[][] = []): ParsedFile => {
+    const [sheet] = sheetsOf(SAMPLES.angelOne);
+    const table = sheet.rows.slice(sheet.rows.findIndex((row) => row[0] === 'Company Name'));
+    return parsed(interpretSheets([{ name: sheet.name, rows: [...above, ...table, ...more] }], SAMPLES.angelOne.fileName));
+  };
+  const accountsOf = (file: ParsedFile): Array<string | undefined> => [...new Set(file.holdings.map((h) => h.account))];
+
+  it('reads the number of a client however its line is written, and keeps four digits', () => {
+    for (const above of [
+      ['Client ID', 'AB98761'],
+      ['Client ID: AB98761'],
+      ['Client ID - AB98761'],
+      ['Client ID-AB98761'],
+      ['Client ID :', 'AB98761'],
+      ['Client ID:', '', 'AB98761'],
+      ['', 'Client ID', '', '', 'AB98761', 'Date of Download', '15-01-2026'],
+      ['Client ID', '9900 098 761'],
+      ['Client ID', '9900-098-761'],
+      ['Client ID: 9900 098 761'],
+      ['Client ID', 'AB 98761'],
+      ['Client ID', 'AB-98761'],
+      ['Unique Client Code', '9900098761'],
+      ['Client Code', '98761'],
+      ['UCC: 9900098761'],
+    ]) {
+      const file = under([above]);
+      assert.deepStrictEqual(accountsOf(file), ['…8761'], above.join('|'));
+      for (const part of ['98761', '098 761', '098-761', '9900']) assert.ok(!JSON.stringify(file).includes(part), `${above.join('|')}: ${part}`);
+    }
+  });
+
+  it('takes nothing else for the number of a client', () => {
+    const others = ['ABCDE1234F', 'ABCDE 1234 F', 'ABCDE-1234-F', '+91 98765 43210', '+91-9876543210', 'a98761@example.com', '15-01-2026', '15 01 2026', '2026-01-15', '15/01/2026', '15.01.2026', '15 Jan 2026', 'Jan 2026', 'Invented Person', 'Not available', 'All', 'Multiple', 'AB98761, CD91111', 'AB98761 CD91111', '1234567 7654321', '12'];
+    for (const value of others) {
+      assert.deepStrictEqual(accountsOf(under([['Client ID', value]])), [undefined], value);
+      assert.deepStrictEqual(accountsOf(under([[`Client ID: ${value}`, '98761']])), [undefined], `in one cell: ${value}`);
+    }
+    for (const above of [['Client ID'], ['Client ID', '', '15-01-2026'], ['Client ID', 'Date of Download', '15-01-2026'], ['User ID', '98761'], ['Client ID AB98761'], ['Client Name', '98761']]) {
+      assert.deepStrictEqual(accountsOf(under([above])), [undefined], above.join('|'));
+    }
+  });
+
+  it('walks a long line of titles once', () => {
+    const header = ['Company Name', 'ISIN'];
+    for (const line of [Array<string>(400_000).fill('UCC'), Array.from({ length: 400_000 }, (_, i) => (i % 1_000 === 0 ? 'UCC' : ''))]) {
+      const start = Date.now();
+      assert.strictEqual(clientNumber({ rows: [line, header], headerRow: 1, columns: new Columns(header) }), undefined);
+      // It took many times this when the rest of the line was copied for every title, and takes a tenth of it now.
+      assert.ok(Date.now() - start < 5_000, `${Date.now() - start} ms`);
+    }
+  }).timeout(120_000);
+
+  it('looks only above the table for it', () => {
+    const stock = ['Client ID', 'INE009A01021', '', '', '5', '5', '0', '100', '110', '500', '550', '50', '0', '0'];
+    for (const more of [[['Client ID', '98761']], [['Client ID: 98761']], [stock]]) assert.deepStrictEqual(accountsOf(under([], more)), [undefined], more[0].join('|'));
+  });
+
+  it('Coinbase: finds the ID wherever it stands on the line about the user', () => {
+    const id = '00000000-0000-0000-0000-000000098761';
+    const trade = 'a1,2025-01-01 09:00:00 UTC,Buy,BTC,0.5,USD,$80000.00,$40000.00,$40200.00,$200.00,Bought 0.5 BTC for 40200 USD';
+    for (const user of [`User,Invented Person,${id}`, `User,${id}`, `User,Invented Person,someone@example.com,${id}`, `User:,Invented Person,${id}`]) {
+      const file = parsed(lines(user, COINBASE_HEADER, trade));
+      assert.deepStrictEqual(accountsOf(file), ['…8761'], user);
+      for (const part of ['98761', 'Invented', 'someone']) assert.ok(!JSON.stringify(file).includes(part), `${user}: ${part}`);
+    }
+  });
+
+  it('is not thrown by a row without cells above the table', () => {
+    for (const sample of [SAMPLES.coinbase, SAMPLES.zerodhaConsole, SAMPLES.groww, SAMPLES.angelOne, SAMPLES.fyers]) {
+      const sheets = sheetsOf(sample).map((s) => ({ ...s, rows: [[], ...s.rows] }));
+      assert.deepStrictEqual(accountsOf(parsed(interpretSheets(sheets, sample.fileName))), ['…8761'], sample.broker);
+    }
+  });
+
+  const statement = (number: string, more: string[] = [], positions = ['Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Cost Price,Cost Basis', 'Open Positions,Data,Summary,Stocks,USD,ADBE,1,100,100']) =>
+    parsed(lines('Statement,Header,Field Name,Field Value', 'Account Information,Header,Field Name,Field Value', `Account Information,Data,Account,"${number}"`, ...more, ...positions)).holdings.map((h) => h.account);
+
+  it('Interactive Brokers statement: takes one account number, also a masked one', () => {
+    for (const [field, label] of [
+      ['U1111111', '…1111'],
+      ['U***1234', '…1234'],
+      ['U***1234 (Custom Consolidated)', '…1234'],
+      ['U1111111 (Custom Consolidated)', '…1111'],
+      ['U1234567F', '…4567'],
+      ['U***1234F (Custom Consolidated)', '…1234'],
+      ['All', undefined],
+      ['Multiple', undefined],
+      ['', undefined],
+      ['U1111111, U2222222', undefined],
+      ['U1111111F, U2222222', undefined],
+      ['ABCDE1234F', undefined],
+      ['+91 98765 43210', undefined],
+      ['a1234@example.com', undefined],
+      ['u1234567@example.com', undefined],
+      ['15-01-2026', undefined],
+      ['Invented Person', undefined],
+      ['U***1111, U***2222 (Custom Consolidated)', undefined],
+    ]) {
+      assert.deepStrictEqual(statement(field!), [label], field);
+    }
+  });
+
+  it('Interactive Brokers statement: puts the number before the alias, and the account of a row first', () => {
+    const alias = 'Account Information,Data,Account Alias,Joint';
+    assert.deepStrictEqual(statement('U1111111', [alias]), ['…1111 Joint']);
+    assert.deepStrictEqual(statement('All', [alias]), ['Joint']);
+    const consolidated = [
+      'Open Positions,Header,DataDiscriminator,Account,Asset Category,Currency,Symbol,Quantity,Cost Price,Cost Basis',
+      'Open Positions,Data,Summary,U3333333,Stocks,USD,ADBE,1,100,100',
+      'Open Positions,Data,Summary,,Stocks,USD,ORCL,1,100,100',
+    ];
+    assert.deepStrictEqual(statement('U1111111', [], consolidated), ['…3333', '…1111']);
+  });
 });
 
 describe('privacy of imported files', () => {

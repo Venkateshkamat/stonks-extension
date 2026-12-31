@@ -516,11 +516,13 @@ describe(`Importing holdings in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vs
     await press('import', 'Import 2 holdings');
     await importOver();
     await settles(held, [
-      { symbol: 'INFY', market: 'NSE', quantity: 30, buyPrice: 1400, source: { broker: 'Groww' } },
-      { symbol: 'RELIANCE', market: 'NSE', quantity: 12, buyPrice: 1250, source: { broker: 'Groww' } },
+      { symbol: 'INFY', market: 'NSE', quantity: 30, buyPrice: 1400, source: { broker: 'Groww', account: '…4321' } },
+      { symbol: 'RELIANCE', market: 'NSE', quantity: 12, buyPrice: 1250, source: { broker: 'Groww', account: '…4321' } },
     ]);
     await quoted();
     await waitFor('the holdings table', () => api.panel.diagnostics.holdingRows === 2);
+    // The client code above the table names the account, by its last digits.
+    await waitFor('the account below each symbol', async () => (await driver!.texts('.cell-note')).join() === '…4321 · Groww,…4321 · Groww');
     assertNoSecrets(['9900054321', 'Invented Person']);
     assertHealthy();
   });

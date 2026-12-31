@@ -19,6 +19,7 @@ const BROKER: Record<string, Holding[]> = {
   'one account': [held('a1', 'NVDA', 'Fidelity', A), held('a2', 'KO', 'Fidelity', A)],
   'two accounts': [held('a1', 'NVDA', 'Fidelity', A), held('a2', 'KO', 'Fidelity', A), held('b1', 'MSFT', 'Fidelity', B), held('b2', 'T', 'Fidelity', B)],
   'no account name': [held('u1', 'NVDA', 'Fidelity'), held('u2', 'KO', 'Fidelity')],
+  'mixed': [held('a1', 'NVDA', 'Fidelity', A), held('a2', 'KO', 'Fidelity', A), held('u1', 'MSFT', 'Fidelity'), held('u2', 'T', 'Fidelity')],
 };
 const BY_HAND = [held('h1', 'AAPL'), held('h2', 'IBM')];
 const OTHER_BROKER = [held('s1', 'MSFT', 'Schwab'), held('s2', 'COST', 'Schwab')];
@@ -32,6 +33,7 @@ const FILES: Record<string, FidelityRow[]> = {
   'one of them': [row('A', 'AAPL'), row('A', 'NVDA')],
   'another account': [row('C', 'AAPL'), row('C', 'NVDA')],
   'no account': [row('', 'AAPL'), row('', 'NVDA')],
+  'some rows without': [row('A', 'AAPL'), row('A', 'NVDA'), row('', 'MSFT')],
 };
 
 // ---- the sentences ----
@@ -39,21 +41,63 @@ const FILES: Record<string, FidelityRow[]> = {
 const KEEP = 'To keep them, choose "Keep everything and add these".';
 const KEEP_IT = 'To keep it, choose "Keep everything and add these".';
 const ALL_HINT = 'Everything you have now is deleted. Afterwards you have only the rows you import.';
-const goneKo = { sentence: '1 of them is not among the rows you import and will be gone: KO.', lost: ['KO'] };
-const goneKoT = { sentence: '2 of them are not among the rows you import and will be gone: KO and T.', lost: ['KO', 'T'] };
+const CHOOSE = 'choose "Keep everything and add these".';
+/** When keeping everything now would put some of it there twice. */
+const AFTER = `import that account's file afterwards and ${CHOOSE}`;
+const NOT_AMONG = 'not among the rows you import and will be gone:';
+const goneKo = { sentence: `1 of them is ${NOT_AMONG} KO.`, lost: ['KO'] };
+const goneKoT = { sentence: `2 of them are ${NOT_AMONG} KO and T.`, lost: ['KO', 'T'] };
+/** Holdings in accounts that the file does not seem to have: they are counted, not named. */
 const unseen = (sentence: string, accounts: Record<string, number>) => ({ sentence, accounts });
-const unseenA = unseen(`2 of them are in ${A} and will be gone. This file does not seem to have that account. ${KEEP}`, { [A]: 2 });
-const unseenB = unseen(`2 of them are in ${B} and will be gone. This file does not seem to have that account. ${KEEP}`, { [B]: 2 });
-const unseenBoth = unseen(`4 of them are in other accounts and will be gone: 2 in ${A} and 2 in ${B}. This file does not seem to have those accounts. ${KEEP}`, { [A]: 2, [B]: 2 });
-const unseenUnnamed = unseen('2 of them were imported without an account name, so they cannot be compared with this file. They will be gone.', { '': 2 });
+const NOT_SEEN = 'This file does not seem to have that account.';
+const unseenA = unseen(`2 of them are in ${A} and will be gone. ${NOT_SEEN} To keep them, ${CHOOSE}`, { [A]: 2 });
+const unseenB = unseen(`2 of them are in ${B} and will be gone. ${NOT_SEEN} If you still need them, ${AFTER}`, { [B]: 2 });
+const unseenBoth = unseen(`4 of them are in other accounts and will be gone: 2 in ${A} and 2 in ${B}. This file does not seem to have those accounts. To keep them, ${CHOOSE}`, { [A]: 2, [B]: 2 });
+// A file that names no account may be of the very same one.
+const UNKNOWN = 'This file does not say which account it is from';
+const unsaidA = unseen(`2 of them are in ${A}, and this file does not say which account it is from. If it is another one, ${CHOOSE}`, {});
+const unsaidBoth = unseen(`4 of them are in different accounts: 2 in ${A} and 2 in ${B}. ${UNKNOWN}, and replacing removes all of them.`, {});
+const NO_NAME = '2 of them were imported without an account name.';
+const unnamedKo = { sentence: `${NO_NAME} 1 of them is ${NOT_AMONG} KO.`, lost: ['KO'] };
 const TWICE = 'You already have AAPL, added by hand. It will be there twice.';
 
-type Cell = { gone?: typeof goneKo; warning?: ReturnType<typeof unseen> };
+type Cell = { gone?: { sentence: string; lost: string[] }; warning?: ReturnType<typeof unseen> };
 const EXPECTED: Record<string, Record<string, Cell>> = {
-  'none': { 'same accounts': {}, 'one of them': {}, 'another account': {}, 'no account': {} },
-  'one account': { 'same accounts': { gone: goneKo }, 'one of them': { gone: goneKo }, 'another account': { warning: unseenA }, 'no account': { warning: unseenA } },
-  'two accounts': { 'same accounts': { gone: goneKoT }, 'one of them': { gone: goneKo, warning: unseenB }, 'another account': { warning: unseenBoth }, 'no account': { warning: unseenBoth } },
-  'no account name': { 'same accounts': { warning: unseenUnnamed }, 'one of them': { warning: unseenUnnamed }, 'another account': { warning: unseenUnnamed }, 'no account': { gone: goneKo } },
+  'none': { 'same accounts': {}, 'one of them': {}, 'another account': {}, 'no account': {}, 'some rows without': {} },
+  'one account': {
+    'same accounts': { gone: goneKo },
+    'one of them': { gone: goneKo },
+    'another account': { warning: unseenA },
+    'no account': { warning: unsaidA, gone: goneKo },
+    'some rows without': { gone: goneKo },
+  },
+  'two accounts': {
+    'same accounts': { gone: goneKoT },
+    'one of them': { warning: unseenB, gone: { sentence: `1 more is ${NOT_AMONG} KO.`, lost: ['KO'] } },
+    'another account': { warning: unseenBoth },
+    'no account': { warning: unsaidBoth, gone: { sentence: `3 of them are ${NOT_AMONG} KO, MSFT and T.`, lost: ['KO', 'MSFT', 'T'] } },
+    'some rows without': { warning: unseenB, gone: { sentence: `1 more is ${NOT_AMONG} KO.`, lost: ['KO'] } },
+  },
+  'no account name': {
+    'same accounts': { gone: unnamedKo },
+    'one of them': { gone: unnamedKo },
+    'another account': { gone: unnamedKo },
+    'no account': { gone: goneKo },
+    'some rows without': { gone: unnamedKo },
+  },
+  'mixed': {
+    'same accounts': { gone: { sentence: `${NO_NAME} 2 of your 4 Fidelity holdings are ${NOT_AMONG} KO and T.`, lost: ['KO', 'T'] } },
+    'one of them': { gone: { sentence: `${NO_NAME} 3 of your 4 Fidelity holdings are ${NOT_AMONG} KO, MSFT and T.`, lost: ['KO', 'MSFT', 'T'] } },
+    'another account': {
+      warning: unseen(`2 of them are in ${A} and will be gone. ${NOT_SEEN} If you still need them, ${AFTER}`, { [A]: 2 }),
+      gone: { sentence: `2 more are ${NOT_AMONG} MSFT and T. 2 of your 4 Fidelity holdings were imported without an account name.`, lost: ['MSFT', 'T'] },
+    },
+    'no account': {
+      warning: unseen(`2 of them are in ${A}, and this file does not say which account it is from. If it is another one, import the file of ${A} afterwards and ${CHOOSE}`, {}),
+      gone: { sentence: `3 of your 4 Fidelity holdings are ${NOT_AMONG} KO, MSFT and T.`, lost: ['KO', 'MSFT', 'T'] },
+    },
+    'some rows without': { gone: { sentence: `${NO_NAME} 2 of your 4 Fidelity holdings are ${NOT_AMONG} KO and T.`, lost: ['KO', 'T'] } },
+  },
 };
 
 // ---- the harness ----
@@ -65,14 +109,23 @@ const sentences = (h: SessionHarness, mode: ImportMode) => {
 };
 const keyOf = (x: Holding) => `${x.market}:${x.symbol}:${x.source?.account ?? ''}`;
 
-/** What of this broker's `removed` holdings no `added` one stands for. */
+/** What of this broker's `removed` holdings no `added` one stands for; where one side has no account, the stock decides. */
 function lostOf(removed: Holding[], added: Holding[]): Holding[] {
-  const left = added.map(keyOf);
-  return removed.filter((x) => {
-    const i = left.indexOf(keyOf(x));
-    if (i >= 0) left.splice(i, 1);
-    return i < 0;
-  });
+  const rows = [...added];
+  const stoodFor = new Set<Holding>();
+  const account = (x: Holding) => x.source?.account;
+  const take = (old: Holding[], fits: (row: Holding, h: Holding) => boolean) => {
+    for (const h of old.filter((x) => !stoodFor.has(x))) {
+      const i = rows.findIndex((r) => r.symbol === h.symbol && r.market === h.market && fits(r, h));
+      if (i < 0) continue;
+      rows.splice(i, 1);
+      stoodFor.add(h);
+    }
+  };
+  take(removed.filter(account), (r, h) => account(r) === account(h));
+  take(removed.filter(account), (r) => !account(r));
+  take(removed.filter((x) => !account(x)), () => true);
+  return removed.filter((x) => !stoodFor.has(x));
 }
 
 async function onReview(holdings: Holding[], rows: FidelityRow[]): Promise<SessionHarness> {
@@ -130,15 +183,16 @@ describe('import: old holdings x file x mode', () => {
               }
 
               // Every holding of this broker that is gone for good is named by one of the two sentences, and no other is.
-              const lost = lostOf(removed.filter((x) => x.source?.broker === 'Fidelity'), added);
+              // Those in accounts the file does not seem to have are all announced, by their number.
               const unseenAccounts: Record<string, number> = (mode === 'add' ? undefined : cell.warning?.accounts) ?? {};
               const counted: Record<string, number> = {};
-              const named: string[] = [];
-              for (const x of lost) {
+              const rest: Holding[] = [];
+              for (const x of removed.filter((r) => r.source?.broker === 'Fidelity')) {
                 const account = x.source!.account ?? '';
                 if (account in unseenAccounts) counted[account] = (counted[account] ?? 0) + 1;
-                else named.push(x.symbol);
+                else rest.push(x);
               }
+              const named = lostOf(rest, added).map((x) => x.symbol);
               assert.deepStrictEqual(counted, unseenAccounts);
               assert.deepStrictEqual(named, (mode === 'add' ? undefined : cell.gone?.lost) ?? []);
 
@@ -179,14 +233,46 @@ describe('import: which account is which', () => {
 
   it('takes an equal label first', async () => {
     const h = await onReview([of('1', 'NVDA', A), of('2', 'KO', 'Individual')], [row('A', 'NVDA')]);
-    assert.strictEqual(warning(h), `1 of them is in Individual and will be gone. This file does not seem to have that account. ${KEEP_IT}`);
+    assert.strictEqual(warning(h), `1 of them is in Individual and will be gone. This file does not seem to have that account. If you still need it, ${AFTER}`);
     assert.strictEqual(gone(h), undefined);
   });
 
-  it('does not let a row without an account stand for any other', async () => {
+  it('compares by the stock alone where the file names no account', async () => {
     const h = await onReview([of('1', 'NVDA', '…1111'), of('2', 'KO')], [row('', 'NVDA'), row('', 'KO')]);
-    assert.strictEqual(warning(h), `1 of them is in …1111 and will be gone. This file does not seem to have that account. ${KEEP_IT}`);
+    assert.strictEqual(warning(h), `1 of them is in …1111, and this file does not say which account it is from. If it is another one, import the file of …1111 afterwards and ${CHOOSE}`);
     assert.strictEqual(gone(h), undefined);
+    await h.act({ action: 'row', row: 0, on: false });
+    assert.strictEqual(gone(h), '1 of your 2 Fidelity holdings is not among the rows you import and will be gone: NVDA.');
+  });
+
+  it('does not name an account where it cannot tell which of two is meant', async () => {
+    const h = await onReview([of('1', 'NVDA', A), of('2', 'NVDA', B)], [row('', 'NVDA')]);
+    assert.strictEqual(gone(h), '1 of them is not among the rows you import and will be gone: NVDA (1 of 2).');
+    await h.act({ action: 'allRows', on: false });
+    assert.strictEqual(gone(h), '2 of them are not among the rows you import and will be gone: NVDA (2 holdings).');
+  });
+
+  it('lets an account that matches take its row first, and counts each row once', async () => {
+    const h = await onReview([of('u', 'NVDA'), of('a', 'NVDA', A)], [row('A', 'NVDA'), row('A', 'KO')]);
+    assert.strictEqual(gone(h), '1 of them was imported without an account name. 1 of your 2 Fidelity holdings is not among the rows you import and will be gone: NVDA (1 of 2).');
+  });
+
+  it('says "none" rather than "4 of your 4" when everything goes', async () => {
+    const h = await onReview([of('a', 'NVDA', A), of('b', 'KO', A), of('c', 'MSFT'), of('d', 'T')], [row('A', 'NVDA')]);
+    await h.act({ action: 'allRows', on: false });
+    assert.strictEqual(gone(h), '2 of them were imported without an account name. None of your 4 Fidelity holdings is among the rows you import. All will be gone: NVDA, KO, MSFT and T.');
+  });
+
+  it('gives no total for a stock while holdings in other accounts are not in it', async () => {
+    const h = await onReview([of('1', 'NVDA', A), of('2', 'NVDA'), of('3', 'NVDA', B)], [row('A', 'NVDA'), row('', 'KO')]);
+    assert.strictEqual(gone(h), '1 more is not among the rows you import and will be gone: NVDA. 1 of your 3 Fidelity holdings was imported without an account name.');
+  });
+
+  it('says nothing of missing account names while every such holding is among the ticked rows', async () => {
+    const h = await onReview([of('u', 'NVDA')], [row('A', 'NVDA'), row('A', 'KO')]);
+    assert.deepStrictEqual([warning(h), gone(h)], [undefined, undefined]);
+    await h.act({ action: 'row', row: 0, on: false });
+    assert.deepStrictEqual([warning(h), gone(h)], [undefined, 'It was imported without an account name. It is not among the rows you import and will be gone: NVDA.']);
   });
 
   it('counts an account that only has rows which are left out as being in the file, and names what was in it', async () => {
@@ -195,17 +281,18 @@ describe('import: which account is which', () => {
     assert.strictEqual(gone(h), '1 of them is not among the rows you import and will be gone: KO.');
   });
 
-  it('says the named accounts first, then what has no account name', async () => {
+  it('counts other accounts, names what else goes, and says which had no account name', async () => {
     const h = await onReview([of('1', 'NVDA', A), of('2', 'KO'), of('3', 'T', B), of('4', 'VZ', B)], [row('C', 'NVDA')]);
     assert.strictEqual(
       warning(h),
-      `3 of them are in other accounts and will be gone: 1 in ${A} and 2 in ${B}. This file does not seem to have those accounts. ${KEEP} 1 of them was imported without an account name, so it cannot be compared with this file. It will be gone.`,
+      `3 of them are in other accounts and will be gone: 1 in ${A} and 2 in ${B}. This file does not seem to have those accounts. If you still need them, import those accounts' files afterwards and ${CHOOSE}`,
     );
+    assert.strictEqual(gone(h), '1 more is not among the rows you import and will be gone: KO. 1 of your 4 Fidelity holdings was imported without an account name.');
   });
 
-  it('speaks of the only holding of the broker as "it" when it has no account name', async () => {
+  it('raises no alarm for a holding without an account name that is in the file', async () => {
     const h = await onReview([of('1', 'NVDA')], [row('A', 'NVDA')]);
-    assert.strictEqual(warning(h), 'It was imported without an account name, so it cannot be compared with this file. It will be gone.');
+    assert.deepStrictEqual([warning(h), gone(h)], [undefined, undefined]);
   });
 
   it('compares account names as they are stored', async () => {

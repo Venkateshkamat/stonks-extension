@@ -1,7 +1,7 @@
 import { FileBuilder } from './builder';
 import { BrokerFormat } from './format';
 import { addIndianRow } from './india';
-import { cellAt, dataRows, findTable } from './table';
+import { cellAt, clientNumber, dataRows, findTable } from './table';
 
 /** Names stocks by company and ISIN, without a symbol. "Total Quantity" includes pledged shares. */
 export const angelOne: BrokerFormat = {
@@ -17,6 +17,7 @@ export const angelOne: BrokerFormat = {
     const c = table.columns;
     const [name, isin, quantity, price, total] = [c.find('company name'), c.find('isin'), c.find('total quantity'), c.find('avg trading price'), c.find('invested value')];
     const file = new FileBuilder('Angel One');
+    file.account = { number: clientNumber(table) };
     for (const row of dataRows(table, quantity)) {
       addIndianRow(file, { name: cellAt(row, name), isin: cellAt(row, isin), quantity: cellAt(row, quantity), unitPrice: cellAt(row, price), totalCost: cellAt(row, total) });
     }

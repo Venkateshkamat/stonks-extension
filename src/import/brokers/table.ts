@@ -72,6 +72,32 @@ export function findTable(sheets: readonly Sheet[], isHeader: (columns: Columns)
   return undefined;
 }
 
+/** What brokers call the number of a client, as normalizeHeader gives it, perhaps with the number in the same cell. */
+const CLIENT_TITLE = /^(?:client id|unique client code|client code|ucc)(?: ?[:\-\u2013\u2014]+ ?(.*))?$/;
+/** Letters and digits in one piece, or digits in short groups ("9900 054 321", "AB-1234"). */
+const CLIENT_NUMBER = /^(?:[a-z*]{0,10}\d+|(?:[a-z]{1,2}[ -]?)?\d{1,6}(?:[ -]\d{1,6}){0,4})$/;
+/** "15-01-2026" is in groups of digits too. */
+const GROUPED_DATE = /^\d{1,4}[ -]\d{1,2}[ -]\d{1,4}$/;
+
+/**
+ * The client ID in the lines above the table: after its title in the same cell, or in the next cell that is not empty.
+ * Without it, two accounts of a broker could not be told apart. Only its last digits are ever kept.
+ */
+export function clientNumber({ rows, headerRow }: Table): string | undefined {
+  for (const row of rows.slice(0, headerRow)) {
+    for (let i = 0; i < row.length; i++) {
+      const title = CLIENT_TITLE.exec(normalizeHeader(row[i].slice(0, 200)));
+      if (!title) continue;
+      // No copy of the rest of the row. A title is filled itself, so no stretch of empty cells is walked twice.
+      let next = i + 1;
+      while (row[next] === '') next++;
+      const value = title[1] || normalizeHeader((row[next] ?? '').slice(0, 200));
+      if (CLIENT_NUMBER.test(value) && !GROUPED_DATE.test(value) && /(?:\d\D*){3}/.test(value)) return value;
+    }
+  }
+  return undefined;
+}
+
 /**
  * The rows under the header, without disclaimers and section titles, which fill a single cell, and without the header
  * where it is repeated. `quantity` is the column that is made unreadable in a shifted row.

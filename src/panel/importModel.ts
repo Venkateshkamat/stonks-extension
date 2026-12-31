@@ -4,7 +4,7 @@ import { parseIsin } from '../import/brokers/instruments';
 import { cellAt, HEADER_ROWS, isSingleCell } from '../import/brokers/table';
 import { SUPPORTED_BROKERS, SupportedBroker } from '../import/interpret';
 import {
-  alsoByHand, COLUMN_FIELDS, columnCount, ColumnField, ColumnsState, columnsProblem, countOf, firstRows, Held, importPlan, ImportPlan, ImportSession, ImportStep, Listed, notAmong, ReviewRow, ReviewState,
+  alsoByHand, COLUMN_FIELDS, columnCount, ColumnField, ColumnsState, columnsProblem, countOf, firstRows, importPlan, ImportPlan, ImportSession, ImportStep, notAmong, ReviewRow, ReviewState,
 } from '../import/session';
 import { ImportMode, SkippedRow, SkipReason } from '../import/types';
 import { parseAmount, parseDay } from '../import/values';
@@ -366,13 +366,17 @@ function leftOutRow({ parsed, found }: ReviewRow): { label: string; account?: st
 /** How many names a sentence lists before it only counts. */
 const MAX_NAMES = 5;
 
-/** "KO, T and VZ", "KO (2 holdings), T and 4 more". `names` has one entry per holding. */
-function nameList(names: readonly string[]): string {
+/** "KO, T and VZ", "KO (2 holdings), T and 4 more". `names` has one entry per holding; `held` as in goneNote. */
+function nameList(names: readonly string[], held: ReadonlyMap<string, number> = new Map()): string {
   const counts = new Map<string, number>();
   for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
   const shown = [...counts].slice(0, MAX_NAMES);
   const rest = names.length - shown.reduce((sum, [, n]) => sum + n, 0);
-  const words = shown.map(([name, n]) => (n > 1 ? `${name} (${n.toLocaleString('en-US')} holdings)` : name));
+  const words = shown.map(([name, n]) => {
+    const of = held.get(name);
+    if (of !== undefined) return `${name} (${n.toLocaleString('en-US')} of ${of.toLocaleString('en-US')})`;
+    return n > 1 ? `${name} (${n.toLocaleString('en-US')} holdings)` : name;
+  });
   if (rest > 0) return `${words.join(', ')} and ${rest.toLocaleString('en-US')} more`;
   return listOf(words);
 }
@@ -390,26 +394,55 @@ function shortAccount(label: string): string {
   return letters.length > SHORT_ACCOUNT ? `${letters.slice(0, SHORT_ACCOUNT - 1).join('').trimEnd()}…` : label;
 }
 
+/** Whether the file says anywhere which account it is from. */
+const namesAccount = ({ rows, skipped }: ReviewState): boolean => [...rows.map((row) => row.parsed.account), ...skipped.map((row) => row.account)].some(Boolean);
+
 /**
  * What of this broker's earlier holdings no ticked row stands for, said under the mode that replaces them. Empty while
  * the ticked rows stand for all of them, and left out when there is nothing that could go.
  */
-function goneNote({ held, rows }: ReviewState, items: readonly NewHolding[]): string | undefined {
+function goneNote(r: ReviewState, items: readonly NewHolding[]): string | undefined {
+  const { held, rows, broker } = r;
   if (held.matched.length === 0) return undefined; // nothing can go that the account warning does not cover
   const gone = notAmong(held.matched, items);
   if (gone.length === 0) return '';
-  // A symbol alone is not enough when the rows to import have it too, for another market or account.
   const listed = (list: readonly NewHolding[]) => list.map((item) => ({ symbol: normalizeSymbol(item.symbol, item.market), market: item.market, account: item.source?.account }));
   const several = new Set([...held.matched, ...listed(rows.flatMap((row) => row.item ?? []))].map((holding) => holding.account)).size > 1;
   const ticked = listed(items);
+  /** By symbol, where there is a row but not for each holding, and nothing says which one it is: how many are held. */
+  const unsure = new Map<string, number>();
   const names = gone.map(({ symbol, market, account }) => {
+    // A symbol alone is not enough when the rows to import have it too, for another market or account.
     const same = ticked.filter((item) => item.symbol === symbol);
     if (same.length === 0) return symbol;
     if (!same.some((item) => item.market === market)) return `${symbol} (${market})`;
-    return several && account ? `${symbol} in ${shortAccount(account)}` : symbol;
+    if (account && !same.some((item) => item.account === undefined)) return several ? `${symbol} in ${shortAccount(account)}` : symbol;
+    // With holdings in other accounts, which are not looked at here, a total would be too small.
+    if (held.elsewhere.length === 0) unsure.set(symbol, held.matched.filter((holding) => holding.symbol === symbol && holding.market === market).length);
+    return symbol;
   });
-  const who = held.broker === 1 ? 'It is' : `${gone.length.toLocaleString('en-US')} of them ${gone.length === 1 ? 'is' : 'are'}`;
-  return `${who} not among the rows you import and will be gone: ${nameList(names)}.`;
+
+  const count = (n: number) => n.toLocaleString('en-US');
+  const unnamed = namesAccount(r) ? held.matched.filter((holding) => !holding.account).length : 0;
+  const sayUnnamed = unnamed > 0 && gone.some((holding) => !holding.account);
+  // How many of the broker's holdings the sentences before this one speak of, if they speak of any.
+  const spokenOf = namesAccount(r) ? (sayUnnamed ? unnamed : undefined) : held.matched.filter((holding) => holding.account).length || undefined;
+  const are = gone.length === 1 ? 'is' : 'are';
+  let who = `${count(gone.length)} of them ${are}`;
+  if (held.broker === 1) who = 'It is';
+  // After other accounts, which are gone too, this is about more; and "them" would be the few just spoken of.
+  else if (held.elsewhere.length > 0) who = `${count(gone.length)} more ${are}`;
+  else if (spokenOf !== undefined && spokenOf < held.broker) who = `${count(gone.length)} of your ${count(held.broker)} ${broker} holdings ${are}`;
+  let list = `${who} not among the rows you import and will be gone: ${nameList(names, unsure)}.`;
+  // "4 of your 4" says it badly.
+  if (who.includes(' of your ') && gone.length === held.broker) list = `None of your ${count(held.broker)} ${broker} holdings is among the rows you import. All will be gone: ${nameList(names, unsure)}.`;
+  if (!sayUnnamed) return list;
+
+  let had = `${count(unnamed)} of them ${unnamed === 1 ? 'was' : 'were'}`;
+  if (held.broker === 1) had = 'It was';
+  else if (held.elsewhere.length > 0) had = `${count(unnamed)} of your ${count(held.broker)} ${broker} holdings ${unnamed === 1 ? 'was' : 'were'}`;
+  const noName = `${had} imported without an account name.`;
+  return (held.elsewhere.length > 0 ? [list, noName] : [noName, list]).join(' ');
 }
 
 /** What was typed by hand and is in the ticked rows too, said under a mode that keeps it. Empty and left out as above. */
@@ -439,7 +472,7 @@ function modeChoices(r: ReviewState, items: readonly NewHolding[]): ModeChoice[]
       label: `Replace my ${old} from earlier imports`,
       hints: [`Changes you made to ${held.broker === 1 ? 'it' : 'them'} by hand are lost.`],
       gone: goneNote(r, items),
-      warning: elsewhereWarning(held),
+      warning: accountWarning(r),
       twice,
     },
     everything,
@@ -451,28 +484,39 @@ const KEEP = 'Keep everything and add these';
 
 /**
  * A file of one account must not quietly remove the holdings of the others, which are among those that "replace" counts.
- * Which account is which is not always certain, so the sentence does not claim that the file lacks it. Holdings without
- * an account name come with no advice to keep them: the same shares are often in the file, and would be there twice.
+ * Which account is which is not always certain, so the sentence does not claim that the file lacks it. A file that names
+ * no account, such as Zerodha's Kite CSV, may well be of the same one, so then nothing is said to be gone. Keeping
+ * everything is only advised where that cannot add what is in this file a second time.
  */
-function elsewhereWarning({ elsewhere, broker }: Held): string | undefined {
-  const total = (list: Held['elsewhere']) => list.reduce((sum, { count }) => sum + count, 0);
-  const subject = (n: number, one: string, many: string) => (broker === 1 ? `It ${one}` : `${n.toLocaleString('en-US')} of them ${n === 1 ? one : many}`);
-  const named = elsewhere.filter(({ account }) => account !== undefined);
-  const unnamed = total(elsewhere.filter(({ account }) => account === undefined));
-  const sentences: string[] = [];
-  if (named.length > 0) {
-    const n = total(named);
-    const where =
-      named.length === 1
-        ? `${subject(n, 'is', 'are')} in ${named[0].account} and will be gone. This file does not seem to have that account.`
-        : `${n.toLocaleString('en-US')} of them are in other accounts and will be gone: ${listOf(named.map(({ account, count }) => `${count.toLocaleString('en-US')} in ${account}`))}. This file does not seem to have those accounts.`;
-    sentences.push(`${where} To keep ${n === 1 ? 'it' : 'them'}, choose "${KEEP}".`);
+function accountWarning(r: ReviewState): string | undefined {
+  const { elsewhere, matched, broker } = r.held;
+  const named = namesAccount(r);
+  let accounts = elsewhere;
+  if (!named) {
+    const counts = new Map<string, number>();
+    for (const { account } of matched) if (account) counts.set(account, (counts.get(account) ?? 0) + 1);
+    accounts = [...counts].map(([account, count]) => ({ account, count }));
   }
-  if (unnamed > 0) {
-    const [it, It] = unnamed === 1 ? ['it', 'It'] : ['they', 'They'];
-    sentences.push(`${subject(unnamed, 'was', 'were')} imported without an account name, so ${it} cannot be compared with this file. ${It} will be gone.`);
+  if (accounts.length === 0) return undefined;
+
+  const n = accounts.reduce((sum, { count }) => sum + count, 0);
+  const one = accounts.length === 1;
+  const subject = broker === 1 ? 'It is' : `${n.toLocaleString('en-US')} of them ${n === 1 ? 'is' : 'are'}`;
+  const list = listOf(accounts.map(({ account, count }) => `${count.toLocaleString('en-US')} in ${account}`));
+  const now = `choose "${KEEP}".`;
+
+  if (named) {
+    const where = one ? `${subject} in ${accounts[0].account} and will be gone.` : `${n.toLocaleString('en-US')} of them are in other accounts and will be gone: ${list}.`;
+    const it = n === 1 ? 'it' : 'them';
+    const later = `import ${one ? "that account's file" : "those accounts' files"} afterwards and ${now}`;
+    const advice = matched.length === 0 ? `To keep ${it}, ${now}` : `If you still need ${it}, ${later}`;
+    return `${where} This file does not seem to have ${one ? 'that account' : 'those accounts'}. ${advice}`;
   }
-  return sentences.join(' ') || undefined;
+  const unsaid = 'does not say which account it is from';
+  if (!one) return `${n.toLocaleString('en-US')} of them are in different accounts: ${list}. This file ${unsaid}, and replacing removes all of them.`;
+  // Holdings without an account name may well be this file's own. "That account" could be read as the file's.
+  const advice = matched.some((holding) => !holding.account) ? `import the file of ${accounts[0].account} afterwards and ${now}` : now;
+  return `${subject} in ${accounts[0].account}, and this file ${unsaid}. If it is another one, ${advice}`;
 }
 
 function buttonText({ mode, items, removes }: ImportPlan): string {

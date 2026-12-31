@@ -1,5 +1,5 @@
 import { PositionHistory } from '../history';
-import { parseAmount, parseDay } from '../values';
+import { normalizeHeader, parseAmount, parseDay } from '../values';
 import { areFarApart, FileBuilder } from './builder';
 import { BrokerFormat } from './format';
 import { coinSymbol, isForeignCode } from './instruments';
@@ -43,6 +43,7 @@ export const coinbase: BrokerFormat = {
     const table = findTable(sheets, (c) => c.has('timestamp', 'transaction type', 'asset', 'quantity transacted') && (priceColumn(c) !== undefined || totalColumn(c) !== undefined));
     if (!table) return undefined;
     const file = new FileBuilder('Coinbase');
+    file.account = { number: userId(table) };
     const coins = new Map<string, PositionHistory>();
     const historyOf = (coin: string): PositionHistory => {
       let history = coins.get(coin);
@@ -63,6 +64,12 @@ export const coinbase: BrokerFormat = {
     return { kind: 'parsed', file: file.build() };
   },
 };
+
+/** The line "User,<name>,<id>" above the table says whose history this is. Only the ID is read, wherever it stands. */
+function userId({ rows, headerRow }: Table): string | undefined {
+  const user = rows.slice(0, headerRow).find((row) => normalizeHeader((row[0] ?? '').slice(0, 200)) === 'user');
+  return user?.find((cell) => /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i.test(cell));
+}
 
 interface Row {
   day: string | undefined;

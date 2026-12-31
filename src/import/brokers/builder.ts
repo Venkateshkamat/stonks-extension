@@ -47,6 +47,8 @@ export class FileBuilder {
   private readonly notes: string[] = [];
   private skippedCount = 0;
   private lostDates = 0;
+  /** For a file that names one account above its table: that of every row without its own. */
+  account?: AccountRef;
 
   /** `combine`: rows of one symbol in one account are one holding. Off for files that list single purchases. */
   constructor(
@@ -127,7 +129,7 @@ export class FileBuilder {
   }
 
   /** Accounts are kept apart by number and name, never by their label: two can end up with the same one. */
-  private accountId(ref: AccountRef = {}): number {
+  private accountId(ref: AccountRef = this.account ?? {}): number {
     const key = JSON.stringify([ref.number ?? '', ref.name ?? '']);
     let id = this.accountIds.get(key);
     if (id === undefined) {

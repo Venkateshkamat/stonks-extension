@@ -48,6 +48,7 @@ function readActivity(sheets: Sheet[]): ReturnType<BrokerFormat['read']> {
   let columns = new Columns([]);
   let section = '';
   let alias = '';
+  let number = '';
   const positions: Array<{ level: string; row: IbkrRow }> = [];
   for (const cells of rows) {
     if (cells[1] === 'Header') {
@@ -58,7 +59,10 @@ function readActivity(sheets: Sheet[]): ReturnType<BrokerFormat['read']> {
     if (cells[1] !== 'Data' || cells[0] !== section) continue;
     const row = withoutShift(cells, columns.width, columns.find('quantity'));
     const cell = (...titles: string[]): string => cellAt(row, columns.find(...titles));
-    if (section === 'Account Information' && cell('field name') === 'Account Alias') alias = cell('field value');
+    if (section === 'Account Information') {
+      if (cell('field name') === 'Account') number = oneAccount(cell('field value'));
+      else if (cell('field name') === 'Account Alias') alias = cell('field value');
+    }
     if (section === 'Financial Instrument Information') {
       // One line can name a stock twice, "FB, META".
       for (const symbol of cell('symbol').split(',')) details.set(symbol.trim(), { isin: cell('security id'), exchange: cell('listing exch'), name: cell('description') });
@@ -84,10 +88,20 @@ function readActivity(sheets: Sheet[]): ReturnType<BrokerFormat['read']> {
   const file = new FileBuilder(BROKER);
   // Each position is there as a summary, and again for every purchase when the user asked for lots.
   for (const { row } of countedOnce(positions, file)) {
-    addRow(file, { ...row, ...details.get(row.symbol), account: { ...row.account, name: alias } });
+    addRow(file, { ...row, ...details.get(row.symbol), account: { number: row.account?.number || number, name: alias } });
   }
   if (positions.length === 0) return { kind: 'empty', message: 'This Interactive Brokers statement has no open positions in it. Download an Activity statement that includes them.' };
   return { kind: 'parsed', file: file.build() };
+}
+
+/**
+ * The account a statement is of: "U1234567", "U1234567F" or masked, "U***1234", perhaps with "(Custom Consolidated)". ''
+ * for "All", "Multiple" and a list of several, where no one number is right for a position.
+ */
+function oneAccount(text: string): string {
+  // It stands by itself: "u1234@example.com" is not an account.
+  const found = text.slice(0, 200).match(/(?<![\w@.+-])[A-Z]{1,3}[\d*]*\d{4}[A-Z]?(?![\w@.-])/gi) ?? [];
+  return found.length === 1 ? found[0] : '';
 }
 
 const isFlexHeader = (c: Columns): boolean =>

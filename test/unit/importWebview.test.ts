@@ -611,6 +611,14 @@ describe('media/import.js: the review', () => {
     assert.deepStrictEqual(set.all((e) => e.getAttribute('type') === 'radio'), radios);
   });
 
+  it('says what becomes of other accounts before the holdings that go by name', async () => {
+    const c = connected([held('f', 'AAPL', 'Fidelity', '…2345 Individual'), held('g', 'KO', 'Fidelity', '…2345 Individual'), held('h', 'T', 'Fidelity', 'Joint')]);
+    await c.choose();
+    const warnings = c.p.byClass('import-mode')[0].all((e) => e.classList.contains('warn')).map((e) => e.textContent);
+    assert.ok(/ in Joint and will be gone\./.test(warnings[0]), warnings[0]);
+    assert.ok(/not among the rows you import/.test(warnings[1]), warnings[1]);
+  });
+
   it('collapses a long list of rows that are left out', async () => {
     const left = (n: number) => Array.from({ length: n }, (_, i) => ['Individual', `-NVDA26061${i}C200`, 1, 1] as [string, string, number, number]);
     for (const [n, collapsed] of [[5, false], [6, true]] as const) {

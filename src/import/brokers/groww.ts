@@ -1,7 +1,7 @@
 import { FileBuilder } from './builder';
 import { BrokerFormat } from './format';
 import { addIndianRow } from './india';
-import { cellAt, dataRows, findTable } from './table';
+import { cellAt, clientNumber, dataRows, findTable } from './table';
 
 /** The stocks statement. It names stocks by company and ISIN, without a symbol. */
 export const groww: BrokerFormat = {
@@ -16,6 +16,7 @@ export const groww: BrokerFormat = {
     const c = table.columns;
     const [name, isin, quantity, price, total] = [c.find('stock name'), c.find('isin'), c.find('quantity'), c.find('average buy price'), c.find('buy value')];
     const file = new FileBuilder('Groww');
+    file.account = { number: clientNumber(table) };
     for (const row of dataRows(table, quantity)) {
       addIndianRow(file, { name: cellAt(row, name), isin: cellAt(row, isin), quantity: cellAt(row, quantity), unitPrice: cellAt(row, price), totalCost: cellAt(row, total) });
     }

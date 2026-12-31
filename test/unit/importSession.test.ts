@@ -1,6 +1,7 @@
 import * as assert from 'assert';
 import { columnsProblem, ImportSession, PickedFile } from '../../src/import/session';
 import { MAX_IMPORT_BYTES } from '../../src/import/readFile';
+import { buildImportModel } from '../../src/panel/importModel';
 import { Holding } from '../../src/types';
 import { deferred, fidelityFile, held, picked, PLAIN, SessionHarness, sessionHarness, unknownFile } from '../importSetup';
 import { SAMPLES } from '../importSamples';
@@ -642,6 +643,115 @@ describe('ImportSession: the review and the import', () => {
     assert.deepStrictEqual([h.ends, h.session.leaving], [[], { view: undefined }]);
     await h.act({ action: 'discard' });
     assert.deepStrictEqual([h.ends, h.step(), h.applied], [[undefined], 'start', []]);
+  });
+});
+
+describe('ImportSession: two accounts of one broker', () => {
+  /** An activity statement of Interactive Brokers, which names its account above the positions. */
+  const statement = (account: string) =>
+    picked(`${account}.csv`, [
+      'Statement,Header,Field Name,Field Value',
+      'Account Information,Header,Field Name,Field Value',
+      `Account Information,Data,Account,${account}`,
+      'Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Cost Price,Cost Basis',
+      'Open Positions,Data,Summary,Stocks,USD,ADBE,2,100,200',
+    ].join('\n'));
+  const accounts = (h: SessionHarness) => h.store.list().map((x) => x.source?.account);
+
+  it('warns that the first account will be gone, and keeping everything keeps both', async () => {
+    const first = await reviewing([], statement('U1111111'));
+    await first.clickImport();
+    // The next import is a new session over the same holdings.
+    const h = await reviewing(first.store.list(), statement('U2222222'));
+    assert.deepStrictEqual(h.review().held.elsewhere, [{ account: '…1111', count: 1 }]);
+    const replace = buildImportModel(h.session, { hideAmounts: false }).review!.modes.find((m) => m.value === 'replace-broker')!;
+    assert.match(replace.warning!, /in …1111 and will be gone\. This file does not seem to have that account\./);
+
+    await h.act({ action: 'mode', mode: 'add' });
+    await h.clickImport();
+    assert.deepStrictEqual(accounts(h), ['…1111', '…2222']);
+  });
+
+  /** Console's workbook names its account by the client ID; Kite's CSV of the same account names none. */
+  const console_ = (client: string, symbols: string[]) =>
+    picked(`holdings-${client}.xlsx`, buildXlsx([
+      {
+        name: 'Equity',
+        rows: [
+          [null, 'Client ID', client],
+          [null, 'Symbol', 'ISIN', 'Sector', 'Quantity Available', 'Quantity Pledged (Margin)', 'Quantity Pledged (Loan)', 'Average Price'],
+          ...symbols.map((symbol) => [null, symbol, '', 'ANY', 10, 0, 0, 120.5]),
+        ],
+      },
+    ]));
+  const kite = (symbols: string[]) =>
+    picked('holdings.csv', ['"Instrument","Qty.","Avg. cost","LTP","Invested","Cur. val","P&L","Net chg.","Day chg."', ...symbols.map((symbol) => `"${symbol}",10,120.5,150,1205,1500,295,24.48,0.5`)].join('\n'));
+  /** The review of `next` after `earlier` was imported, and what it says under "replace". */
+  async function after(earlier: PickedFile, next: PickedFile, holdings: Holding[] = []) {
+    const first = await reviewing(holdings, earlier);
+    await first.clickImport();
+    const h = await reviewing(first.store.list(), next);
+    const says = () => {
+      const { gone, warning } = buildImportModel(h.session, { hideAmounts: false }).review!.modes.find((m) => m.value === 'replace-broker')!;
+      return { gone, warning };
+    };
+    return { h, says };
+  }
+  const UNSAID = 'this file does not say which account it is from';
+
+  const CHOOSE = 'choose "Keep everything and add these".';
+  const NOT_AMONG = 'not among the rows you import and will be gone:';
+
+  it('still says what a file without an account does not have, as rows are ticked', async () => {
+    const { h, says } = await after(console_('ZZ1111', ['INFY', 'TCS', 'RELIANCE']), kite(['INFY', 'TCS']));
+    const warning = `3 of them are in …1111, and ${UNSAID}. If it is another one, ${CHOOSE}`;
+    assert.deepStrictEqual(says(), { gone: `1 of them is ${NOT_AMONG} RELIANCE.`, warning });
+    await h.act({ action: 'row', row: 0, on: false });
+    assert.deepStrictEqual(says(), { gone: `2 of them are ${NOT_AMONG} INFY and RELIANCE.`, warning });
+    await h.act({ action: 'allRows', on: false });
+    assert.deepStrictEqual(says(), { gone: `3 of them are ${NOT_AMONG} INFY, TCS and RELIANCE.`, warning });
+  });
+
+  it('says so for one holding, and for several accounts', async () => {
+    const one = await after(console_('ZZ1234', ['WIPRO']), kite(['TATASTEEL']));
+    assert.deepStrictEqual(one.says(), { gone: `It is ${NOT_AMONG} WIPRO.`, warning: `It is in …1234, and ${UNSAID}. If it is another one, ${CHOOSE}` });
+    const second = await after(console_('ZZ1111', ['TATASTEEL', 'WIPRO']), console_('ZZ2222', ['TATASTEEL', 'INFY', 'SBIN']));
+    await second.h.act({ action: 'mode', mode: 'add' });
+    await second.h.clickImport();
+    const both = await reviewing(second.h.store.list(), kite(['TATASTEEL']));
+    const { gone, warning } = buildImportModel(both.session, { hideAmounts: false }).review!.modes[0];
+    assert.deepStrictEqual([gone, warning], [
+      `4 of them are ${NOT_AMONG} WIPRO, TATASTEEL (1 of 2), INFY and SBIN.`,
+      `5 of them are in different accounts: 2 in …1111 and 3 in …2222. ${UNSAID[0].toUpperCase()}${UNSAID.slice(1)}, and replacing removes all of them.`,
+    ]);
+  });
+
+  it('says that holdings had no account name only when one of them is not among the rows', async () => {
+    const { h, says } = await after(kite(['TATASTEEL', 'WIPRO']), console_('ZZ1234', ['TATASTEEL', 'INFY']));
+    assert.deepStrictEqual(says(), { gone: `2 of them were imported without an account name. 1 of them is ${NOT_AMONG} WIPRO.`, warning: undefined });
+    const same = await after(kite(['TATASTEEL']), console_('ZZ1234', ['TATASTEEL', 'INFY']));
+    assert.deepStrictEqual(same.says(), { gone: '', warning: undefined });
+    await h.act({ action: 'allRows', on: false });
+    assert.deepStrictEqual(says(), { gone: `2 of them were imported without an account name. 2 of them are ${NOT_AMONG} TATASTEEL and WIPRO.`, warning: undefined });
+  });
+
+  it('does not advise keeping everything when that would add the same account twice', async () => {
+    const two = await after(console_('ZZ1111', ['TATASTEEL', 'WIPRO']), console_('ZZ2222', ['INFY', 'SBIN']));
+    await two.h.act({ action: 'mode', mode: 'add' });
+    await two.h.clickImport();
+    const again = await reviewing(two.h.store.list(), console_('ZZ1111', ['TATASTEEL', 'WIPRO']));
+    assert.strictEqual(
+      buildImportModel(again.session, { hideAmounts: false }).review!.modes[0].warning,
+      `2 of them are in …2222 and will be gone. This file does not seem to have that account. If you still need them, import that account's file afterwards and ${CHOOSE}`,
+    );
+  });
+
+  it('judges by all rows of the file, not by the ticked ones', async () => {
+    const { h, says } = await after(console_('ZZ1111', ['WIPRO']), console_('ZZ2222', ['TATASTEEL']));
+    const warning = `It is in …1111 and will be gone. This file does not seem to have that account. To keep it, ${CHOOSE}`;
+    assert.strictEqual(says().warning, warning);
+    await h.act({ action: 'allRows', on: false });
+    assert.strictEqual(says().warning, warning);
   });
 });
 

@@ -362,8 +362,9 @@
       var c = {};
       var hints = choice.hints.map(function (text) { return h('div', { class: 'import-hint', text: text }); });
       // What is deleted or doubled. Two of the sentences follow the ticks, and are empty while there is nothing to say.
-      if (choice.gone !== undefined) hints.push((c.gone = warn()));
+      // The accounts first: what follows the ticks then speaks of what they have not.
       if (choice.warning) hints.push(warn(choice.warning));
+      if (choice.gone !== undefined) hints.push((c.gone = warn()));
       if (choice.twice !== undefined) hints.push((c.twice = warn()));
       if (c.gone) c.gone.className += ' import-note';
       if (c.twice) c.twice.className += ' import-note';
