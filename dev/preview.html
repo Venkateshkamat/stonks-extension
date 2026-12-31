@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Stonks panel preview (dev only)</title>
 <!--
-  Dev harness: renders the real webview (dist/media/panel.js + panel.css + Chart.js) in a plain browser with a
+  Dev harness: renders the real webview (dist/media/panel.js, visuals.js, import.js, their CSS and Chart.js) in a plain browser with a
   stubbed acquireVsCodeApi and fake --vscode-* theme variables. Not shipped in the .vsix.
 
   1. npm run compile            (copies media/ and Chart.js into dist/media/)
@@ -20,6 +20,9 @@
 
   Query params: ?variant=shown|hidden|usd|errors|loading|empty|extended|extendedHidden  &theme=dark|light  &range=1D|15D|30D  &view=stocks|crypto|heatmap  &source=SPX500|NASDAQ100|DJDJI|SENSEX|CRYPTO
   &visuals=all|none|a list of ids such as donut,map (default: the default layout)  &drawer=open (starts with the "Add visual" drawer open)
+  &import=start|review (starts on that import screen)
+  Import opens the import screen, "Choose file" shows the review of an invented Fidelity file, and Cancel or Import leave it;
+  ticking rows and the other choices there are not mocked.
   The Stocks | Crypto | Heatmap switcher (the heatmap loads the real TradingView widget, so it needs network), the currency toggle and the 1D | 15D | 30D selector in the page are live (the mock answers them).
   Mock data comes from dev/preview-data.js (npm run preview:data regenerates it from the real model builders).
 -->
@@ -37,6 +40,7 @@
 </style>
 <link rel="stylesheet" href="../dist/media/panel.css">
 <link rel="stylesheet" href="../dist/media/visuals.css">
+<link rel="stylesheet" href="../dist/media/import.css">
 <style>
   #devbar {
     position: fixed; right: 12px; bottom: 12px; z-index: 10; display: flex; gap: 8px; align-items: center;
@@ -235,10 +239,19 @@
     setTimeout(function () { if (current === name && range === r && view === v) deliver({ type: 'history', chart: chart }); }, 250);
   }
 
+  // The import screen on top of the page: 'start', 'review' or null for none.
+  var importing = null;
+  function sendImport(step) {
+    importing = step;
+    var screens = window.STONKS_IMPORT_MOCK[/hidden/i.test(current) ? 'hidden' : 'shown'];
+    deliver({ type: 'import', model: step ? screens[step] : null });
+  }
+
   function setVariant(name) {
     current = name;
     document.getElementById('variant').value = name;
     sendState(name);
+    if (importing) sendImport(importing);
   }
 
   // Stub of the VS Code webview API.
@@ -253,7 +266,14 @@
             var add = document.querySelector('.toolbar [aria-expanded="false"]');
             if (add) add.click();
           }
+          if (params.get('import') === 'start' || params.get('import') === 'review') sendImport(params.get('import'));
         }, 0);
+        else if (msg.type === 'startImport') sendImport('start');
+        else if (msg.type === 'import') {
+          var action = msg.import.action;
+          if (action === 'choose') sendImport('review');
+          else if (action === 'cancel' || action === 'discard' || action === 'import') sendImport(null);
+        }
         else if (msg.type === 'setVisuals') {
           // The real extension answers a moment later; a new card shows its loading state until then.
           setTimeout(function () { layout = msg.visuals; sendModel(current); }, 150);
@@ -267,6 +287,7 @@
           heatmapSource = msg.source;
           sendModel(current);
         } else if (msg.type === 'setView') {
+          if (importing) sendImport(null);
           view = msg.view;
           sendState(current);
         } else if (msg.type === 'setRange') {
@@ -301,6 +322,7 @@
 </script>
 <script src="../dist/media/chart.umd.min.js"></script>
 <script src="../dist/media/visuals.js"></script>
+<script src="../dist/media/import.js"></script>
 <script src="../dist/media/panel.js"></script>
 </body>
 </html>
