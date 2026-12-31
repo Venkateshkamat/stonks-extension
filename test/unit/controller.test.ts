@@ -4,6 +4,11 @@ import { setup } from '../controllerSetup';
 import { FakeTimers } from '../fakeTimers';
 import { buildSnapshot, PortfolioSnapshot } from '../../src/portfolio/controller';
 import { DEFAULT_SETTINGS } from '../../src/settings';
+import { MarketDataService } from '../../src/market/marketData';
+import { buildPanelModel } from '../../src/panel/model';
+import { buildStatusBarModel } from '../../src/statusBarModel';
+import { Holding } from '../../src/types';
+import { fakeYahoo, settle } from '../visualsHelpers';
 
 /** Tue 2026-10-27 10:30 IST: NSE open, US closed. */
 const NSE_OPEN = Date.parse('2026-10-27T05:00:00Z');
@@ -216,6 +221,105 @@ describe('PortfolioController', () => {
     assert.deepStrictEqual(series.points, []);
     assert.strictEqual(series.errors.length, 1);
     controller.dispose();
+  });
+});
+
+describe('PortfolioController: holdings whose quotes are on their way', () => {
+  const us = (symbol: string) => ({ symbol, market: 'US' as const, quantity: 1, buyPrice: 100 });
+  const reliance: Holding = { id: 'r', symbol: 'RELIANCE', market: 'NSE', quantity: 1, buyPrice: 100 };
+
+  /** A controller with its first quotes in; `seen` collects [loading, panel message, status bar tone] of every later snapshot. */
+  async function started(holdings: Holding[]) {
+    const yahoo = fakeYahoo();
+    let gate: Promise<void> | undefined;
+    let open = () => undefined as void;
+    const now = () => yahoo.clock.t;
+    const market = new MarketDataService({ fetch: (async (url: string) => (await gate, yahoo.fetch(url))) as typeof yahoo.fetch, getFinnhubKey: () => undefined, now });
+    const { store, controller } = setup({ holdings, deps: { market, now } });
+    controller.setIncludeIndices(true);
+    await controller.refresh('manual');
+    await settle();
+    const seen: Array<[boolean, string | undefined, string]> = [];
+    controller.onDidUpdate((s) => seen.push([s.loading, buildPanelModel(s).statusMessage, buildStatusBarModel(s).tone]));
+    return {
+      yahoo,
+      store,
+      controller,
+      seen,
+      /** Requests wait from now on, until open(). */
+      close: () => void (gate = new Promise((r) => (open = r))),
+      open: async () => {
+        gate = undefined;
+        open();
+        await settle();
+      },
+    };
+  }
+  const LOADING = [true, 'Loading quotes...', 'neutral'];
+
+  for (const [what, holdings] of [['a first import', []], ['replacing everything', [reliance]]] as const) {
+    it(`${what} shows as loading, never as failed`, async () => {
+      const c = await started([...holdings]);
+      try {
+        c.close();
+        await c.store.applyImport('replace-all', 'Fidelity', [us('AAPL'), us('MSFT')]);
+        await settle();
+        assert.ok(c.seen.length > 0);
+        for (const s of c.seen) assert.deepStrictEqual(s, LOADING);
+        await c.open();
+        assert.deepStrictEqual(c.seen[c.seen.length - 1], [false, undefined, 'gain']);
+      } finally {
+        c.controller.dispose();
+      }
+    });
+  }
+
+  it('also when the import comes in the middle of a refresh', async () => {
+    const c = await started([reliance]);
+    try {
+      c.close();
+      const running = c.controller.refresh('manual');
+      await c.store.applyImport('replace-all', 'Fidelity', [us('AAPL')]);
+      await c.open();
+      await running;
+      await settle();
+      assert.deepStrictEqual(c.seen.slice(0, -1).filter(([loading]) => !loading), []);
+      assert.deepStrictEqual(c.seen[c.seen.length - 1], [false, undefined, 'gain']);
+    } finally {
+      c.controller.dispose();
+    }
+  });
+
+  it('a real failure still shows as one, also when the holdings change again before the next try', async () => {
+    const c = await started([]);
+    try {
+      c.yahoo.fail = () => true;
+      await c.store.applyImport('replace-all', 'Fidelity', [us('AAPL')]);
+      await settle();
+      const failed = [false, 'Could not load quotes. See the errors below.', 'warning'];
+      assert.deepStrictEqual(c.seen[c.seen.length - 1], failed);
+      c.seen.length = 0;
+      await c.store.update(c.store.list()[0].id, { quantity: 2 });
+      await settle();
+      assert.deepStrictEqual(c.seen, [failed]);
+    } finally {
+      c.controller.dispose();
+    }
+  });
+
+  it('an ordinary refresh and a change that needs no new quote do not show as loading', async () => {
+    const c = await started([reliance]);
+    try {
+      c.yahoo.clock.t += 24 * 3_600_000;
+      await c.controller.refresh('timer');
+      await settle();
+      await c.store.update('r', { quantity: 2 });
+      await settle();
+      assert.strictEqual(c.seen.length, 2);
+      assert.ok(c.seen.every(([loading]) => !loading));
+    } finally {
+      c.controller.dispose();
+    }
   });
 });
 

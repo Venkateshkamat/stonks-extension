@@ -636,7 +636,7 @@ export class PortfolioController implements Disposable {
 
   private onHoldingsChanged(): void {
     // Show the new list immediately (removed holdings disappear); then fetch quotes for any holding that has none.
-    this.rebuild();
+    this.rebuild(this.running !== undefined || this.awaitsQuotes());
     void this.refresh('holdings');
   }
 
@@ -710,7 +710,7 @@ export class PortfolioController implements Disposable {
   }
 
   /** When this quote should next be fetched (<= now means due). */
-  private dueAt(n: Need, now: number): number {
+  private dueAt(n: Pick<Need, 'key' | 'clock'>, now: number): number {
     const e = this.entries.get(n.key);
     const interval = this.intervalMs(n.clock);
     const due = nextDueAt(n.clock, e?.at, now, interval);
@@ -719,6 +719,15 @@ export class PortfolioController implements Disposable {
       return Math.max(due, e.attemptAt + (sessionAt(n.clock, now).open ? interval : CLOSED_RETRY_MS));
     }
     return due;
+  }
+
+  /** Whether a holding has no quote to show and is about to be asked for: that is loading, not a failure. */
+  private awaitsQuotes(): boolean {
+    const now = this.now();
+    return this.deps.store.list().some((h) => {
+      const key = holdingQuoteKey(h);
+      return !this.entries.get(key)?.quote && this.dueAt({ key, clock: clockForMarket(h.market) }, now) <= now;
+    });
   }
 
   private buildData(): FetchedData {
@@ -1024,7 +1033,7 @@ export class PortfolioController implements Disposable {
     if (Object.keys(fetched).length > 0) this.deps.cache?.save(fetched);
     const issue = market.getFinnhubIssue();
     this.finnhubIssue = issue ? FINNHUB_MESSAGES[issue] : undefined;
-    this.rebuild(false);
+    this.rebuild(this.awaitsQuotes()); // holdings added while this ran are fetched next
   }
 }
 
