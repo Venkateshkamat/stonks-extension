@@ -2,13 +2,13 @@
 
 All notable changes to Stonks Watch are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [2.5.0] - 2026-12-31
 
 ### Added
 
 - **Import from your broker.** The panel's new **Import** button, or **Stonks: Import Holdings**, reads a CSV or Excel (`.xlsx`) file. Files of 15 brokers are recognised: Fidelity, Schwab, Robinhood, E*TRADE, Merrill, J.P. Morgan / Chase, Interactive Brokers, M1 Finance, tastytrade, Coinbase, Zerodha, Groww, Angel One, ICICI Direct and Fyers. In any other file of holdings you match the columns yourself; it needs a symbol or ISIN, a quantity and a purchase price or total cost.
 - **Review before saving.** Symbols and ISINs are checked for a price first, what cannot be imported is listed with the reason, and nothing is saved until you confirm.
-- **Holdings you already have.** Replace the ones from this broker's earlier imports, delete all, or keep everything and add. The message after the import offers **Undo**.
+- **Holdings you already have.** Replace the ones from this broker's earlier imports, delete all, or keep everything and add. The screen names what will be gone, also when the file is from another account of the same broker, and the message after the import offers **Undo**.
 - **One row per account.** A stock held in two accounts stays two rows, each with its account and broker below the symbol. Of an account number at most the last four digits are kept.
 
 ### Fixed
