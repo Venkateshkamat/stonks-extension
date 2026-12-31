@@ -339,16 +339,17 @@ export function applyColumns(sheets: readonly Sheet[], mapping: ColumnMapping): 
     file.note(`The prices in this file are in ${MONEY_NAMES[money]}, but ${needs}, so nothing was read.`);
   }
   const parsed = file.build();
-  const problem = tooManyHoldings(parsed);
+  // Every row counts here: a file can list each purchase of a stock.
+  const problem = tooManyHoldings(parsed, 'rows with holdings');
   if (problem) throw new ImportFileError(problem);
   return parsed;
 }
 
 /** A message for the user when a file has more holdings than can be imported. */
-export function tooManyHoldings(file: ParsedFile): string | undefined {
+export function tooManyHoldings(file: ParsedFile, counted = 'holdings'): string | undefined {
   const n = file.holdings.length;
   if (n <= MAX_HOLDINGS) return undefined;
-  return `This file has ${n.toLocaleString('en-US')} holdings, and at most ${MAX_HOLDINGS} can be imported at once. Split it into smaller files.`;
+  return `This file has ${n.toLocaleString('en-US')} ${counted}, and at most ${MAX_HOLDINGS} can be imported at once. Split it into smaller files.`;
 }
 
 function isCash(cell: string, market: Market, price: number | undefined): boolean {

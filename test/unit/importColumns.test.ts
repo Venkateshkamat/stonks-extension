@@ -138,7 +138,8 @@ describe('importing with matched columns', () => {
     for (const missing of ['symbol', 'quantity', 'price'] as const) assert.throws(() => apply(rows, { [missing]: undefined }), ImportFileError, missing);
     assert.throws(() => apply(rows, { sheet: 7 }), ImportFileError);
     const many = [{ name: 'x', rows: [['Symbol', 'Qty', 'Avg cost'], ...Array.from({ length: 200_000 }, () => ['NVDA', '1', '2'])] }];
-    assert.throws(() => apply(many), /200,000 holdings/);
+    // Each row counts here: a file can list every purchase of a stock.
+    assert.throws(() => apply(many), /This file has 200,000 rows with holdings, and at most 500 can be imported at once\. Split it into smaller files\.$/);
   });
 
   it('gives a recognised file the same holdings when its columns are matched by hand', () => {
