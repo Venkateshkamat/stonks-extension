@@ -48,7 +48,7 @@ async function clearHoldings(): Promise<void> {
 /** Puts the settings the tests touch back to their defaults in both scopes. */
 async function resetSettings(): Promise<void> {
   const cfg = vscode.workspace.getConfiguration('stonks');
-  for (const key of ['baseCurrency', 'refreshIntervalSeconds', 'statusBarDuration', 'extendedHours']) {
+  for (const key of ['baseCurrency', 'refreshIntervalSeconds', 'statusBarDuration', 'extendedHours', 'hideAmounts']) {
     await cfg.update(key, undefined, vscode.ConfigurationTarget.Global);
     await cfg.update(key, undefined, vscode.ConfigurationTarget.Workspace);
   }
@@ -78,6 +78,8 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
     assert.ok(exported, 'activate() returned no test API (is STONKS_INTEGRATION_TEST=1 set?)');
     api = exported;
     await clearHoldings();
+    // A run that was killed never got to after(), and the test profile still has what it had set.
+    await resetSettings();
   });
 
   after(async function () {
@@ -86,9 +88,6 @@ describe(`Stonks in ${process.env.STONKS_IT_TARGET ?? 'editor'} ${vscode.version
       await clearHoldings();
       await clearPins();
     }
-    // Back to the default (unset) value in whichever scope toggleHideAmounts wrote to.
-    await vscode.workspace.getConfiguration('stonks').update('hideAmounts', undefined, vscode.ConfigurationTarget.Global);
-    await vscode.workspace.getConfiguration('stonks').update('hideAmounts', undefined, vscode.ConfigurationTarget.Workspace);
     await resetSettings();
   });
 
