@@ -2,6 +2,21 @@
 
 All notable changes to Stonks Watch are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Added
+
+- **Import from your broker.** The panel's new **Import** button, or **Stonks: Import Holdings**, reads a CSV or Excel (`.xlsx`) file. Files of 15 brokers are recognised: Fidelity, Schwab, Robinhood, E*TRADE, Merrill, J.P. Morgan / Chase, Interactive Brokers, M1 Finance, tastytrade, Coinbase, Zerodha, Groww, Angel One, ICICI Direct and Fyers. In any other file of holdings you match the columns yourself; it needs a symbol or ISIN, a quantity and a purchase price or total cost.
+- **Review before saving.** Symbols and ISINs are checked for a price first, what cannot be imported is listed with the reason, and nothing is saved until you confirm.
+- **Holdings you already have.** Replace the ones from this broker's earlier imports, delete all, or keep everything and add. The message after the import offers **Undo**.
+- **One row per account.** A stock held in two accounts stays two rows, each with its account and broker below the symbol. Of an account number at most the last four digits are kept.
+
+### Fixed
+
+- **Quotes of holdings just added** could show as failed before they had been fetched. They now show as loading.
+- **Coins priced from the wrong listing.** Uniswap, Arbitrum, Toncoin and about 130 other coins that Yahoo Finance lists under their ticker followed by a number now get the right coin's price. Some of these tickers showed another coin before: for example `BAN` was Banano and is now Comedian, `BR` was BOHR and is now Bedrock, `SKY` was Skycoin and is now Sky, and `STRK` was Strike and is now Starknet. If you hold one of those older coins, it is now shown with the other coin's price.
+- **BSE shares with few trades** could show another company's chart: that of the NSE share with the same letters. The NSE prices are no longer used when they are clearly different from those on BSE.
+
 ## [2.0.0] - 2026-12-22
 
 ### Added
