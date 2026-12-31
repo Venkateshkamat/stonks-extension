@@ -1,5 +1,26 @@
 import * as assert from 'assert';
-import { finnhubSupports, finnhubSymbol, nativeCurrency, normalizeSymbol, validateSymbol, yahooSymbol } from '../../src/symbols';
+import { finnhubSupports, finnhubSymbol, nativeCurrency, normalizeSymbol, symbolKey, validateSymbol, yahooSymbol } from '../../src/symbols';
+import { COINS } from '../../src/types';
+
+describe('Yahoo symbols of coins', () => {
+  it('uses the number Yahoo adds to tickers that are no or another coin there', () => {
+    for (const [coin, raw] of [['ARB', 'ARB11841-USD'], ['arb-usd', 'ARB11841-USD'], ['TON', 'TON11419-USD'], ['MNT', 'MNT27075-USD'], ['JUP', 'JUP29210-USD'], ['STRK', 'STRK22691-USD'], ['BAN', 'BAN33881-USD'], ['BR', 'BR36063-USD'], ['L3', 'L332470-USD'], ['USD1', 'USD136148-USD']]) {
+      assert.strictEqual(yahooSymbol(coin, 'CRYPTO'), raw);
+    }
+  });
+
+  it('leaves other coins, numbers typed by hand and other markets alone', () => {
+    for (const coin of [...COINS.map((c) => c.name), 'DOGE', 'ARB11841']) assert.strictEqual(yahooSymbol(coin, 'CRYPTO'), `${coin}-USD`);
+    for (const c of COINS) assert.strictEqual(yahooSymbol(c.name, 'CRYPTO'), c.symbol, 'the watch-list and a holding share a symbol');
+    assert.strictEqual(yahooSymbol('META', 'US'), 'META');
+    assert.strictEqual(yahooSymbol('UNI', 'US'), 'UNI');
+  });
+
+  it('keeps the ticker as the stored identity', () => {
+    assert.strictEqual(symbolKey({ symbol: 'ARB', market: 'CRYPTO' }), 'CRYPTO:ARB');
+    assert.strictEqual(finnhubSymbol('ARB', 'CRYPTO'), 'BINANCE:ARBUSDT');
+  });
+});
 
 describe('symbol mapping', () => {
   it('maps to Yahoo symbols per market', () => {
