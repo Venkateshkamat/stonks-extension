@@ -1,3 +1,4 @@
+import { ImportDialogs } from './import/session';
 import { PortfolioController } from './portfolio/controller';
 import { PinStore } from './portfolio/pins';
 import { HoldingsStore } from './portfolio/store';
@@ -14,6 +15,8 @@ export interface StonksTestApi {
   controller: PortfolioController;
   statusBar: StatusBarController;
   panel: PortfolioPanel;
+  /** The native dialogs of the import. A test replaces their methods, as nobody can click them there. */
+  dialogs: ImportDialogs;
   /** Directory holding the shared quote cache file (quotes.json). */
   cacheDir: string;
 }

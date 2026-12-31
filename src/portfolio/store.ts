@@ -61,12 +61,18 @@ function tidy(text: string, max: number): string {
   return line.slice(0, max).replace(/[\ud800-\udbff]$/, '').trim();
 }
 
+/** An account label as it is stored, so that the label a file has can be compared with it. */
+export function storedAccount(label = ''): string | undefined {
+  return tidy(label, MAX_ACCOUNT_LENGTH) || undefined;
+}
+
 /** Brokers are the same when only case and spacing differ. */
 function brokerKey(broker: string): string {
   return tidy(broker, MAX_BROKER_LENGTH).toLowerCase();
 }
 
-function isFrom(h: Holding, broker: string): boolean {
+/** Whether a holding was imported from `broker`: these are the ones that importing its file again replaces. */
+export function isFrom(h: Holding, broker: string): boolean {
   return h.source !== undefined && brokerKey(h.source.broker) === brokerKey(broker);
 }
 

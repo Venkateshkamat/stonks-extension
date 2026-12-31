@@ -136,6 +136,24 @@ describe('masking what identifies a person', () => {
 });
 
 describe('the limit of what is masked', () => {
+  it('leaves a date with the day first readable', () => {
+    for (const text of ['Balance as of 31/12/2026', 'Balance as of 31-12-2026', 'Balance as of 31.12.2026', 'Valued on 1/2/2026.', 'From 05.04.2024, to 31.03.2025']) assert.strictEqual(safeText(text), text);
+  });
+
+  it('still cuts grouped numbers that only look a little like a date', () => {
+    for (const [text, masked] of [
+      ['1234-5678-2026', '…2026'],
+      ['12.345.678', '…5678'],
+      ['32/12/2026', '…2026'],
+      ['31/13/2026', '…2026'],
+      ['31/12-2026', '…2026'],
+      ['31-12-20261', '…0261'],
+      ['131-12-2026', '…2026'],
+      ['45-31-12-2026', '…2026'],
+      ['31.12.2026.45', '…2645'],
+    ]) assert.strictEqual(safeText(text), masked, text);
+  });
+
   it('does not take any long number with a C or P in it for an option', () => {
     assert.strictEqual(safeText('IRA 123456P78901234567'), 'IRA …4567');
   });

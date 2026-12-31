@@ -3,8 +3,11 @@
  * a real controller and market service over the fake Yahoo. Until dispose() the fake Yahoo's clock is the time for
  * everything, Date.now() included (the panel reads that).
  */
+import type { ImportDialogs } from '../src/import/session';
+import type { ResolveDeps } from '../src/import/resolve';
 import { MarketDataService } from '../src/market/marketData';
 import { PanelPrefs, VISUALS_KEY, CHART_RANGE_KEY } from '../src/panel/prefs';
+import type { ImportModel } from '../src/panel/importModel';
 import type { ToWebview } from '../src/panel/protocol';
 import type { PanelModel } from '../src/panel/model';
 import type { PortfolioPanel as Panel } from '../src/ui/portfolioPanel';
@@ -68,6 +71,9 @@ export interface HarnessOptions {
   range?: ChartRange;
   settings?: Partial<Settings>;
   yahoo?: FakeYahoo;
+  /** For the import. Without them no file is chosen, and every symbol is found. */
+  dialogs?: Partial<ImportDialogs>;
+  lookups?: ResolveDeps;
   /** Also replaces setTimeout: `timers.advance()` then moves the clock and fires what is due. */
   fakeTimers?: boolean;
 }
@@ -90,7 +96,11 @@ export function panelHarness(opts: HarnessOptions) {
   const settings = new FakeSettings({ ...DEFAULT_SETTINGS, ...opts.settings });
   const controller = new PortfolioController({ store, market, settings, now, random: () => 0 });
   const prefs = new PanelPrefs(state);
-  const panel = new PortfolioPanel({} as never, controller, prefs);
+  const panel = new PortfolioPanel({} as never, controller, prefs, {
+    store,
+    lookups: opts.lookups ?? { quote: (ref) => market.checkQuote(ref), findIsin: (isin) => market.findIsin(isin) },
+    dialogs: { pickFile: async () => undefined, confirm: async () => false, notify: async () => false, ...opts.dialogs },
+  });
   current = fakeWebviewPanel();
   const web = current;
 
@@ -125,6 +135,10 @@ export function panelHarness(opts: HarnessOptions) {
     async close() {
       web.panel.dispose();
       await settle();
+    },
+    /** The import screen last posted; null = none. */
+    get importModel(): ImportModel | null | undefined {
+      return web.posted.filter((m): m is Extract<ToWebview, { type: 'import' }> => m.type === 'import').at(-1)?.model;
     },
     get model(): PanelModel {
       const states = web.posted.filter((m): m is Extract<ToWebview, { type: 'state' }> => m.type === 'state');

@@ -67,6 +67,7 @@ describe('package manifest', () => {
       'stonks.addHolding',
       'stonks.clearFinnhubApiKey',
       'stonks.editHolding',
+      'stonks.importHoldings',
       'stonks.openPortfolio',
       'stonks.pinTicker',
       'stonks.refresh',

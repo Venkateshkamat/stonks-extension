@@ -39,7 +39,7 @@ const ALLOWED_VSIX_ENTRIES = [
   /^extension\/licen[sc]e(\.txt|\.md)?$/i,
   /^extension\/media\/icon\.png$/,
   /^extension\/dist\/extension\.js$/,
-  /^extension\/dist\/media\/(chart\.umd\.min\.js|(panel|visuals)\.(css|js))$/,
+  /^extension\/dist\/media\/(chart\.umd\.min\.js|(panel|visuals|import)\.(css|js))$/,
   /^extension\/dist\/media\/fonts\/ibm-plex-mono-(latin|latin-ext)-(400|600)-normal\.woff2$/,
   /^extension\/dist\/media\/fonts\/ibm-plex-sans-condensed-((latin|latin-ext)-(500|600)|latin-700)-normal\.woff2$/,
   /^extension\/dist\/media\/fonts\/LICENSE-IBM-Plex-(Mono|Sans-Condensed)\.txt$/
@@ -73,6 +73,8 @@ const REQUIRED_VSIX_ENTRIES = [
   'extension/dist/media/panel.js',
   'extension/dist/media/visuals.css',
   'extension/dist/media/visuals.js',
+  'extension/dist/media/import.css',
+  'extension/dist/media/import.js',
   ...FONT_ENTRIES,
   'extension/media/icon.png'
 ];

@@ -7,7 +7,7 @@ import { isStatusBarDuration, StatusBarDuration } from '../settings';
 import { holdingPin, parsePinKey, Pin, pinKey, PinStore } from '../portfolio/pins';
 import { HoldingsStore } from '../portfolio/store';
 import { marketGroup, nativeCurrency, normalizeSymbol, PortfolioGroup, validateSymbol } from '../symbols';
-import { COINS, Currency, findMarketDef, Holding, INDICES, Market, Quote } from '../types';
+import { COINS, Currency, findMarketDef, Holding, holdingSourceText, INDICES, Market, Quote } from '../types';
 import { errorMessage } from '../util/async';
 import { parseBuyDate, parseQuantity, validateBuyDate, validateBuyPrice, validateQuantity, parsePositiveNumber, parseRefreshInterval, validateRefreshInterval } from '../validation';
 import { FinnhubKeyManager } from './apiKey';
@@ -20,6 +20,8 @@ export interface CommandDeps {
   keys: FinnhubKeyManager;
   /** Opens (or reveals) the portfolio panel. */
   openPortfolio: () => void;
+  /** Opens the panel with the import screen. */
+  importHoldings: () => void;
 }
 
 const MARKET_ITEMS: Array<vscode.QuickPickItem & { market: Market }> = [
@@ -41,6 +43,7 @@ export function registerCommands(deps: CommandDeps): vscode.Disposable[] {
   return [
     reg('stonks.openPortfolio', () => deps.openPortfolio()),
     reg('stonks.addHolding', (group?: unknown) => addHolding(deps, group === 'stocks' || group === 'crypto' ? group : undefined)),
+    reg('stonks.importHoldings', () => deps.importHoldings()),
     reg('stonks.editHolding', (id?: unknown) => editHolding(deps, typeof id === 'string' ? id : undefined)),
     reg('stonks.removeHolding', (id?: unknown) => removeHolding(deps, typeof id === 'string' ? id : undefined)),
     reg('stonks.toggleHideAmounts', () => deps.controller.toggleHideAmounts()),
@@ -230,9 +233,9 @@ async function verifySymbol(deps: CommandDeps, symbol: string, market: Market): 
   }
 }
 
-async function askQuantity(initial?: number): Promise<number | undefined> {
+async function askQuantity(initial?: number, holding = ''): Promise<number | undefined> {
   const v = await vscode.window.showInputBox({
-    title: 'Quantity',
+    title: `Quantity${holding}`,
     prompt: 'Number of shares / units (decimals allowed)',
     value: initial !== undefined ? String(initial) : undefined,
     ignoreFocusOut: true,
@@ -241,10 +244,10 @@ async function askQuantity(initial?: number): Promise<number | undefined> {
   return v === undefined ? undefined : parseQuantity(v);
 }
 
-async function askBuyPrice(market: Market, quote?: Quote, initial?: number): Promise<number | undefined> {
+async function askBuyPrice(market: Market, quote?: Quote, initial?: number, holding = ''): Promise<number | undefined> {
   const cur = nativeCurrency(market);
   const v = await vscode.window.showInputBox({
-    title: `Buy price (${cur})`,
+    title: `Buy price (${cur})${holding}`,
     prompt: `Average price paid per unit in ${currencySymbol(cur)}${quote ? ` (current price: ${formatMoney(quote.price, cur)})` : ''}`,
     value: initial !== undefined ? String(initial) : undefined,
     ignoreFocusOut: true,
@@ -254,9 +257,9 @@ async function askBuyPrice(market: Market, quote?: Quote, initial?: number): Pro
 }
 
 /** Returns { date } where date is undefined for "no date", or undefined if the user aborted. */
-async function askBuyDate(initial?: string): Promise<{ date?: string } | undefined> {
+async function askBuyDate(initial?: string, holding = ''): Promise<{ date?: string } | undefined> {
   const v = await vscode.window.showInputBox({
-    title: 'Buy date (optional)',
+    title: `Buy date (optional)${holding}`,
     prompt: 'YYYY-MM-DD. Leave empty if unknown; the 30-day chart then counts the holding for the whole period.',
     value: initial,
     ignoreFocusOut: true,
@@ -316,6 +319,12 @@ async function retryPrompt(): Promise<boolean> {
   return pick === 'Try another symbol';
 }
 
+/** "US:AAPL (Fidelity · ROTH IRA)": the same symbol can be there once per account. */
+function holdingName(h: Holding): string {
+  const from = holdingSourceText(h);
+  return `${h.market}:${h.symbol}${from ? ` (${from})` : ''}`;
+}
+
 async function pickHolding(deps: CommandDeps, title: string, id?: string): Promise<Holding | undefined> {
   const holdings = deps.store.list();
   if (id) return holdings.find((h) => h.id === id);
@@ -329,10 +338,10 @@ async function pickHolding(deps: CommandDeps, title: string, id?: string): Promi
     holdings.map((h) => ({
       label: `${h.market}:${h.symbol}`,
       description: hide ? undefined : `${h.quantity} @ ${sym(h)}${h.buyPrice}`,
-      detail: h.buyDate ? `Bought ${h.buyDate}` : undefined,
+      detail: [holdingSourceText(h), h.buyDate && `Bought ${h.buyDate}`].filter(Boolean).join(' · ') || undefined,
       holding: h,
     })),
-    { title, placeHolder: 'Select a holding' },
+    { title, placeHolder: 'Select a holding', matchOnDetail: true },
   );
   return pick?.holding;
 }
@@ -340,21 +349,22 @@ async function pickHolding(deps: CommandDeps, title: string, id?: string): Promi
 export async function editHolding(deps: CommandDeps, id?: string): Promise<void> {
   const h = await pickHolding(deps, 'Edit Holding', id);
   if (!h) return;
-  const quantity = await askQuantity(h.quantity);
+  const name = ` of ${holdingName(h)}`;
+  const quantity = await askQuantity(h.quantity, name);
   if (quantity === undefined) return;
-  const buyPrice = await askBuyPrice(h.market, deps.controller.snapshot.holdings.find((r) => r.holding.id === h.id)?.quote, h.buyPrice);
+  const buyPrice = await askBuyPrice(h.market, deps.controller.snapshot.holdings.find((r) => r.holding.id === h.id)?.quote, h.buyPrice, name);
   if (buyPrice === undefined) return;
-  const date = await askBuyDate(h.buyDate);
+  const date = await askBuyDate(h.buyDate, name);
   if (!date) return;
   await deps.store.update(h.id, { quantity, buyPrice, buyDate: date.date });
-  void vscode.window.showInformationMessage(`Updated ${h.market}:${h.symbol}.`);
+  void vscode.window.showInformationMessage(`Updated ${holdingName(h)}.`);
 }
 
 export async function removeHolding(deps: CommandDeps, id?: string): Promise<void> {
   const h = await pickHolding(deps, 'Remove Holding', id);
   if (!h) return;
-  const confirm = await vscode.window.showWarningMessage(`Remove ${h.market}:${h.symbol} from your portfolio?`, { modal: true }, 'Remove');
+  const confirm = await vscode.window.showWarningMessage(`Remove ${holdingName(h)} from your portfolio?`, { modal: true }, 'Remove');
   if (confirm !== 'Remove') return;
   await deps.store.remove(h.id);
-  void vscode.window.showInformationMessage(`Removed ${h.market}:${h.symbol}.`);
+  void vscode.window.showInformationMessage(`Removed ${holdingName(h)}.`);
 }

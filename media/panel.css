@@ -366,6 +366,24 @@ button:focus-visible,
   font-family: var(--font-head);
   font-weight: 600;
 }
+/* Just short of room for the title, the views and every button on one line (a 1200px window): tighten them up. */
+@container panel (min-width: 1000px) and (max-width: 1149.98px) {
+  .topbar {
+    column-gap: 16px;
+  }
+  .toolbar {
+    gap: 6px;
+  }
+  .toolbar .icon-btn.labelled,
+  .toolbar .btn,
+  .topbar .view-toggle .seg-btn,
+  .topbar .currency-toggle .seg-btn {
+    padding: 0 10px;
+  }
+  .topbar .view-toggle .seg-btn {
+    min-width: 64px;
+  }
+}
 .icon-btn.danger:hover {
   color: var(--loss);
 }

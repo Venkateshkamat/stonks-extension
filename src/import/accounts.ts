@@ -22,6 +22,8 @@ const HARMLESS = new RegExp(
     // dates
     '(?<![\\d/-])(?:0?[1-9]|1[0-2])/(?:0?[1-9]|[12]\\d|3[01])/(?:(?:19|20)\\d\\d|\\d\\d)(?![\\d/])',
     '(?<![\\d-])(?:19|20)\\d\\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])(?![\\d-])',
+    // day first; a separator followed by a digit would make it part of a longer number, a full stop does not
+    ...['/', '-', '\\.'].map((sep) => `(?<!\\d[/.-]?)(?:0?[1-9]|[12]\\d|3[01])${sep}(?:0?[1-9]|1[0-2])${sep}(?:19|20)\\d\\d(?![/.-]?\\d)`),
     `\\b${MONTH}\\.? \\d{1,2},? (?:20\\d\\d|'\\d\\d)(?!\\d)`,
     `\\b\\d{1,2} ?${MONTH} ?'?(?:20)?\\d\\d(?!\\d)`,
     // options (AAPL250620C240, NIFTY24DEC24500CE), Indian government securities (736GS2052, 364D120325) and ISINs

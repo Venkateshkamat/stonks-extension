@@ -6,6 +6,7 @@ import { PINS_KEY, PinStore } from './portfolio/pins';
 import { HOLDINGS_KEY, HoldingsStore } from './portfolio/store';
 import { FinnhubKeyManager } from './ui/apiKey';
 import { registerCommands } from './ui/commands';
+import { importDialogs } from './ui/importDialogs';
 import { PanelPrefs } from './panel/prefs';
 import { PortfolioPanel } from './ui/portfolioPanel';
 import { StatusBarController } from './ui/statusBar';
@@ -33,7 +34,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<Stonks
   const cache = new SharedQuoteCache(new FileQuoteCacheStorage(context.globalStorageUri.fsPath));
   const controller = new PortfolioController({ store, market, settings: new VsCodeSettings(), pins, focus, cache });
   const statusBar = new StatusBarController(controller);
-  const panel = new PortfolioPanel(context.extensionUri, controller, new PanelPrefs(context.globalState));
+  const dialogs = importDialogs();
+  const panel = new PortfolioPanel(context.extensionUri, controller, new PanelPrefs(context.globalState), {
+    store,
+    lookups: { quote: (ref) => market.checkQuote(ref), findIsin: (isin) => market.findIsin(isin) },
+    dialogs,
+  });
 
   context.subscriptions.push(
     keys,
@@ -55,6 +61,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Stonks
       pins,
       keys,
       openPortfolio: () => panel.show(),
+      importHoldings: () => panel.startImport(),
     }),
   );
 
@@ -64,7 +71,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Stonks
   });
 
   // Integration-test hook: only exposed when the test launcher sets this env var; undefined for real users.
-  return process.env.STONKS_INTEGRATION_TEST === '1' ? { store, pins, controller, statusBar, panel, cacheDir: context.globalStorageUri.fsPath } : undefined;
+  return process.env.STONKS_INTEGRATION_TEST === '1' ? { store, pins, controller, statusBar, panel, dialogs, cacheDir: context.globalStorageUri.fsPath } : undefined;
 }
 
 export function deactivate(): void {

@@ -67,6 +67,8 @@
     "dist/media/panel.js",
     "dist/media/visuals.css",
     "dist/media/visuals.js",
+    "dist/media/import.css",
+    "dist/media/import.js",
     "dist/media/fonts/ibm-plex-mono-latin-400-normal.woff2",
     "dist/media/fonts/ibm-plex-mono-latin-ext-400-normal.woff2",
     "dist/media/fonts/ibm-plex-mono-latin-600-normal.woff2",
@@ -93,6 +95,11 @@
       {
         "command": "stonks.addHolding",
         "title": "Add Holding",
+        "category": "Stonks"
+      },
+      {
+        "command": "stonks.importHoldings",
+        "title": "Import Holdings",
         "category": "Stonks"
       },
       {

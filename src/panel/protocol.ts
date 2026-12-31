@@ -1,17 +1,23 @@
 import { randomInt } from 'crypto';
 import { ChartModel } from './chartModel';
-import { ChartRange, Currency, isChartRange } from '../types';
+import { COLUMN_FIELDS, ColumnField, ImportAction } from '../import/session';
+import { ImportMode } from '../import/types';
+import { MAX_BROKER_LENGTH } from '../portfolio/store';
+import { ChartRange, Currency, isChartRange, Market, MARKETS } from '../types';
 import { PortfolioGroup } from '../symbols';
 import { isHeatmapSource, isPanelView, PanelView } from './views';
 import { sanitizeVisuals, VisualId, VISUALS } from './visuals';
 import { parsePinKey } from '../portfolio/pins';
+import { ImportModel } from './importModel';
 import { PanelModel } from './model';
 
 /** Extension -> webview. */
 export type ToWebview =
   | { type: 'state'; model: PanelModel }
   /** chart: null means "loading". */
-  | { type: 'history'; chart: ChartModel | null };
+  | { type: 'history'; chart: ChartModel | null }
+  /** The import screen; null = there is no import, show the portfolio. */
+  | { type: 'import'; model: ImportModel | null };
 
 /** Webview -> extension. */
 export type FromWebview =
@@ -44,6 +50,8 @@ export type FromWebview =
       cspViolations: string[];
       /** Ids of the visual cards drawn. */
       visuals: string[];
+      /** The step of the import on screen ('' when there is none). */
+      importStep: string;
     }
   /** An uncaught error or unhandled rejection inside the webview. */
   | { type: 'error'; message: string }
@@ -64,10 +72,15 @@ export type FromWebview =
   | { type: 'togglePin'; key: string }
   /** The visual layout the user chose (added, removed or reordered). */
   | { type: 'setVisuals'; visuals: VisualId[] }
-  | { type: 'action'; action: 'edit' | 'remove'; id: string };
+  | { type: 'action'; action: 'edit' | 'remove'; id: string }
+  /** Opens the import screen. */
+  | { type: 'startImport' }
+  /** Something the user did on the import screen. */
+  | { type: 'import'; import: ImportAction };
 
 /** How much of a list from the webview is looked at (far more than there are visuals). */
 const MAX_VISUALS_MESSAGE = 100;
+const IMPORT_MODES: readonly ImportMode[] = ['replace-broker', 'replace-all', 'add'];
 
 /** Validates an untrusted message from the webview. Returns undefined for anything unexpected. */
 export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
@@ -95,6 +108,7 @@ export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
       heatmapSource: typeof m.heatmapSource === 'string' ? m.heatmapSource.slice(0, 40) : '',
       cspViolations: Array.isArray(m.cspViolations) ? m.cspViolations.filter((v): v is string => typeof v === 'string').slice(0, 10).map((v) => v.slice(0, 200)) : [],
       visuals: Array.isArray(m.visuals) ? (sanitizeVisuals(m.visuals.slice(0, MAX_VISUALS_MESSAGE)) ?? []).slice(0, VISUALS.length) : [],
+      importStep: typeof m.importStep === 'string' ? m.importStep.slice(0, 20) : '',
     };
   }
   if (m.type === 'fetchExtendedHours') return { type: 'fetchExtendedHours' };
@@ -107,6 +121,11 @@ export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
   if (m.type === 'setView') return isPanelView(m.view) ? { type: 'setView', view: m.view } : undefined;
   if (m.type === 'setRange') return isChartRange(m.range) ? { type: 'setRange', range: m.range } : undefined;
   if (m.type === 'togglePin') return parsePinKey(m.key) ? { type: 'togglePin', key: m.key as string } : undefined;
+  if (m.type === 'startImport') return { type: 'startImport' };
+  if (m.type === 'import') {
+    const action = parseImportAction(m.import);
+    return action && { type: 'import', import: action };
+  }
   if (m.type !== 'action') return undefined;
   switch (m.action) {
     case 'add':
@@ -122,6 +141,45 @@ export function parseWebviewMessage(raw: unknown): FromWebview | undefined {
   }
 }
 
+/** Whether a number is in range for the file is checked by the session, which knows the file. */
+const isIndex = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) >= 0;
+
+function parseImportAction(raw: unknown): ImportAction | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined;
+  const { action, ...m } = raw as Record<string, unknown>;
+  switch (action) {
+    case 'choose':
+    case 'cancel':
+    case 'keep':
+    case 'discard':
+    case 'continue':
+    case 'checkAgain':
+      return { action };
+    case 'import':
+      return isIndex(m.rev) ? { action, rev: m.rev } : undefined;
+    case 'row':
+      return isIndex(m.row) && typeof m.on === 'boolean' ? { action, row: m.row, on: m.on } : undefined;
+    case 'allRows':
+      return typeof m.on === 'boolean' ? { action, on: m.on } : undefined;
+    case 'mode':
+      return IMPORT_MODES.includes(m.mode as ImportMode) ? { action, mode: m.mode as ImportMode } : undefined;
+    case 'column':
+      if (!COLUMN_FIELDS.includes(m.field as ColumnField)) return undefined;
+      if (m.column === undefined || m.column === null) return { action, field: m.field as ColumnField };
+      return isIndex(m.column) ? { action, field: m.field as ColumnField, column: m.column } : undefined;
+    case 'sheet':
+      return isIndex(m.sheet) ? { action, sheet: m.sheet } : undefined;
+    case 'headerRow':
+      return isIndex(m.row) || m.row === -1 ? { action, row: m.row } : undefined;
+    case 'market':
+      return MARKETS.includes(m.market as Market) ? { action, market: m.market as Market } : undefined;
+    case 'broker':
+      return typeof m.text === 'string' ? { action, text: m.text.slice(0, MAX_BROKER_LENGTH) } : undefined;
+    default:
+      return undefined;
+  }
+}
+
 /** The only origins the webview may talk to besides itself: TradingView's widget loader script and its widget iframe. */
 export const TRADINGVIEW_SCRIPT_SRC = 'https://s3.tradingview.com';
 /** www.tradingview-widget.com hosts the widget; the loader falls back to s.tradingview.com if that frame is blocked. */
@@ -132,8 +190,10 @@ export interface HtmlOptions {
   nonce: string;
   styleUri: string;
   visualsStyleUri: string;
+  importStyleUri: string;
   chartUri: string;
   visualsUri: string;
+  importUri: string;
   scriptUri: string;
 }
 
@@ -160,11 +220,13 @@ export function buildHtml(o: HtmlOptions): string {
 <title>Stonks Portfolio</title>
 <link rel="stylesheet" href="${o.styleUri}">
 <link rel="stylesheet" href="${o.visualsStyleUri}">
+<link rel="stylesheet" href="${o.importStyleUri}">
 </head>
 <body>
 <div id="app"></div>
 <script nonce="${o.nonce}" src="${o.chartUri}"></script>
 <script nonce="${o.nonce}" src="${o.visualsUri}"></script>
+<script nonce="${o.nonce}" src="${o.importUri}"></script>
 <script nonce="${o.nonce}" src="${o.scriptUri}"></script>
 </body>
 </html>`;

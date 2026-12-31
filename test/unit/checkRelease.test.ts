@@ -27,6 +27,8 @@ const GOOD = [
   'extension/dist/media/panel.js',
   'extension/dist/media/visuals.css',
   'extension/dist/media/visuals.js',
+  'extension/dist/media/import.css',
+  'extension/dist/media/import.js',
   'extension/dist/media/fonts/ibm-plex-mono-latin-400-normal.woff2',
   'extension/dist/media/fonts/ibm-plex-mono-latin-ext-400-normal.woff2',
   'extension/dist/media/fonts/ibm-plex-mono-latin-600-normal.woff2',
@@ -80,8 +82,8 @@ describe('release checks (scripts/check-release.js)', () => {
     assert.deepStrictEqual(r.missing.sort(), ['LICENSE', 'extension/dist/extension.js', 'extension/media/icon.png']);
   });
 
-  it('requires the script and stylesheet of the visuals', () => {
-    const files = ['extension/dist/media/visuals.css', 'extension/dist/media/visuals.js'];
+  it('requires the scripts and stylesheets of the visuals and the import screen', () => {
+    const files = ['import.css', 'import.js', 'visuals.css', 'visuals.js'].map((f) => `extension/dist/media/${f}`);
     const r = cr.checkVsixEntries(GOOD.filter((n) => !files.includes(n)));
     assert.ok(!r.ok);
     assert.deepStrictEqual(r.missing.sort(), files);

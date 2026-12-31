@@ -36,6 +36,7 @@
   /** Number of `selector` matches under `root`, or 0 when `gate` (default `root`) is hidden. */
   function visibleCount(root, selector, gate) {
     var section = gate || root;
+    if (importer.step() && root !== elTop) return 0; // the import screen covers everything below the top bar
     if (section !== app && section.classList.contains('hidden')) return 0;
     var n = 0;
     root.querySelectorAll(selector).forEach(function (el) {
@@ -66,6 +67,7 @@
       heatmapSource: heatmapMounted ? heatmapMounted.source : '',
       cspViolations: cspViolations,
       visuals: visuals.drawn(),
+      importStep: importer.step(),
     });
   }
   var app = document.getElementById('app');
@@ -109,6 +111,7 @@
     up: ['M8 13V3', 'M4 7l4-4 4 4'],
     down: ['M8 3v10', 'M4 9l4 4 4-4'],
     close: ['M4 4l8 8', 'M12 4l-8 8'],
+    import: ['M8 2.5v7.5', 'M4.8 7L8 10.2 11.2 7', 'M2.5 10.5v3h11v-3'],
     trash: ['M3 4.5h10', 'M6 4.5V3h4v1.5', 'M4.4 4.5l.6 8.5h6l.6-8.5', 'M7 7v4', 'M9 7v4'],
   };
 
@@ -237,6 +240,10 @@
       reportDiag();
     },
   });
+  // Takes the place of everything below the top bar while holdings are imported.
+  var importer = StonksImport.create({ h: h, cell: cell, post: function (msg) { vscode.postMessage(msg); } });
+  /** What the top bar shows during an import, so that a refresh does not build it anew under the pointer. */
+  var importTop = '';
   var elIndices = h('section', { class: 'sheet' });
   var elFooter = h('footer', { class: 'titleblock' });
 
@@ -253,6 +260,7 @@
   elChartSection.appendChild(chartErrors);
 
   app.appendChild(elTop);
+  app.appendChild(importer.el);
   app.appendChild(elStatus);
   app.appendChild(elWarnings);
   app.appendChild(visuals.el);
@@ -283,20 +291,27 @@
     );
   }
 
+  function hideButton() {
+    var b = iconButton(model.hideAmounts ? 'eye' : 'eye-off', model.hideAmounts ? 'Show amounts' : 'Hide amounts', function () { act('toggleHide'); }, model.hideAmounts ? 'on' : '');
+    b.setAttribute('aria-pressed', model.hideAmounts ? 'true' : 'false');
+    return b;
+  }
+
+  function startImport() {
+    vscode.postMessage({ type: 'startImport' });
+  }
+
   function renderTop() {
     if (model.view === 'heatmap') {
       elTools.replaceChildren();
       return;
     }
-    var hideLabel = model.hideAmounts ? 'Show amounts' : 'Hide amounts';
     var refresh = h(
       'button',
       { class: 'icon-btn labelled' + (model.loading ? ' spin' : ''), type: 'button', title: 'Refresh', 'aria-label': 'Refresh', onclick: function () { act('refresh'); } },
       icon('refresh'),
       'Refresh',
     );
-    var hide = iconButton(model.hideAmounts ? 'eye' : 'eye-off', hideLabel, function () { act('toggleHide'); }, model.hideAmounts ? 'on' : '');
-    hide.setAttribute('aria-pressed', model.hideAmounts ? 'true' : 'false');
     var kids = [
       segmented(
         'Base currency',
@@ -305,10 +320,11 @@
         function (c) { vscode.postMessage({ type: 'setCurrency', currency: c }); },
         'currency-toggle',
       ),
-      hide,
+      hideButton(),
       refresh,
       model.extended && model.extended.available ? extendedButton() : null,
       visuals.addButton,
+      h('button', { class: 'icon-btn labelled import-btn', type: 'button', title: 'Import holdings from a file of your broker', onclick: startImport }, icon('import'), 'Import'),
       h('button', { class: 'btn', type: 'button', onclick: function () { act('add'); } }, icon('plus'), 'Add holding'),
     ];
     elTools.replaceChildren.apply(elTools, kids.filter(Boolean));
@@ -320,9 +336,10 @@
     { value: 'heatmap', label: 'Heatmap', title: 'Market heatmaps by TradingView' },
   ];
 
-  function renderViews() {
+  /** `current` is null during an import: no view is shown then, and each of them can be clicked to get there. */
+  function renderViews(current) {
     elViews.replaceChildren(
-      segmented('View', VIEW_OPTIONS, model.view, function (v) { vscode.postMessage({ type: 'setView', view: v }); }, 'view-toggle'),
+      segmented('View', VIEW_OPTIONS, current, function (v) { vscode.postMessage({ type: 'setView', view: v }); }, 'view-toggle'),
     );
   }
 
@@ -384,7 +401,12 @@
               ? 'Track coins like BTC and ETH: add a holding to see your profit and loss.'
               : 'Track NSE, BSE and US stocks: add a holding to see your profit and loss.',
           }),
-          h('button', { class: 'btn large', type: 'button', onclick: function () { act('add'); } }, icon('plus'), crypto ? 'Add your first crypto holding' : 'Add your first stock holding'),
+          h(
+            'div',
+            { class: 'import-actions' },
+            h('button', { class: 'btn large', type: 'button', onclick: function () { act('add'); } }, icon('plus'), crypto ? 'Add your first crypto holding' : 'Add your first stock holding'),
+            h('button', { class: 'btn large quiet', type: 'button', onclick: startImport }, icon('import'), 'Import from your broker'),
+          ),
         ),
       );
       visuals.settle();
@@ -499,17 +521,36 @@
   }
 
   function render() {
+    if (importer.step()) {
+      renderImportTop();
+      return;
+    }
     // Most of the page is built anew, but what visuals.js owns is put back as it was: give it the focus back too.
     var focused = document.activeElement;
+    // The focus is put on the Import button when an import is over, and new quotes follow at once: it stays there.
+    var onImport = !!focused && focused === elTools.querySelector('.import-btn');
     renderView();
+    if (onImport) focused = elTools.querySelector('.import-btn') || focused;
     if (focused !== document.activeElement && focused !== document.body && app.contains(focused)) focused.focus({ preventScroll: true });
+  }
+
+  /** The top bar during an import: the views to go to, and the button that hides the amounts. */
+  function renderImportTop() {
+    var key = String(model.hideAmounts);
+    if (importTop === key) return;
+    importTop = key;
+    var focused = elTools.contains(document.activeElement);
+    var hide = hideButton();
+    elTools.replaceChildren(hide);
+    renderViews(null);
+    if (focused) hide.focus();
   }
 
   function renderView() {
     var heat = model.view === 'heatmap';
     visuals.render(model);
     renderTop();
-    renderViews();
+    renderViews(model.view);
     renderFooter();
     // The Heatmap view hides every portfolio section (and drops the chart, which is then not needed).
     [elStatus, elWarnings, elHoldings, elChartSection, elIndices].forEach(function (el) { el.classList.toggle('hidden', heat); });
@@ -956,6 +997,26 @@
     rebuildWhenFontsLoad(font);
   }
 
+  // ---------- import ----------
+
+  /** Shows the import screen, or the portfolio again when `m` is null. */
+  function showImport(m) {
+    var was = !!importer.step();
+    var focused = document.activeElement;
+    var hadFocus = was && (focused === document.body || importer.el.contains(focused) || elTop.contains(focused));
+    importer.render(m);
+    app.classList.toggle('importing', !!m);
+    if (!model || was === !!m) return;
+    importTop = '';
+    render();
+    if (m) return;
+    renderChart();
+    // The import screen is long, and what has just been imported is at the top.
+    window.scrollTo(0, 0);
+    var button = elTools.querySelector('.import-btn') || elViews.querySelector('.seg-btn.on'); // the Heatmap view has no toolbar
+    if (hadFocus && button && document.hasFocus()) button.focus({ preventScroll: true });
+  }
+
   // ---------- wiring ----------
 
   window.addEventListener('message', function (event) {
@@ -967,7 +1028,10 @@
       reportDiag();
     } else if (msg.type === 'history') {
       chartModel = msg.chart;
-      renderChart();
+      if (!importer.step()) renderChart(); // else once the import is over: there is no room to draw in now
+      reportDiag();
+    } else if (msg.type === 'import') {
+      showImport(msg.model);
       reportDiag();
     }
   });

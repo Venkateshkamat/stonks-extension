@@ -2,66 +2,13 @@ import * as assert from 'assert';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vm from 'vm';
+import { FakeElement } from '../fakeDom';
 import { hold, snapshot } from '../visualsHelpers';
 import { buildPanelModel, PanelModel } from '../../src/panel/model';
 import { Holding } from '../../src/types';
 
 const media = path.join(__dirname, '..', '..', '..', 'media');
 const source = fs.readFileSync(path.join(media, 'panel.js'), 'utf8');
-
-/** Just enough of an element for media/panel.js to build the page; nothing is laid out. */
-class FakeElement {
-  className = '';
-  text = '';
-  children: FakeElement[] = [];
-  attributes = new Map<string, string>();
-  listeners = new Map<string, () => void>();
-  dataset = {};
-  style = { setProperty: () => undefined };
-  classList = {
-    contains: (name: string) => this.className.split(' ').includes(name),
-    toggle: (name: string, on: boolean) => {
-      this.className = [...this.className.split(' ').filter((c) => c && c !== name), ...(on ? [name] : [])].join(' ');
-    },
-  };
-  constructor(readonly tag: string) {}
-  get childNodes() {
-    return this.children;
-  }
-  get textContent(): string {
-    return this.text + this.children.map((c) => c.textContent).join('');
-  }
-  set textContent(text: string) {
-    this.text = text;
-    this.children = [];
-  }
-  setAttribute(name: string, value: string) {
-    this.attributes.set(name, String(value));
-  }
-  addEventListener(type: string, listener: () => void) {
-    this.listeners.set(type, listener);
-  }
-  appendChild(el: FakeElement) {
-    this.children.push(el);
-  }
-  replaceChildren(...kids: FakeElement[]) {
-    this.text = '';
-    this.children = kids;
-  }
-  contains(el: unknown): boolean {
-    return el === this || this.children.some((c) => c.contains(el));
-  }
-  /** Only the page's own diagnostics use selectors, and those are not looked at here. */
-  querySelector() {
-    return null;
-  }
-  querySelectorAll() {
-    return [];
-  }
-  all(match: (el: FakeElement) => boolean): FakeElement[] {
-    return [...(match(this) ? [this] : []), ...this.children.flatMap((c) => c.all(match))];
-  }
-}
 
 /** media/panel.js showing `model`, with a stand-in for visuals.js; `posted` collects what it sends to the extension. */
 function showPanel(model: PanelModel, spark = false) {
@@ -81,6 +28,7 @@ function showPanel(model: PanelModel, spark = false) {
     window: { addEventListener: (type: string, listener: (event: unknown) => void) => listeners.set(type, listener) },
     acquireVsCodeApi: () => ({ postMessage: (m: Record<string, unknown>) => posted.push(m) }),
     StonksVisuals: { create: () => visuals },
+    StonksImport: { create: () => ({ el: new FakeElement('div'), render: () => undefined, step: () => '' }) },
     MutationObserver: class {
       observe() {}
     },

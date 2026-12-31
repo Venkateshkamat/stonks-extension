@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { buildChartModel, ChartModel } from '../panel/chartModel';
+import { ImportDeps, ImportSession } from '../import/session';
 import { INTRADAY_TTL_MS } from '../market/marketData';
+import { buildImportModel } from '../panel/importModel';
 import { LastValue } from '../panel/lastValue';
 import { PanelPrefs } from '../panel/prefs';
 import { isHeatmapSource, PanelView, viewGroup } from '../panel/views';
@@ -58,6 +60,8 @@ export interface PanelDiagnostics {
   cspViolations: string[];
   /** Ids of the visual cards the webview reports having drawn. */
   visuals?: string[];
+  /** The step of the import the webview is showing ('' when there is none). */
+  importStep?: string;
   /** Uncaught errors / unhandled rejections reported by the webview. */
   errors: string[];
 }
@@ -80,11 +84,15 @@ export class PortfolioPanel implements vscode.Disposable {
   private readonly lastState = new LastValue();
   /** Decides which history the visuals on screen need, loads it and builds their items. */
   private readonly visualsData: VisualsData;
+  /** The import in progress; its screen takes the place of the portfolio. */
+  private session?: ImportSession;
+  private readonly lastImport = new LastValue();
 
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly controller: PortfolioController,
     private readonly prefs: PanelPrefs,
+    private readonly importDeps: ImportDeps,
   ) {
     this.visualsData = new VisualsData({
       load: (group, span, isCurrent) => controller.getDailyHistory(group, span, isCurrent),
@@ -186,8 +194,10 @@ export class PortfolioPanel implements vscode.Disposable {
       nonce: makeNonce(),
       styleUri: uri('panel.css'),
       visualsStyleUri: uri('visuals.css'),
+      importStyleUri: uri('import.css'),
       chartUri: uri('chart.umd.min.js'),
       visualsUri: uri('visuals.js'),
+      importUri: uri('import.js'),
       scriptUri: uri('panel.js'),
     });
 
@@ -198,6 +208,18 @@ export class PortfolioPanel implements vscode.Disposable {
       panel.onDidChangeViewState(() => this.onViewStateChanged()),
       panel.onDidDispose(() => this.onDisposed()),
     );
+  }
+
+  /** Opens the panel with the import screen. An import that is already open stays as it is. */
+  startImport(): void {
+    this.show();
+    if (this.session) return;
+    const session: ImportSession = new ImportSession(this.importDeps, {
+      onChange: () => this.postImport(),
+      onEnd: (view) => void this.endImport(session, view),
+    });
+    this.session = session;
+    this.postImport();
   }
 
   dispose(): void {
@@ -226,6 +248,7 @@ export class PortfolioPanel implements vscode.Disposable {
       this.diag.heatmapSource = msg.heatmapSource;
       this.diag.cspViolations = msg.cspViolations;
       this.diag.visuals = msg.visuals;
+      this.diag.importStep = msg.importStep;
       return;
     }
     if (msg.type === 'error') {
@@ -238,6 +261,9 @@ export class PortfolioPanel implements vscode.Disposable {
       // A (re)loaded webview starts empty: send everything again.
       const s = this.controller.snapshot;
       this.lastState.reset();
+      this.lastImport.reset();
+      // The import first, so that the portfolio does not flash up before it.
+      if (this.session) this.postImport();
       this.postState(this.model(s));
       if (this.chart && this.chart.key === historyKey(s, this.prefs.chartRange, viewGroup(this.prefs.view))) this.post({ type: 'history', chart: this.chart });
       else this.ensureHistory(s, true);
@@ -264,8 +290,17 @@ export class PortfolioPanel implements vscode.Disposable {
       await this.setHeatmapSource(msg.source);
       return;
     }
+    if (msg.type === 'startImport') {
+      this.startImport();
+      return;
+    }
+    if (msg.type === 'import') {
+      this.session?.act(msg.import);
+      return;
+    }
     if (msg.type === 'setView') {
-      await this.setView(msg.view);
+      if (this.session) this.session.leave(msg.view);
+      else await this.setView(msg.view);
       return;
     }
     if (msg.type === 'setRange') {
@@ -291,8 +326,10 @@ export class PortfolioPanel implements vscode.Disposable {
   }
 
   private push(s: PortfolioSnapshot): void {
+    this.session?.holdingsChanged();
     if (!this.visible) return; // a hidden webview is reloaded and sent everything when it is shown again
     this.postState(this.model(s));
+    if (this.session) this.postImport(); // amounts may have been hidden or shown
     this.ensureHistory(s, false);
   }
 
@@ -311,6 +348,8 @@ export class PortfolioPanel implements vscode.Disposable {
     this.applyWatchlists();
     const s = this.controller.snapshot;
     this.lastState.reset();
+    this.lastImport.reset();
+    this.postImport();
     this.postState(this.model(s));
     this.ensureHistory(s, false);
   }
@@ -318,6 +357,25 @@ export class PortfolioPanel implements vscode.Disposable {
   /** Posts the view model unless the webview already has exactly this one. */
   private postState(model: PanelModel): void {
     if (this.lastState.changed(model)) this.post({ type: 'state', model });
+  }
+
+  /** Posts the import screen, or that there is none. A hidden webview gets it when it is shown again. */
+  private postImport(): void {
+    if (!this.panel || !this.visible) return;
+    const model = this.session ? buildImportModel(this.session, { hideAmounts: this.controller.snapshot.hideAmounts }) : null;
+    if (this.lastImport.changed(model)) this.post({ type: 'import', model });
+  }
+
+  /** Goes back to the portfolio, first to the right view so that the other one does not flash up. */
+  private async endImport(session: ImportSession, view?: PanelView): Promise<void> {
+    if (this.session !== session) return;
+    this.session = undefined;
+    try {
+      if (view) await this.setView(view);
+    } catch {
+      // The view stays as it was. The import is over all the same, and its screen has to go.
+    }
+    this.postImport();
   }
 
   private model(s: PortfolioSnapshot, over: { range?: ChartRange } = {}) {
@@ -407,7 +465,10 @@ export class PortfolioPanel implements vscode.Disposable {
 
   private onDisposed(): void {
     this.panel = undefined;
+    this.session?.dispose();
+    this.session = undefined;
     this.lastState.reset();
+    this.lastImport.reset();
     this.histKey = undefined;
     this.chart = undefined;
     this.histSeq++;
