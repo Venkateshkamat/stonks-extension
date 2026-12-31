@@ -8,6 +8,9 @@ export { ImportFileError } from './fileError';
 /** The largest file that is read: 10 MB. Holdings exports are a few hundred KB at most. */
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 
+/** No cell of a real export is longer. One huge text that many cells point to would freeze every step after this one. */
+const MAX_CELL_LENGTH = 2_000;
+
 const ZIP = [0x50, 0x4b, 0x03, 0x04];
 const EMPTY_ZIP = [0x50, 0x4b, 0x05, 0x06];
 const OLE = [0xd0, 0xcf, 0x11, 0xe0];
@@ -27,7 +30,14 @@ export function readImportFile(name: string, bytes: Uint8Array): Sheet[] {
   const isZip = startsWith(bytes, ZIP) || startsWith(bytes, EMPTY_ZIP);
   const sheets = isZip ? readXlsx(bytes) : [{ name, rows: parseCsv(readText(bytes)) }];
   if (sheets.every((sheet) => sheet.rows.length === 0)) throw emptyError();
+  for (const { rows } of sheets) for (const row of rows) cutCells(row);
   return sheets;
+}
+
+function cutCells(row: string[]): void {
+  row.forEach((cell, i) => {
+    if (cell.length > MAX_CELL_LENGTH) row[i] = cell.slice(0, MAX_CELL_LENGTH).trimEnd();
+  });
 }
 
 function readText(bytes: Uint8Array): string {

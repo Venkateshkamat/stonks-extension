@@ -1,4 +1,6 @@
 import * as assert from 'assert';
+import { guessColumns } from '../../src/import/columns';
+import { applyColumns } from '../../src/import/interpret';
 import { ImportFileError, MAX_IMPORT_BYTES, readImportFile } from '../../src/import/readFile';
 import { buildXlsx, buildZip } from '../xlsxBuilder';
 
@@ -77,6 +79,25 @@ describe('readImportFile', () => {
     refuses(new Uint8Array(MAX_IMPORT_BYTES + 1).fill(0x61), /larger than 10 MB/);
     assert.strictEqual(rowsOf(new Uint8Array(MAX_IMPORT_BYTES).fill(0x61)).length, 1);
   });
+
+  it('cuts every cell to 2,000 characters', () => {
+    const long = 'x'.repeat(5_000);
+    const cut = [['Symbol', 'x'.repeat(2_000)]];
+    assert.deepStrictEqual(rowsOf(text(`Symbol,${long}`)), cut);
+    assert.deepStrictEqual(rowsOf(text(`Symbol,"${long}"`)), cut);
+    for (const inlineStrings of [false, true]) assert.deepStrictEqual(rowsOf(buildXlsx([{ name: 'S', rows: [['Symbol', long]] }], { inlineStrings })), cut);
+  });
+
+  it('is not held up by many cells that point to one huge text', () => {
+    const huge = 'Invented words 12345 '.repeat(50_000);
+    const rows = [['Ticker', 'Units', 'Average price', 'Name'], ...Array.from({ length: 2_000 }, () => ['AAPL', '1', '10', huge])];
+    const sheets = readImportFile('a.xlsx', buildXlsx([{ name: 'x', rows }]));
+    const start = Date.now();
+    // Each row is a holding here, so the file is refused, but only after all of it has been read.
+    assert.throws(() => applyColumns(sheets, guessColumns(sheets)), /2,000 rows/);
+    // It took ten times this with the whole texts, and takes a hundredth with them cut.
+    assert.ok(Date.now() - start < 3_000, `${Date.now() - start} ms`);
+  }).timeout(60_000);
 
   it('never quotes the contents of the file in a message', () => {
     refuses(text('\0SECRET-VALUE,1'), /^(?!.*SECRET)/);
