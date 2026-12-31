@@ -169,6 +169,8 @@
   function cell(c, extraClass) {
     var cls = [c.tone || '', extraClass || ''].join(' ').trim();
     var main = h('span', { class: cls || undefined, title: c.title, text: c.text });
+    // A symbol with the account and broker it was imported from below it (cut when long; the tooltip has all of it).
+    if (c.note) return h('div', { class: 'cell-noted', title: c.title }, main, h('div', { class: 'cell-note', text: c.note }));
     if (!c.tag && !c.detail) return main;
     // A price with a muted tag before it and a toned change after it (the pre-market / after-hours column).
     return h(
@@ -420,8 +422,8 @@
           'td',
           { class: 'actions' },
           pinButton(r.pinKey, r.pinned, r.label),
-          iconButton('edit', 'Edit ' + r.label, function () { act('edit', r.id); }),
-          iconButton('trash', 'Remove ' + r.label, function () { act('remove', r.id); }, 'danger'),
+          iconButton('edit', 'Edit ' + (r.rowLabel || r.label), function () { act('edit', r.id); }),
+          iconButton('trash', 'Remove ' + (r.rowLabel || r.label), function () { act('remove', r.id); }, 'danger'),
         ),
       );
       tbody.appendChild(tr);

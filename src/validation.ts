@@ -2,6 +2,14 @@ import { MIN_REFRESH_SECONDS } from './settings';
 
 /** Input validators for the add/edit holding flows. Each returns an error message or undefined when valid. */
 
+/** The largest quantity or price a holding can have. */
+export const MAX_AMOUNT = 1e12;
+
+/** Whether a number can be a holding's quantity or price: the same range as the validators below allow. */
+export function isAmount(n: number): boolean {
+  return Number.isFinite(n) && n > 0 && n <= MAX_AMOUNT;
+}
+
 export function parsePositiveNumber(input: string): number | undefined {
   const s = input.trim().replace(/,/g, '');
   if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return undefined;
@@ -12,14 +20,14 @@ export function parsePositiveNumber(input: string): number | undefined {
 export function validateQuantity(input: string): string | undefined {
   const n = parsePositiveNumber(input);
   if (n === undefined) return 'Enter a positive number (decimals allowed, e.g. 0.5 for crypto)';
-  if (n > 1e12) return 'Quantity is too large';
+  if (n > MAX_AMOUNT) return 'Quantity is too large';
   return undefined;
 }
 
 export function validateBuyPrice(input: string): string | undefined {
   const n = parsePositiveNumber(input);
   if (n === undefined) return 'Enter a positive price';
-  if (n > 1e12) return 'Price is too large';
+  if (n > MAX_AMOUNT) return 'Price is too large';
   return undefined;
 }
 

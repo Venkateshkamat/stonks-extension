@@ -14,6 +14,21 @@ export interface Holding {
   buyPrice: number;
   /** YYYY-MM-DD */
   buyDate?: string;
+  /** Where an imported holding came from. Set on holdings read from a broker file; absent on hand-typed ones. */
+  source?: HoldingSource;
+}
+
+export interface HoldingSource {
+  /** Display name of the broker, e.g. "Fidelity". A later import from the same broker can replace its holdings. */
+  broker: string;
+  /** Tells accounts at one broker apart, e.g. "ROTH IRA". Never a full account number. */
+  account?: string;
+}
+
+/** "Fidelity · ROTH IRA", or just "Fidelity" without an account; undefined for a hand-typed holding. */
+export function holdingSourceText(h: Pick<Holding, 'source'>): string | undefined {
+  if (!h.source) return undefined;
+  return h.source.account ? `${h.source.broker} · ${h.source.account}` : h.source.broker;
 }
 
 export interface Quote {

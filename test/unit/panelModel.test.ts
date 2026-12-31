@@ -1,5 +1,7 @@
 import * as assert from 'assert';
 import { buildPanelModel, historyKey, toneOf } from '../../src/panel/model';
+import { buildVisualItems, HistoryModels } from '../../src/panel/visualModels';
+import { VISUALS } from '../../src/panel/visuals';
 import { buildSnapshot, FetchedData } from '../../src/portfolio/controller';
 import { DEFAULT_SETTINGS, Settings } from '../../src/settings';
 import { COINS, ExtendedQuote, Holding, INDICES, Quote } from '../../src/types';
@@ -490,5 +492,59 @@ describe('buildPanelModel: pre-market / after-hours', () => {
     assert.deepStrictEqual(withExt.cards, base.cards);
     assert.strictEqual(withExt.rows[1].cells[4].text, base.rows[1].cells[4].text);
     assert.strictEqual(withExt.rows[1].cells[5].text, base.rows[1].cells[5].text);
+  });
+});
+
+describe('buildPanelModel: imported holdings', () => {
+  const lot = (id: string, over: Partial<Holding> = {}): Holding => ({ ...aapl, id, ...over });
+  const typed = lot('typed');
+  const individual = lot('ind', { buyDate: '2025-11-03', source: { broker: 'Fidelity', account: 'Individual' } });
+  const roth = lot('roth', { source: { broker: 'Fidelity', account: 'ROTH IRA' } });
+  const tcs: Holding = { id: 'tcs', symbol: 'TCS', market: 'NSE', quantity: 1, buyPrice: 3000, source: { broker: 'Zerodha' } };
+  const list = [typed, individual, roth, tcs];
+  const quotes = new Map([...[typed, individual, roth].map((h): [string, Quote] => [h.id, quote('AAPL', 180, 182, 'USD')]), ['tcs', quote('TCS', 3100, 3050, 'INR')]]);
+
+  it('says below the symbol (account first) and in the tooltip where a holding came from; hand-typed ones are as before', () => {
+    const cells = buildPanelModel(snapshot(list, { quotes })).rows.map((r) => r.cells[0]);
+    assert.deepStrictEqual(cells, [
+      { text: 'AAPL', title: undefined, note: undefined },
+      { text: 'AAPL', title: 'Fidelity · Individual\nBought 2025-11-03', note: 'Individual · Fidelity' },
+      { text: 'AAPL', title: 'Fidelity · ROTH IRA', note: 'ROTH IRA · Fidelity' },
+      { text: 'TCS', title: 'Zerodha', note: 'Zerodha' },
+    ]);
+  });
+
+  it('names the account on the row\'s buttons only when the symbol has several rows', () => {
+    const rows = buildPanelModel(snapshot(list, { quotes })).rows;
+    assert.deepStrictEqual(rows.map((r) => r.rowLabel), [undefined, 'US:AAPL (Fidelity · Individual)', 'US:AAPL (Fidelity · ROTH IRA)', undefined]);
+    assert.deepStrictEqual(rows.map((r) => r.label), ['US:AAPL', 'US:AAPL', 'US:AAPL', 'NSE:TCS'], 'the pin, shared by all rows of a symbol, keeps its name');
+    const otherMarket = { ...tcs, id: 'bse', market: 'BSE' as const };
+    assert.deepStrictEqual(buildPanelModel(snapshot([tcs, otherMarket], { quotes })).rows.map((r) => r.rowLabel), [undefined, undefined]);
+  });
+
+  it('still tells the accounts apart with the amounts hidden', () => {
+    const rows = buildPanelModel(snapshot(list, { quotes }, { hideAmounts: true })).rows;
+    assert.strictEqual(rows[1].cells[0].note, 'Individual · Fidelity');
+    assert.strictEqual(rows[2].rowLabel, 'US:AAPL (Fidelity · ROTH IRA)');
+  });
+
+  it('visuals: one slice, bar, tile and layer per symbol, one sparkline per row', () => {
+    const snap = snapshot(list, { quotes });
+    const closes = Array.from({ length: 20 }, (_, i) => ({ date: `2026-10-${String(i + 1).padStart(2, '0')}`, close: 100 + i }));
+    const history = { closes: new Map(['US:AAPL', 'NSE:TCS'].map((k) => [k, { closes, span: '3mo' as const }])), usdInr: 80, errors: [] };
+    const models = new HistoryModels({ group: 'stocks', holdings: list, base: 'INR', hideAmounts: false, history });
+    const context = { group: 'stocks' as const, rows: snap.holdings, base: 'INR' as const, hideAmounts: false, fxRate: 80, quotesLoading: false };
+    const items = buildVisualItems(VISUALS.map((v) => v.id), context, models, true);
+    const labels: Record<string, string[]> = {};
+    for (const it of items) {
+      const d = it.status === 'ready' ? it.data : undefined;
+      if (d?.kind === 'pie') labels[it.id] = d.slices.map((x) => x.label);
+      if (d?.kind === 'bars') labels[it.id] = d.rows.map((x) => x.label);
+      if (d?.kind === 'map') labels[it.id] = d.tiles.map((x) => x.label);
+      if (d?.kind === 'stack') labels[it.id] = d.layers.map((x) => x.label);
+      if (d?.kind === 'spark') labels[it.id] = Object.keys(d.rows);
+    }
+    for (const id of ['donut', 'pl', 'map', 'mix']) assert.deepStrictEqual([...labels[id]].sort(), ['AAPL', 'TCS'], id);
+    assert.deepStrictEqual(labels.spark, ['typed', 'ind', 'roth', 'tcs']);
   });
 });

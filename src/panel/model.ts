@@ -12,8 +12,8 @@ import { IndexResult, sourceLabel } from '../market/marketData';
 import { HoldingRow, PortfolioSnapshot } from '../portfolio/controller';
 import { PortfolioTotals } from '../portfolio/calc';
 import { holdingPin, pinKey } from '../portfolio/pins';
-import { marketGroup, nativeCurrency, PortfolioGroup } from '../symbols';
-import { ChartRange, DEFAULT_CHART_RANGE, ExtendedQuote } from '../types';
+import { marketGroup, nativeCurrency, PortfolioGroup, symbolKey } from '../symbols';
+import { ChartRange, DEFAULT_CHART_RANGE, ExtendedQuote, holdingSourceText } from '../types';
 import { DEFAULT_HEATMAP_SOURCE, DEFAULT_PANEL_VIEW, findHeatmapSource, HEATMAP_SOURCES, HeatmapWidget, heatmapConfig, PanelView, viewGroup } from './views';
 import { CATALOGUE, VisualId, VisualItem, VisualsModel } from './visuals';
 
@@ -30,6 +30,8 @@ export interface Cell {
   tag?: string;
   /** A second figure after the text, with its own tone (the percent change next to an extended-hours price). */
   detail?: Cell;
+  /** A small muted second line (the account and broker of an imported holding). */
+  note?: string;
 }
 
 export interface Column {
@@ -47,6 +49,8 @@ export interface RowModel {
   id: string;
   /** e.g. NSE:RELIANCE (for accessible button labels). */
   label: string;
+  /** What to call this row on its edit / remove buttons when `label` alone would fit several: "US:AAPL (Fidelity · ROTH IRA)". */
+  rowLabel?: string;
   cells: Cell[];
   /** Pin identity (shared by all lots of the symbol) and whether it is pinned to the status bar. */
   pinKey: string;
@@ -190,10 +194,13 @@ function extendedCell(q: ExtendedQuote | undefined, now: number): Cell {
   };
 }
 
-function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>, extended: { column: boolean; now: number }): RowModel {
+function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>, extended: { column: boolean; now: number }, lots: number): RowModel {
   const { holding: h, pnl } = r;
   const cur = nativeCurrency(h.market);
-  const symbolCell: Cell = { text: h.symbol, title: h.buyDate ? `Bought ${h.buyDate}` : undefined };
+  const from = holdingSourceText(h);
+  // The account first: it tells two rows of a symbol apart, and the end of a long line is cut.
+  const note = h.source?.account ? `${h.source.account} · ${h.source.broker}` : from;
+  const symbolCell: Cell = { text: h.symbol, title: [from, h.buyDate && `Bought ${h.buyDate}`].filter(Boolean).join('\n') || undefined, note };
   const marketCell: Cell = { text: h.market, tone: 'muted' };
   const ltp: Cell = pnl ? { text: formatPrice(pnl.ltp, cur) } : MUTED;
   const day: Cell = pnl ? percentCell(pnl.dayChangePercent) : MUTED;
@@ -216,7 +223,8 @@ function buildRow(r: HoldingRow, hide: boolean, pinned: ReadonlySet<string>, ext
         plPct,
       ];
   const key = pinKey(holdingPin(h.market, h.symbol));
-  return { id: h.id, label: `${h.market}:${h.symbol}`, cells, pinKey: key, pinned: pinned.has(key), error: r.error };
+  const label = `${h.market}:${h.symbol}`;
+  return { id: h.id, label, rowLabel: from && lots > 1 ? `${label} (${from})` : undefined, cells, pinKey: key, pinned: pinned.has(key), error: r.error };
 }
 
 function buildCards(t: PortfolioTotals | undefined, hideAmounts: boolean): HeaderCard[] {
@@ -332,6 +340,9 @@ export function buildPanelModel(s: PortfolioSnapshot, opts: PanelModelOptions = 
         : 'No pre-market or after-hours trades found for your US holdings yet.';
   }
 
+  const lots = new Map<string, number>();
+  for (const { holding } of rows) lots.set(symbolKey(holding), (lots.get(symbolKey(holding)) ?? 0) + 1);
+
   return {
     view,
     heatmap:
@@ -350,7 +361,7 @@ export function buildPanelModel(s: PortfolioSnapshot, opts: PanelModelOptions = 
     statusMessage,
     cards: buildCards(totals, s.hideAmounts),
     columns: buildColumns(s.hideAmounts, showColumn),
-    rows: rows.map((r) => buildRow(r, s.hideAmounts, pinned, { column: showColumn, now })),
+    rows: rows.map((r) => buildRow(r, s.hideAmounts, pinned, { column: showColumn, now }, lots.get(symbolKey(r.holding))!)),
     indices: !group ? [] : crypto ? buildCoins(s.coins, pinned) : buildIndices(s.indices, pinned),
     indicesLoading: group ? (crypto ? s.coins : s.indices).length === 0 : false,
     marketsTitle: crypto ? 'Major coins' : 'Markets',
